@@ -31,7 +31,7 @@ stage — see `knowledge/gemma4-raw-metal-port.md` for the full story and
 `msl/` holds the canonical kernel sources. The app bundles copies as
 `Resources/g4msl/*.metal.txt` (Xcode must NOT compile them — the engine compiles at
 load with `mathMode .safe`). If you touch a kernel or the dispatch sequence, rerun
-P0/P1 AND the on-device S1 token gate (`G4CHAT_GATE=1` app launch, or the g4bench
+P0/P1 AND the on-device token gate (`G4CHAT_GATE=1` app launch, or the g4bench
 harness) before trusting any output.
 
 ## Ship layout (HF `mlboydaisuke/gemma-4-E2B-metal` — standalone engine repo)
@@ -52,6 +52,6 @@ weights). Tokenizer = the stock gemma tokenizer already bundled by the apps.
 
 ## Numbers (iPhone 17 Pro, fresh settled trial1, p128 g256)
 
-Engine 36.5 → raw loop 55–56.2 tok/s, lossless (S1 token gate 3/3 at every step);
+Engine 36.5 → raw loop 55–56.2 tok/s, lossless (token gate 3/3 at every step);
 same-afternoon interleaved A/B vs LiteRT-LM's own benchmark: raw median 53.7 vs
 LiteRT 50.5 (2026-07-15). Mac M4 Max: S=1 124.1; MTP 181.9 (bench lane only).

@@ -3,7 +3,7 @@
 // PLE tables, 2.0 GB) + 5 hand-tuned kernels compiled at load, greedy decode
 // with on-GPU argmax. iPhone 17 Pro fresh decode ~55 tok/s = LiteRT-LM parity
 // (same-afternoon interleaved A/B, 2026-07-15), lossless vs the fp16 oracle
-// (S1 token gate).
+// (token gate).
 //
 // Like RWKV7Backend / SpecDecodeBackend this backend owns its whole loop:
 // tokenizer (the bundled gemma tokenizer + applyChatTemplate), stop ids
@@ -77,7 +77,7 @@ final class Gemma4MetalBackend {
             print("[g4metal] ⚠️ TEMPLATE SELFTEST MISMATCH got \(got) want \(want)")
         }
 
-        // Headless S1 token gate (G4CHAT_GATE=1): greedy ids vs the fp16/bf16 oracle.
+        // Headless token gate (G4CHAT_GATE=1): greedy ids vs the fp16/bf16 oracle.
         if ProcessInfo.processInfo.environment["G4CHAT_GATE"] == "1" {
             let refs = mslDir.appendingPathComponent("oracle_refs.json")
             let r = try await Task.detached { try eng.tokenGate(refsURL: refs) }.value

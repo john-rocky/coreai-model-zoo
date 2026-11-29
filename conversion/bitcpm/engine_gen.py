@@ -1,5 +1,5 @@
 # Community port — NOT an Apple model.
-"""S5 engine gate: drive the BitCPM-8B static-ids .aimodel on the Core AI GPU engine in an S=1
+"""Engine gate: drive the BitCPM-8B static-ids .aimodel on the Core AI GPU engine in an S=1
 decode loop (the M=1 ternary-kernel contract) and print the greedy continuation. Coherent output
 ('Paris') confirms the ternary kernel + mup + LongRoPE numerics are right ON THE ENGINE.
 

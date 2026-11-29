@@ -1,5 +1,5 @@
 # Simulation-only variant of minicpm5_mixed_4bit_8bit_g32.yaml: the nine 8-bit layers palettized per 32 output
-# channels (the shape whose 1B arm passed the S1 gate) instead of per-tensor, to test whether the per-tensor
+# channels (the shape whose 1B arm passed the gate) instead of per-tensor, to test whether the per-tensor
 # 8-bit LUT is what hurts the mixed arm.
 kmeans_palettization_config:
   global_config:

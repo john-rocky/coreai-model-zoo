@@ -73,7 +73,7 @@ chunk). Three regimes:
 | route | prefill (iPhone, Gemma 4) | guarantee |
 |---|---|---|
 | S=1 sequential | 71–72 tok/s | bit-exact |
-| S=4 chunks (verify-lane reuse, zero new kernels) | 94.7 (Mac: 441 = 3.6×) | **bit-exact** (proven: S1 token gate PASS with chunks live) |
+| S=4 chunks (verify-lane reuse, zero new kernels) | 94.7 (Mac: 441 = 3.6×) | **bit-exact** (proven: token gate PASS with chunks live) |
 | M=8/16, K-order-fixed tiles (new kernels) | est. 200–400 | **bit-exact preservable** — keep each output scalar's K-dot in the S=1 accumulation order, stage weights across the M columns |
 | M=64/128 GEMM tiles (simdgroup_matrix / TensorOps) | thousands | **downgrade**: tile reductions change accumulation order → near-tie tokens can fork |
 

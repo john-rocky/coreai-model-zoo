@@ -4,7 +4,7 @@
 Core AI engine, no `.aimodel`, no MPSGraph. A 2.18 GB mmap'd pack of Google's official
 QAT mixed-bit weights (int2/int4/int8 + PLE tables) is driven by 5 hand-tuned kernel
 files and a ~250-dispatch-per-token host sequence with on-GPU argmax. **Lossless**
-(token-exact vs the fp16 oracle, S1 gate 3/3 at every optimization step) and at
+(token-exact vs the fp16 oracle, gate 3/3 at every optimization step) and at
 **LiteRT-LM speed parity on iPhone 17 Pro** (same-afternoon interleaved A/B vs
 LiteRT-LM's own benchmark entry point, 2026-07-15: raw median 53.7 vs LiteRT 50.5
 tok/s; session best 56.2). Mac M4 Max: S=1 124.1 tok/s (engine int4lin path: 82.4).
@@ -59,7 +59,7 @@ LiteRT-LM's 44.6 = 98%) with zero quality cost.
   M=8/16 use `gemma4_prefill.metal` widenings that keep every output scalar's
   EXACT S=1 accumulation order (loop staging is the only difference), so chunked
   KV is **byte-identical to S=1 KV** — proven directly by a KV cache byte-compare
-  (flat+il packs, window-crossing and unaligned-resume prompts) plus the S1 token
+  (flat+il packs, window-crossing and unaligned-resume prompts) plus the token
   gate on device. Measured: Mac M4 Max m8 **553-560 @p128 / 508-510 @p512 /
   464-465 @p1024** (+24% over the m4 chunks, ≈4.5× over S=1). iPhone 17 Pro: m8 ≈
   m4 parity — the A19 prefill is ALU/clock-bound well above its byte floor, so
@@ -84,13 +84,13 @@ LiteRT-LM's 44.6 = 98%) with zero quality cost.
 1. **mathMode .safe + literal op sequences.** Fast math contracts/reassociates fp16
    chains differently per kernel shape; near-ties then fork. This bit twice (see
    GEMMA4_METAL_LOOP_STATE.md traps). Any kernel or dispatch-order change requires the
-   S1 token gate on device (`G4CHAT_GATE=1` in CoreAIChat, oracle refs bundled) plus
+   token gate on device (`G4CHAT_GATE=1` in CoreAIChat, oracle refs bundled) plus
    the python P0/P1 gates.
 2. **Kernels version with the HOST, not the weights** — they ship inside the app/kit
    bundle (`Resources/g4msl`, `Gemma4Metal/g4msl`), never next to the pack on HF.
 3. **The gates are the only proof.** tok/s claims come from settled fresh trial1 runs
    (see the A/B protocol in GEMMA4_METAL_LOOP_STATE.md SESSION 3); losslessness claims
-   come from the S1 token gate, never from eyeballing text.
+   come from the token gate, never from eyeballing text.
 
 ## Known limits (v1)
 

@@ -1,5 +1,5 @@
 # Community port — NOT an Apple model.
-"""S2 oracle gate: the Core AI engine (decode .aimodel) vs the validate_ref pure-torch
+"""Oracle gate: the Core AI engine (decode .aimodel) vs the validate_ref pure-torch
 decode for RWKV-7. TEACHER-FORCED top-1 — feeds the SAME fixed token stream (prompt +
 the ref's greedy continuation) to both, S=1 step by step, and compares argmax per step +
 max|Δlogits|. recState/shiftState NDArrays mutate in place (the O(1) fixed-size recurrent

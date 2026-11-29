@@ -13,7 +13,7 @@
 // instead of an M/4 * 16 float4 x-stage). Loop interchange re-orders *loads*, not
 // any output's accumulation chain — each token/row pair still receives its terms
 // in the same j-then-block order with the same expression shapes (same contraction
-// decisions under mathMode .safe). Proven by the Mac KV byte-compare + device S1
+// decisions under mathMode .safe). Proven by the Mac KV byte-compare + device
 // token gates, like every kernel before it.
 //
 // Dispatch (matvecs): threads = [32, N/2], group_size = [32, 8] — IDENTICAL to the

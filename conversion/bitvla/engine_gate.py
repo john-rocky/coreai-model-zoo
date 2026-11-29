@@ -1,5 +1,5 @@
 # Community port — NOT an Apple model.
-"""S3+S4 engine gate: drive the exported BitVLA bundle end-to-end on the Core AI GPU engine and
+"""Engine gate: drive the exported BitVLA bundle end-to-end on the Core AI GPU engine and
 compare the predicted 7-DoF action to the torch reference (and the official oracle).
 
 Pipeline: pixel_values -> [vision .aimodel] -> img_embeds[1,256,2560] -> host builds inputs_embeds

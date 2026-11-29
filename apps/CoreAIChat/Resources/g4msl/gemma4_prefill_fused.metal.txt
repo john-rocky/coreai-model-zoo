@@ -26,7 +26,7 @@
 //   way — this is its literal widening, not a new numerics class).
 // - Dot accumulation: the k-block j-then-block chains, simd_sum epilogues and
 //   gelu expressions are copied UNCHANGED from gemma4_prefill.metal's m8 bodies.
-// Proven by the Mac KV byte-compare + tokgate + device S1 gates, not argued.
+// Proven by the Mac KV byte-compare + tokgate + device token gates, not argued.
 //
 // Dispatch (matvecs): threads = [32, N/2], group_size = [32, 8] — identical to the
 // unfused m8 lane. M=8 is internal (per-thread accumulator width MV=2).

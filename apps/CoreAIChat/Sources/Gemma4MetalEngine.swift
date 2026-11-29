@@ -4,8 +4,8 @@
 // The kernel set and the per-token dispatch sequence are copied VERBATIM from the
 // gated bench runner (_metal_loop/g4bench/Sources/G4Runner.swift). Do not reorder
 // dispatches, change buffer/index bindings, or relax mathMode: the loop is proven
-// LOSSLESS (device S1 token gate + MTP gate) only for this exact sequence with
-// mathMode .safe. Any change here requires re-running the S1 token gate
+// LOSSLESS (device token gate + MTP gate) only for this exact sequence with
+// mathMode .safe. Any change here requires re-running the token gate
 // (`tokenGate(refsURL:)`) on device.
 //
 // Weights: Google's Gemma-4-E2B QAT mixed-bit weights (int2/int4/int8 + PLE tables),
@@ -993,7 +993,7 @@ public final class Gemma4MetalEngine: @unchecked Sendable {
         return out
     }
 
-    /// S1 token gate: greedy ids for the 3 oracle prompts must match the fp16 (or
+    /// Token gate: greedy ids for the 3 oracle prompts must match the fp16 (or
     /// bf16 near-tie) reference EXACTLY. Run after any host or kernel change.
     public func tokenGate(refsURL: URL) throws -> GateResult {
         struct PromptRefs: Decodable { let prompt_ids: [Int]; let bf16: [Int]; let fp16: [Int] }

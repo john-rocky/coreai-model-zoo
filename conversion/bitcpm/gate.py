@@ -1,5 +1,5 @@
 # Community port — NOT an Apple model.
-"""S5 oracle gate: Core AI engine vs the torch ternary reference for BitCPM-8B.
+"""Oracle gate: Core AI engine vs the torch ternary reference for BitCPM-8B.
 
 The oracle is BitCPM8B on CPU (the TQ2_0-dequantized forward = exactly what the engine runs),
 NOT HF (HF would load the bf16 latent master = a different model). Feeds identical raw token ids
