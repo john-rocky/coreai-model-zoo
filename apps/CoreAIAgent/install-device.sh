@@ -4,7 +4,7 @@
 #                           ./install-device.sh selftest # + launch with AGENT_SELFTEST=1 and stream the log
 set -e
 cd "$(dirname "$0")"
-UDID=${UDID:-A6F3E849-1947-5202-9AD1-9C881CA58EEF}
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 BID=com.daisukemajima.llmbench014   # borrowed provisioned app id — see README
 xcodegen generate >/dev/null
 xcodebuild -project CoreAIAgent.xcodeproj -scheme CoreAIAgent -configuration Release \

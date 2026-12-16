@@ -12,8 +12,8 @@ What follows is the drafting state that preceded the push, kept for the recipe.
 - ✅ Swift host: `ondevice/VibeVoiceRunner` (Mac-validated cos 0.999) + `coreai-audio` self-test
   (`VibeVoiceSelfTest.swift`, app builds+signs for iOS).
 - ⛔ **Device gate blocked**: iPhone install `error 4016` = device LOCKED. Unlock, then:
-  `xcrun devicectl device install app --device A6F3E849-1947-5202-9AD1-9C881CA58EEF <coreai-audio.app>`
-  → `conversion/vibevoice/sideload_ios.sh A6F3E849-1947-5202-9AD1-9C881CA58EEF`
+  `xcrun devicectl device install app --device <device-udid> <coreai-audio.app>`
+  → `conversion/vibevoice/sideload_ios.sh <device-udid>`
   → launch with `VIBEVOICE_SELFTEST=1` → console `[VV] gate vs golden: cos=… -> PASS`.
 
 ## zoo README row (audio/speech table, after VoxCPM2 / near Stable Audio)

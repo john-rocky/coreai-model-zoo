@@ -2,7 +2,7 @@
 # After queue9's eq8: stop queue9 before its restore, probe the phone state (battery/bstate/thermal) with a 40 s
 # sustained-mode launch on the still-installed eq8 app, then restore PipelinedBench (plain install).
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-U=A6F3E849-1947-5202-9AD1-9C881CA58EEF; G=~/code/coreai/ondevice/_ane_gate; B=$G/bench; Q=$B/_queue10.log
+U=${UDID:?set UDID to the device id from: xcrun devicectl list devices}; G=~/code/coreai/ondevice/_ane_gate; B=$G/bench; Q=$B/_queue10.log
 step() { echo "STEP $(date +%H:%M:%S) $*" | tee -a $Q; }
 until grep -q "eq8 ab done" $B/_queue9.log 2>/dev/null; do sleep 5; done
 pkill -f "_queue_s1h.sh"; sleep 2

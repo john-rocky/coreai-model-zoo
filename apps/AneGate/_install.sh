@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Install the app in _app_path.txt on the phone and FAIL loudly unless devicectl reports an installationURL.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 DIR=$(cd "$(dirname "$0")" && pwd)
 APP=${1:-$(cat $DIR/_app_path.txt)}
 APP_ID=${APP_ID:-com.coreai.pipelinedbench}   # S5: the id the app was built with (APP_ID= at build time)

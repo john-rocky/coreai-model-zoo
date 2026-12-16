@@ -2,7 +2,7 @@
 # S7: attach to a gate run already launched on the phone: pull Documents/sustain/<devlog> every 10 s into _device_<tag>.log
 # until GATE_SUMMARY|FATAL (or ERROR), cap <iterations> x 10 s. Prints the 'engine loaded' line as soon as it appears.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF; APP_ID=com.coreai.pipelinedbench
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}; APP_ID=com.coreai.pipelinedbench
 TAG=${1:?tag}; DEVLOG=${2:?device log name}; CAP=${3:-540}
 cd ~/code/coreai/ondevice/_ane_gate; LOCAL=_device_$TAG.log; seen=0
 for i in $(seq 1 $CAP); do

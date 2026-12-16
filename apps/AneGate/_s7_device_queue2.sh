@@ -4,7 +4,7 @@
 # Every device log is compared with BOTH Mac twins in the background: the all-8-bit twin (baseline metric,
 # _s7_fx_<tag>) and the matched twin with the same fp16 layers (_s7_fxm_<tag>). Hold is KEPT at the end.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 DIR=$(cd "$(dirname "$0")" && pwd); ROOT=$DIR/../..
 PY=$HOME/code/coreai/coreai-models-rebase/.venv/bin/python
 SD=/private/tmp/ane_gate_dd/s6_pal8_fp16_sd.pt

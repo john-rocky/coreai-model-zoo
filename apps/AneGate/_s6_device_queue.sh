@@ -6,7 +6,7 @@
 #   4. release the device hold
 # Logs: _s6_queue.log (this), _device_*.log (per run). Re-runnable: START_AT=<step> skips earlier steps.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$DIR/../..
 DEVB=lfm25_1_2b_ane_pal8
@@ -19,7 +19,7 @@ say() { echo "[$(date '+%m-%d %H:%M:%S')] $*"; }
 # 0. wait for the phone (USB): cap 12 h, poll 30 s. `device info details` answers from the CoreDevice record even when
 # the phone is away (S6: install then dies with error 4016), so require the list State to be exactly "available" AND a
 # live container listing to succeed.
-PHONE_UDID=00008150-0018713A0207801C
+PHONE_UDID=${PHONE_UDID:?set PHONE_UDID to the hardware UDID of the phone}
 live() {
   # `list devices` flips between "available (paired)" and other states while the phone is fine (10:26 probe: 1 of 3);
   # the live container listing is the reliable signal — the list state is only logged.

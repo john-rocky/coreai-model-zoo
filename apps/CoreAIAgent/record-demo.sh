@@ -5,7 +5,7 @@
 #   ./record-demo.sh            # phone in airplane mode first; QuickTime's last source must be the iPhone
 set -e
 cd "$(dirname "$0")"
-UDID=${UDID:-A6F3E849-1947-5202-9AD1-9C881CA58EEF}
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 BID=com.daisukemajima.llmbench014
 TS=$(date +%Y%m%d_%H%M%S)
 RAW=$HOME/Desktop/coreaiagent-demo-$TS.mov

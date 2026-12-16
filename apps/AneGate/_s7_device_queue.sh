@@ -5,8 +5,8 @@
 # natural 1.44 / chat 1.50 / sky 0.98). Takes the device hold first and KEEPS it (trials/sustain may follow).
 # Logs: _s7_queue.log (this), _device_<tag>.log (gate), _s7_fx_<tag>.{log,json} (twin comparison).
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
-PHONE_UDID=00008150-0018713A0207801C
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
+PHONE_UDID=${PHONE_UDID:?set PHONE_UDID to the hardware UDID of the phone}
 DIR=$(cd "$(dirname "$0")" && pwd); ROOT=$DIR/../..
 PY=$HOME/code/coreai/coreai-models-rebase/.venv/bin/python
 SD=/private/tmp/ane_gate_dd/s6_pal8_fp16_sd.pt

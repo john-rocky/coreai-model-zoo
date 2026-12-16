@@ -2,7 +2,7 @@
 # S5 GSM8K task queue: install the task app, run the three arms, restore PipelinedBench.
 #   ./_queue_s5_task.sh <app path> [n=200]     (log: _queue_s5_task.log)
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 DIR=$(cd "$(dirname "$0")" && pwd); cd $DIR
 APP=${1:?app path}; N=${2:-200}; OUT=$DIR/_queue_s5_task.log
 say() { echo "$(date +%H:%M:%S) $*" | tee -a $OUT; }

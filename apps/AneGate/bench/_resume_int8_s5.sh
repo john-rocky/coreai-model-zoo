@@ -1,7 +1,7 @@
 #!/bin/zsh
 # S5: the last device arm (GPU int8, 200 GSM8K questions), then PipelinedBench back and the final scores/record.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF; ID=com.coreai.pipelinedbench
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}; ID=com.coreai.pipelinedbench
 DIR=$(cd "$(dirname "$0")" && pwd); cd $DIR; OUT=$DIR/_queue_s5_task.log
 say() { echo "$(date +%H:%M:%S) $*" | tee -a $OUT; }
 say "S5 int8 arm: install task app"

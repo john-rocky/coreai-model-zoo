@@ -1,6 +1,7 @@
 #!/bin/zsh
 # S1 device queue (2026-09-15, copy of the session scratchpad device_queue2.sh), resumed after the 14:09 disconnect: Qwen gate (retry) → Qwen A/B → 2B eq4/eq8 A/B → sustained v2 → restore.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 G=~/code/coreai/ondevice/_ane_gate; B=$G/bench; DD=/private/tmp/ane_gate_dd
 Q=$B/_queue2.log
 step() { echo "STEP $(date +%H:%M:%S) $*" | tee -a $Q; }
@@ -45,6 +46,6 @@ grep -E "^r[0-9]" $B/_ab_eq8.log | tee -a $Q
 step "eq8 ab done"
 # 6. restore PipelinedBench and count the model container
 inst ~/code/coreai/ondevice/PipelinedBench/build/Build/Products/Release-iphoneos/PipelinedBench.app
-N=$(xcrun devicectl device info files --device A6F3E849-1947-5202-9AD1-9C881CA58EEF --domain-type appDataContainer --domain-identifier com.coreai.pipelinedbench --subdirectory Documents/models 2>/dev/null | head -1)
+N=$(xcrun devicectl device info files --device "$UDID" --domain-type appDataContainer --domain-identifier com.coreai.pipelinedbench --subdirectory Documents/models 2>/dev/null | head -1)
 step "restored PipelinedBench; Documents/models: $N"
 step "QUEUE END"

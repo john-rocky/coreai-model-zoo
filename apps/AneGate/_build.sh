@@ -9,7 +9,7 @@ set -e
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
 DIR=$(cd "$(dirname "$0")" && pwd)
 DD=${DD:-/private/tmp/ane_gate_dd/gate}   # derived data: outside any session scratchpad; per-bundle builds pass DD=/private/tmp/ane_gate_dd/<name>
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 BUNDLE=${BUNDLE:?set BUNDLE=<devbundle dir>}
 cd "$DIR"
 [ -f "$BUNDLE/metadata.json" ] || { echo "no metadata.json in $BUNDLE"; exit 1; }

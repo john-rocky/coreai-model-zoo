@@ -7,7 +7,7 @@
 # Prereqs: demo app installed under com.coreai.pipelinedbench (bench/ build with AB_DEMO support, DD bench);
 # QuickTime's last capture source is the iPhone (first time: pick it in the recording window by hand).
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF; BID=com.coreai.pipelinedbench
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}; BID=com.coreai.pipelinedbench
 DIR=$(cd "$(dirname "$0")" && pwd); TS=$(date +%Y%m%d_%H%M%S)
 ENVJ='{"AB_DEMO":"1","AB_SEQUENCE":"minicpm5_2b_ane,minicpm5_2b_gpu_int8","AB_LABEL_minicpm5_2b_ane":"MiniCPM5-2B · Neural Engine","AB_LABEL_minicpm5_2b_gpu_int8":"MiniCPM5-2B · GPU","AB_QUESTION":"Explain in a short paragraph why the sky is blue.","AB_MAX_TOKENS":"200"'${EXTRA_ENV}'}'
 if [ "$1" = "test" ]; then

@@ -3,7 +3,7 @@
 # PipelinedBench bundle id. Wait for the phone (live container listing, poll 30 s, cap 12 h), restore PipelinedBench,
 # verify Documents/models, release the device hold. No gate run.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF; PHONE_UDID=00008150-0018713A0207801C
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}; PHONE_UDID=${PHONE_UDID:?set PHONE_UDID to the hardware UDID of the phone}
 DIR=$(cd "$(dirname "$0")" && pwd); ROOT=$DIR/../..
 cd $DIR
 say() { echo "[$(date '+%m-%d %H:%M:%S')] $*"; }

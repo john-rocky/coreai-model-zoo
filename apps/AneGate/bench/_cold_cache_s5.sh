@@ -9,7 +9,7 @@
 #   ./_cold_cache_s5.sh <bench app path built with APP_ID=com.coreai.gemmaplebench, bundles minicpm5_2b_ane + minicpm5_2b_ane_c1024>
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
 export APP_ID=com.coreai.gemmaplebench
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 DIR=$(cd "$(dirname "$0")" && pwd); cd $DIR
 APP=${1:?bench app path}; OUT=$DIR/_cold_cache_s5.log; CACHE=/private/tmp/ane_gate_dd/s5cache
 ENVB='"AB_P":"128","AB_G":"256","AB_N":"1"'

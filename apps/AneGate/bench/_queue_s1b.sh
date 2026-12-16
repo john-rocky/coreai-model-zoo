@@ -1,6 +1,7 @@
 #!/bin/zsh
 # S1 queue part 2 (17:2x, phone on Wi-Fi/battery, 24A437). Absolute paths; _install.sh waits for launch-readiness.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 G=~/code/coreai/ondevice/_ane_gate; B=$G/bench; DD=/private/tmp/ane_gate_dd
 Q=$B/_queue3.log
 step() { echo "STEP $(date +%H:%M:%S) $*" | tee -a $Q; }
@@ -48,6 +49,6 @@ grep -E "SUSTAIN_START|SUSTAIN_STATS|idle_end|FATAL|ERROR" $B/_device_sustain_2b
 step "sustain 2b v2 done"
 # h. restore
 inst ~/code/coreai/ondevice/PipelinedBench/build/Build/Products/Release-iphoneos/PipelinedBench.app
-N=$(xcrun devicectl device info files --device A6F3E849-1947-5202-9AD1-9C881CA58EEF --domain-type appDataContainer --domain-identifier com.coreai.pipelinedbench --subdirectory Documents/models 2>/dev/null | head -1)
+N=$(xcrun devicectl device info files --device "$UDID" --domain-type appDataContainer --domain-identifier com.coreai.pipelinedbench --subdirectory Documents/models 2>/dev/null | head -1)
 step "restored PipelinedBench; Documents/models: $N"
 step "QUEUE3 END"

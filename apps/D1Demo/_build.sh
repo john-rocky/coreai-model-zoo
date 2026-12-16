@@ -105,5 +105,5 @@ if [ -f $APP/embedded.mobileprovision ]; then
   echo "profile: $(/usr/libexec/PlistBuddy -c 'Print :Name' $P 2>/dev/null) (application-identifier" \
     "$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' $P 2>/dev/null), increased-memory-limit" \
     "$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.kernel.increased-memory-limit' $P 2>/dev/null || echo absent))"
-  echo "profile devices include the 18 Pro: $(/usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' $P 2>/dev/null | grep -c 00008160-000038CA02C00036)"
+  if [[ -n ${UDID:-} ]]; then echo "profile devices include $UDID: $(/usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' $P 2>/dev/null | grep -c $UDID)"; fi
 fi

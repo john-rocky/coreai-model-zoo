@@ -8,7 +8,7 @@
 #   ./_cold_cache_s5b.sh <same bench app>
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
 export APP_ID=com.coreai.gemmaplebench
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 DIR=$(cd "$(dirname "$0")" && pwd); cd $DIR
 APP=${1:?bench app path}; OUT=$DIR/_cold_cache_s5.log
 ENVB='"AB_P":"128","AB_G":"256","AB_N":"1"'

@@ -10,7 +10,7 @@
 # Never passes --remove-existing-content (it wipes the whole app container, not the destination). Every push names the
 # file itself as the destination (a push onto a parent directory flattens a bundle's tree).
 # Runs only while this lane holds the phone (the JSON in ~/code/coreai/ondevice/.device_hold names TIMESTRAL_HOLD_SCRIPT
-# and its pid is alive) and only on a device in TIMESTRAL_ALLOWED_DEVICES (default: the iPhone 18 Pro bench phone).
+# and its pid is alive) and only on a device in TIMESTRAL_ALLOWED_DEVICES (no default).
 # Log: _work/device_install_<time>.log
 set -u
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-27.0.0-RC.app/Contents/Developer}
@@ -19,7 +19,7 @@ LIST=${2:?usage: _install.sh <udid> <push list>}
 BID=com.coreai.timestralgate
 DIR=${0:A:h}
 W=${TIMESTRAL_WORK:-$DIR/_work}
-ALLOWED=${TIMESTRAL_ALLOWED_DEVICES:-00008160-000038CA02C00036}
+ALLOWED=${TIMESTRAL_ALLOWED_DEVICES:?set TIMESTRAL_ALLOWED_DEVICES to the udids these scripts may touch}
 HOLD=${TIMESTRAL_HOLD_FILE:-$HOME/code/coreai/ondevice/.device_hold}
 SCRIPT=${TIMESTRAL_HOLD_SCRIPT:-timestral_c_r2}
 mkdir -p $W

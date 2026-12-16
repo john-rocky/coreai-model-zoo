@@ -2,7 +2,7 @@
 # Task-accuracy run, no-console launch (S5). ./_task_f.sh <tag> <arm> [task=gsm8k_200] [max_tokens=640] [extra-env-json]
 # Polls Documents/sustain/<tag>.log for TASK_DONE (cap 100 min), then pulls <tag>_answers.log next to it.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF; APP_ID=${APP_ID:-com.coreai.pipelinedbench}
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}; APP_ID=${APP_ID:-com.coreai.pipelinedbench}
 TAG=$1; ARM=$2; TASK=${3:-gsm8k_200}; MAXT=${4:-640}; EXTRA=$5
 DIR=$(cd "$(dirname "$0")" && pwd); LOG=$DIR/_device_task_${TAG}.log
 T=task_${TAG}_$(date +%H%M%S)

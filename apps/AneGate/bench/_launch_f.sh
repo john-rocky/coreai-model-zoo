@@ -2,7 +2,7 @@
 # No-console launch + file pull (S1). ./_launch_f.sh <tag> <done-regex> <cap-iterations(10 s each)> <env-json-without-braces> <local-log>
 # The app appends to Documents/sustain/<tag>.log (AB_LOG / AG_LOG); we pull it every 10 s until <done-regex> matches.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 APP_ID=${APP_ID:-com.coreai.pipelinedbench}   # S5: another id = another app container (cold-cache tests)
 TAG=$1; DONE=$2; CAP=$3; ENVJ=$4; LOCAL=$5
 : > $LOCAL

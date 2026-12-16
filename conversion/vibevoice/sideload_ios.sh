@@ -5,7 +5,6 @@
 # .applicationSupportDirectory). ~2.8 GB (5 AOT .aimodelc + compact device_bundle + golden.f32).
 #
 #   ./sideload_ios.sh <device-udid>            # udid: xcrun devicectl list devices
-#   (iPhone 17 Pro this box = A6F3E849-1947-5202-9AD1-9C881CA58EEF)
 #
 # The .aimodelc were AOT-compiled from artifacts/*/*.aimodel with:
 #   xcrun coreai-build compile <aimodel> --output artifacts_ios/ --platform iOS \

@@ -7,7 +7,7 @@
 #   xcrun devicectl device copy from --device $UDID --domain-type appDataContainer \
 #     --domain-identifier com.coreai.pipelinedbench --source Documents/sustain/<tag>.log --destination .
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 # Launch with retry: over the Wi-Fi transport a launch can be refused for minutes (CoreDeviceError 10002 /
 # "Busy: Application failed preflight checks") after an install or a terminate; retry every 15 s, up to 3 min.
 launch_retry() {   # launch_retry <log> <devicectl args after "launch --device $UDID"...>; sets CPID

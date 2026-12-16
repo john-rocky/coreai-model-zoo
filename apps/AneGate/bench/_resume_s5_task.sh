@@ -2,7 +2,7 @@
 # S5 resume after the phone left mid-queue (2026-09-16 14:36): wait for the phone, pull the 6-bit answers, finish the
 # 6-bit remainder, run the int8 arm, restore PipelinedBench, score everything.   ./_resume_s5_task.sh   (log: _queue_s5_task.log)
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF; ID=com.coreai.pipelinedbench
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}; ID=com.coreai.pipelinedbench
 DIR=$(cd "$(dirname "$0")" && pwd); cd $DIR; OUT=$DIR/_queue_s5_task.log
 say() { echo "$(date +%H:%M:%S) $*" | tee -a $OUT; }
 say "S5 resume: waiting for the phone"

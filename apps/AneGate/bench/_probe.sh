@@ -1,7 +1,7 @@
 #!/bin/zsh
 # GA gate probe: launch the bench app with console attached, poll for STATS/FATAL, kill the local devicectl.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-UDID=A6F3E849-1947-5202-9AD1-9C881CA58EEF
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 TAG=${1:-run}
 EXTRA=$2
 DIR=$(cd "$(dirname "$0")" && pwd)

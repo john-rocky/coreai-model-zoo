@@ -1,7 +1,7 @@
 #!/bin/zsh
 # S1 queue 9 (2026-09-16 02:4x): MiniCPM5-2B equal-byte A/Bs (eq4, eq8) → restore PipelinedBench (plain install, no probe launch).
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
-U=A6F3E849-1947-5202-9AD1-9C881CA58EEF; G=~/code/coreai/ondevice/_ane_gate; B=$G/bench; DD=/private/tmp/ane_gate_dd; Q=$B/_queue9.log
+U=${UDID:?set UDID to the device id from: xcrun devicectl list devices}; G=~/code/coreai/ondevice/_ane_gate; B=$G/bench; DD=/private/tmp/ane_gate_dd; Q=$B/_queue9.log
 step() { echo "STEP $(date +%H:%M:%S) $*" | tee -a $Q; }
 inst() { $G/_install.sh "$1" 2>&1 | tail -2 | tee -a $Q; [ ${pipestatus[1]} -eq 0 ] || { step "ABORT install failed: $1"; exit 1; }; sleep 3; }
 : > $Q; step "queue9 start"

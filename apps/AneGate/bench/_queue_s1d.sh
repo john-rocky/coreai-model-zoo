@@ -1,6 +1,7 @@
 #!/bin/zsh
 # S1 shortened queue (17:5x, USB back): eq8 → Qwen 3-arm → 6-bit gate → eq4 → sustained 5-min arms (1B, 2B) → restore.
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
+UDID=${UDID:?set UDID to the device id from: xcrun devicectl list devices}
 G=~/code/coreai/ondevice/_ane_gate; B=$G/bench; DD=/private/tmp/ane_gate_dd
 Q=$B/_queue5.log
 step() { echo "STEP $(date +%H:%M:%S) $*" | tee -a $Q; }
@@ -25,5 +26,5 @@ inst $DD/bench/Build/Products/Release-iphoneos/AppleBenchRunnerGA.app
 $B/_sustain.sh 2b_v2 minicpm5_2b_gpu_int8,minicpm5_2b_ane 300 120 128 256 > /dev/null 2>&1
 grep -E "SUSTAIN_START|SUSTAIN_STATS|idle_end|FATAL" $B/_device_sustain_2b_v2.log | cut -c1-400 | tee -a $Q; step "sustain 2b v2 done"
 inst ~/code/coreai/ondevice/PipelinedBench/build/Build/Products/Release-iphoneos/PipelinedBench.app
-N=$(xcrun devicectl device info files --device A6F3E849-1947-5202-9AD1-9C881CA58EEF --domain-type appDataContainer --domain-identifier com.coreai.pipelinedbench --subdirectory Documents/models 2>/dev/null | head -1)
+N=$(xcrun devicectl device info files --device "$UDID" --domain-type appDataContainer --domain-identifier com.coreai.pipelinedbench --subdirectory Documents/models 2>/dev/null | head -1)
 step "restored PipelinedBench; Documents/models: $N"; step "QUEUE5 END"
