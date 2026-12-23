@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build D1Gate: xcodegen generate + xcodebuild Release, automatic signing (team MFN25KNUGJ). Build only: no install, no
+# Build D1Gate: xcodegen generate + xcodebuild Release, automatic signing (your team, from DEVELOPMENT_TEAM). Build only: no install, no
 # launch. Copied from apps/KevGate/_build.sh (zoo d1-3b 4955a23) with d1's names.
 #   ./_build.sh                      generic iOS, no entitlements   -> _work/app_path.txt (+ app_path_noiml.txt)
 #   D1_ENTITLED=1 ./_build.sh        generic iOS with D1Gate.entitlements (com.apple.developer.kernel.increased-memory-

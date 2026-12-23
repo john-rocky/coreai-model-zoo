@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Build TimestralGate: xcodegen generate + xcodebuild Release. Build only: no install, no launch.
-#   ./_build.sh ios    the iPhone app, automatic signing (team MFN25KNUGJ; the team's wildcard profile)  -> _work/app_path.txt
+#   ./_build.sh ios    the iPhone app, automatic signing (your team, from DEVELOPMENT_TEAM; its wildcard profile)  -> _work/app_path.txt
 #   ./_build.sh mac    the Mac command-line tool (ad-hoc signed)                                        -> _work/tool_path.txt
 # Derived data and logs: _work/ (git-ignored). xcodebuild is a heavy job: run it inside a Mac window (quiet_hold).
 set -u

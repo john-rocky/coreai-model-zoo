@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Build DecideGate for the iPhone: xcodegen generate + xcodebuild Release, generic iOS, automatic signing
-# (team MFN25KNUGJ, as N3DGate). Build only: no install, no launch.
+# (your team, from DEVELOPMENT_TEAM). Build only: no install, no launch.
 #   ./_build.sh
 # Derived data, logs and the .app path go to the conversion's _work/ (git-ignored):
 #   _work/decidegate_build/  _work/decidegate_xcodegen.log  _work/decidegate_xcodebuild.log  _work/decidegate_app_path.txt

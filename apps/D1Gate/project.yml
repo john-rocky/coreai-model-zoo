@@ -36,7 +36,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.daisukemajima.d1gate
-        DEVELOPMENT_TEAM: MFN25KNUGJ
+        DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
         CODE_SIGN_STYLE: Automatic
         # empty unless the build passes D1_ENTITLEMENTS_FILE (iOS only: the Mac build has no memory limit to raise)
         "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": "$(D1_ENTITLEMENTS_FILE)"

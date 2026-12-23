@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build D1OmniGate: xcodegen generate + xcodebuild Release, automatic signing (team MFN25KNUGJ), no entitlements. Build
+# Build D1OmniGate: xcodegen generate + xcodebuild Release, automatic signing (your team, from DEVELOPMENT_TEAM), no entitlements. Build
 # only: no install, no launch. Copied from apps/KevGate/_build.sh with the lane's names.
 #   ./_build.sh             generic iOS            -> $D1_WORK/app_path.txt
 #   ./_build.sh --mac       macOS (arm64)          -> $D1_WORK/app_path_mac.txt

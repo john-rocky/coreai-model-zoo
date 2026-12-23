@@ -4,8 +4,6 @@
 <dict>
     <key>method</key>
     <string>app-store-connect</string>
-    <key>teamID</key>
-    <string>MFN25KNUGJ</string>
     <key>destination</key>
     <string>export</string>
     <key>signingStyle</key>

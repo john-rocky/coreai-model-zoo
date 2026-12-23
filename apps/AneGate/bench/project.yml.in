@@ -36,7 +36,7 @@ __BUNDLE2_BLOCK____BUNDLE3_BLOCK__    dependencies:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: __APP_ID__
-        DEVELOPMENT_TEAM: MFN25KNUGJ
+        DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: AppleBenchRunnerGA.entitlements
         SWIFT_VERSION: "6.0"

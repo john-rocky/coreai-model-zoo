@@ -6,7 +6,7 @@ options:
     macOS: "14.0"
 settings:
   base:
-    DEVELOPMENT_TEAM: MFN25KNUGJ
+    DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
     SWIFT_VERSION: "6.0"
 targets:
   CoreAIVideo:

@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Build N3DGate for the iPhone: xcodegen generate + xcodebuild Release, generic iOS, automatic signing
-# (team MFN25KNUGJ, as coreai-audio). Build only: no install, no launch.
+# (your team, from DEVELOPMENT_TEAM). Build only: no install, no launch.
 #   ./_build.sh
 # Derived data, logs and the .app path go to the conversion's _work/ (git-ignored):
 #   _work/n3dgate_build/  _work/n3dgate_xcodegen.log  _work/n3dgate_xcodebuild.log  _work/n3dgate_app_path.txt

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build KevGate: xcodegen generate + xcodebuild Release, automatic signing (team MFN25KNUGJ), no entitlements. Build only:
+# Build KevGate: xcodegen generate + xcodebuild Release, automatic signing (your team, from DEVELOPMENT_TEAM), no entitlements. Build only:
 # no install, no launch. Copied from apps/DeciderVisionGate/_build.sh (zoo main 2d214b3).
 #   ./_build.sh             generic iOS            -> _work/app_path.txt
 #   ./_build.sh --mac       macOS (arm64)          -> _work/app_path_mac.txt

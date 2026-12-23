@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build DeciderVisionGate: xcodegen generate + xcodebuild Release, automatic signing (team MFN25KNUGJ). Build only: no
+# Build DeciderVisionGate: xcodegen generate + xcodebuild Release, automatic signing (your team, from DEVELOPMENT_TEAM). Build only: no
 # install, no launch.
 #   ./_build.sh             generic iOS            -> _work/app_path.txt
 #   ./_build.sh --mac       macOS (arm64)          -> _work/app_path_mac.txt

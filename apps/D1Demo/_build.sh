@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build D1Demo: xcodegen generate + xcodebuild Release, automatic signing (team MFN25KNUGJ). Build only: no install, no
+# Build D1Demo: xcodegen generate + xcodebuild Release, automatic signing (your team, from DEVELOPMENT_TEAM). Build only: no install, no
 # launch. Copied from apps/D1Gate/_build.sh with the demo's names; the iOS build always carries D1Demo.entitlements
 # (com.apple.developer.kernel.increased-memory-limit: the iPhone's decoder does not specialize without it).
 #   ./_build.sh                      generic iOS                    -> _work/app_path.txt

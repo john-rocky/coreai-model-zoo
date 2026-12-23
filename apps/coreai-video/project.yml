@@ -36,7 +36,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.daisukemajima.coreaivideo
-        DEVELOPMENT_TEAM: MFN25KNUGJ
+        DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
         CODE_SIGN_STYLE: Automatic
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_NSCameraUsageDescription: "coreai-video runs a local video model on the camera feed to recognize actions. Nothing leaves your device."

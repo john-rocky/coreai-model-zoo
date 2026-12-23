@@ -4,7 +4,7 @@
 #
 # Prerequisites:
 #   1. A "Developer ID Application" certificate in the login keychain. Create once:
-#      Xcode > Settings > Accounts > (team MFN25KNUGJ) > Manage Certificates > + >
+#      Xcode > Settings > Accounts > (your team) > Manage Certificates > + >
 #      "Developer ID Application"  (only the account Holder can create it).
 #   2. The App Store Connect API key (same one used for the iOS upload) — notarytool uses it.
 #
