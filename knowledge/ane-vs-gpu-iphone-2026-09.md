@@ -175,8 +175,7 @@ today does. Record: `models/qwen3-1.7b-official/bench-iphone-ane-vs-gpu-2026-09-
 level did not move over 34k generated tokens (95 → 95). `devicectl device info details` exposes neither
 battery nor free disk. The instrument therefore works, but the measurement needs one physical action:
 launch the sequence, unplug, come back after ~26 min (2 arms), replug, pull
-`Documents/sustain/<tag>.log`; tokens generated ÷ battery-% drop is the metric (its name is the
-owner's to choose). The Xcode 27 RC `xctrace` has a **Power Profiler** template; attaching Instruments
+`Documents/sustain/<tag>.log`; tokens generated ÷ battery-% drop is the metric. The Xcode 27 RC `xctrace` has a **Power Profiler** template; attaching Instruments
 loads the phone, so it is a separate experiment, not a substitute.
 
 ## 7. Traps met on the way
@@ -282,9 +281,8 @@ execute below ~2 GB, which this model does not fit; the task-accuracy gate (§9a
 ### 9a. Task accuracy: the token gate was not the quality gate (2026-09-17)
 
 Why gate on token match at all? The answer is a 20-point hole. GSM8K test, first
-200 questions in the litertlm-convert order, 0-shot CoT asking for `#### <number>`, chat template no-think, greedy, 640 new
-tokens, the litertlm-convert extraction and normalization (`ondevice/_ane_gate/bench/{TaskEval.swift,_task_f.sh,
-score_gsm8k.py,ref_gsm8k_hf.py}`; record `models/minicpm5-2b/gsm8k-200-2026-09-17.json`):
+200 questions, 0-shot CoT asking for `#### <number>`, chat template no-think, greedy, 640 new
+tokens, numeric normalization (`apps/AneGate/bench/`; record `models/minicpm5-2b/gsm8k-200-2026-09-17.json`):
 
 | arm | correct / 200 |
 |---|---:|

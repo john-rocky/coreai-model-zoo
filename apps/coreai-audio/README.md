@@ -32,7 +32,7 @@ Four tabs, all fully on-device:
     into one. See [`models/nemotron-3-diarization`](../../models/nemotron-3-diarization/README.md).
     Without its bundle the toggle uses **Streaming Sortformer 4-spk v2** (NVIDIA, CC-BY-4.0, 4 speakers;
     byte-gated **100% speaker-activity agreement** vs NeMo, see
-    [`conversion/sortformer_diar/HANDOFF.md`](../../conversion/sortformer_diar/HANDOFF.md)).
+    [`conversion/sortformer_diar`](../../conversion/sortformer_diar)).
 - **Voice** — **VoxCPM-0.5B** diffusion text-to-speech (MiniCPM4 LM + LocDiT flow-matching +
   AudioVAE), streaming int8. See [🤗 VoxCPM-0.5B-CoreAI](https://huggingface.co/mlboydaisuke/VoxCPM-0.5B-CoreAI).
 - **Speak** — **Kokoro-82M** (StyleTTS2 + iSTFTNet) text-to-speech on Core AI: pick a voice and a

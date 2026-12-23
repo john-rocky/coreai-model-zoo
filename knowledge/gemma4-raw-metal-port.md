@@ -106,8 +106,8 @@ LiteRT-LM's 44.6 = 98%) with zero quality cost.
   exceeds the ~1-3% dispatch savings (the S=1 fused lane wins only because decode
   is byte-bound and the fold ALU hides under the weight stream). **The bit-exact
   prefill chapter is closed**; what remains on A19 is DVFS clock behavior and the
-  parked M=64+ simdgroup_matrix GEMM step, which changes reduction order ⇒
-  same-quality-class instead of bit-exact — a user decision.
+  parked M=64+ simdgroup_matrix GEMM step, which changes reduction order, so
+  its output would no longer be bit-exact.
 - **MTP (multi-token prediction) stays OFF on iPhone** — with all levers it reaches
   48.0 < S=1's 55.9 on A19 (it wins on Mac: 181.9 vs 124.1, bench lane only, not in
   the chat engines yet).

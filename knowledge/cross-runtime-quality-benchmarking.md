@@ -8,13 +8,13 @@ their own traps; this doc is about accuracy.
 
 ## The failure, concretely
 
-Scores about to be published: Core AI 80% vs MLX ~20%. Both numbers were meaningless.
+The scores read Core AI 80% vs MLX ~20%. Both numbers were meaningless.
 
 1. **The arms ran the model in different modes.** Gemma-4 has a configurable thinking
    mode. HF's `apply_chat_template` defaults to **thinking ON**. The same template
    rendered by swift-transformers (what `llm-runner` uses) comes out **thinking OFF**,
    and `llm-runner` exposes no flag to turn it on. One arm did chain-of-thought, the
-   other answered directly — and the delta was about to be reported as runtime quality.
+   other answered directly — and the delta looked like runtime quality.
 
 2. **The token budget truncated the thinking arm.** Thinking-ON Gemma-4-E2B spends ~250
    tokens reasoning before it answers; a GSM8K item needs **419–479 tokens**. The budget
@@ -29,9 +29,8 @@ The two defects interacted so as to hide each other: the arm we had *handicapped
 (Core AI, thinking off) was the one that *scored well*, because direct answers fit in
 512. The harness manufactured the result we would have liked.
 
-3. **Provenance.** Three of the four numbers in the table (bf16 92 / LiteRT 88 /
-   MLX 78) had no stored report and no recorded budget or mode. Inherited numbers are
-   not measurements. If you cannot re-run it, do not cite it.
+3. **Provenance.** A number with no stored report and no recorded budget or mode is
+   not a measurement. If you cannot re-run it, do not cite it.
 
 ## Checklist before believing any cross-runtime quality number
 

@@ -93,10 +93,8 @@ is **tracked** upstream, so the new class rides `overlay/patches/python-overlay.
 
 ⚠️ **`overlay/regen.sh` sweeps the whole checkout.** It runs
 `git diff <BASE> -- python/src/coreai_models` and copies every untracked package file into `files/`.
-As of this writing the checkout also holds other in-flight work — `bailing_moe_v3.py`
-(Ling-3.0), `qwen3_5_mtp_ios.py`, and edits to `lfm2.py` / `model_registry.py` / `models/base.py` /
-`models/registry.py`. Running regen as-is publishes all of it. Check
-`git -C ~/code/coreai/coreai-models status --short -- python/src/coreai_models` first.
+Run it on a checkout that holds only the change you want in the patch: check
+`git status --short -- python/src/coreai_models` first.
 
 **What already exists** (`~/code/coreai/coreai-models/exports/`, ~16 GB, keep — re-exporting costs an hour):
 

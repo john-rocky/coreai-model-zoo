@@ -75,7 +75,7 @@ acoustic *encoder* are needed; the 25 upstream voice presets already carry a pre
 On device: 6 graph loads in **2.6 s** (warm), **24 latents / 3.20 s of audio in 2.3 s = 10.6 tok/s
 ≈ 1.4× real-time**.
 
-Reproduce — [`conversion/vibevoice`](../../conversion/vibevoice) (`KICKOFF.md` has the full ladder):
+Reproduce — [`conversion/vibevoice`](../../conversion/vibevoice):
 
 ```bash
 PY=coreai-models/.venv/bin/python

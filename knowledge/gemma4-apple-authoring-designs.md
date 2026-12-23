@@ -11,8 +11,7 @@ status line is not — re-check `models/` on apple/coreai-models main before act
   `gemma4_text.py`, `vlm/gemma4.py`, `BENCHMARKS.md` (M5 Max, single-pass llm-runner).
   Apple's 2026-09-14 reply on issue #83 says the internal file is now `models/macos/gemma4.py` with
   staged transformer shards — newer than this branch.
-- **srjoglekar246 `gemma4-ios-port`** (Sachin Joglekar, commits `sachin_joglekar@apple.com`,
-  2026-06-10..21; GitHub profile still says Microsoft — trust the commit email): iOS static path,
+- **public fork branch `gemma4-ios-port`**: iOS static path,
   E2B/E4B text only, numbers on an M4 Max ANE, **no iPhone run recorded**, needs ~580 Swift lines in
   `CoreAIStaticShapeEngine` + a PLE loader + `LanguageConfig` fields.
 

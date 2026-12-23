@@ -39,8 +39,8 @@ loop early (the record says so).
 
 ## Signing and the memory limit
 
-The bundle id `com.daisukemajima.d1omnigate` is new, and the only profile of team MFN25KNUGJ that lists the iPhone 18 Pro
-and fits a new id is the wildcard one, which cannot carry `com.apple.developer.kernel.increased-memory-limit`
+The bundle id `com.daisukemajima.d1omnigate` is new; without a profile of its own it signs with the
+wildcard one, which cannot carry `com.apple.developer.kernel.increased-memory-limit`
 ([KevGate](../KevGate/README.md#signing-and-the-memory-limit)). The app has no entitlements and runs at the default
 memory limit; it records `os_proc_available_memory` every 100 ms.
 

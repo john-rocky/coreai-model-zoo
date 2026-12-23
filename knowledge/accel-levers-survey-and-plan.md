@@ -134,8 +134,6 @@ frontier moat.**
 
 - **`_GPU_LOCK`** at `coreai-models-community/` root before any Mac-GPU run; **GPU SOLO** (concurrent CPU
   export/quant is safe). Streams A and D both want Mac GPU — serialize via the lock.
-- **Single A19 device** (iPhone 17 Pro, id `A6F3E849`) = APPLE-BENCH. Streams B and D (fp4 runtime) share
-  it — serialize device runs.
 - **Dependency**: Stream D's FP4 runtime depends on **Stream B building the TensorOps fp4 `matmul2d`
   path first.** Start B before D's fp4 work. A and C are independent.
 - **OS/HW gating**: int4/int8 TensorOps = OS26 point update; **fp4/fp8 = OS27**. Confirm device OS before

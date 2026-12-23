@@ -129,10 +129,9 @@ single files at the repo root (`embedder_projection.f32le` …) are not fetchabl
 are published again under `host/`, and the catalog entry `nemotron-3-diarization` fetches `host` beside the
 graph (revision `8dc6258`). Do this in the first upload of any non-LLM port with host constants.
 
-## 12. The demo that was accepted
+## 12. The demo screen
 
-The first demo screen (a light Form, a thin timeline, a grey transcript box) was rejected. The accepted one
-mirrors the LiteRT zoo's demo of the same model: dark full screen, READY / LIVE / DONE pill with the playback
+It mirrors the LiteRT zoo's demo of the same model: dark full screen, READY / LIVE / DONE pill with the playback
 clock and the speaker count, one latency line ("latency 1.04 s + on-device 0.05 s"), the waveform colored by the
 assigned speaker, eight lanes with a playhead, a time axis, a small chunk line — `apps/coreai-audio/Sources/
 DiarizeLiveView.swift`, run unattended with `DIARIZE_DEMO=<clip>` and recorded through QuickTime by

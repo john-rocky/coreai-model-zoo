@@ -234,5 +234,4 @@ Evidence: `results/export_{int8lin,fp16}.json` and
 Hub staging retains the source `config.json` verbatim and the two original bundles. The
 source snapshot has no license file; the staged `LICENSE` is the canonical Apache-2.0 text
 from `https://www.apache.org/licenses/LICENSE-2.0.txt`, not the frozen Swift tree's BSD
-license. Evidence: `results/round2/license-source.json`, `staging/MANIFEST.json` and
-`staging/UPLOAD.md`. Publication and shared-tree folding are owner actions.
+license.

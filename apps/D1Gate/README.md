@@ -67,7 +67,7 @@ mean |dp| <= 0.002, plus the ids and finite hidden rows) is computed in the app 
 
 `D1Gate.entitlements` asks for `com.apple.developer.kernel.increased-memory-limit`; the target takes it only when the build
 passes `D1_ENTITLEMENTS_FILE` (`D1_ENTITLED=1 ./_build.sh`, iOS), otherwise the app has no entitlements and runs at the
-default memory limit. The wildcard profile of team MFN25KNUGJ (the one that signs a new bundle id without an account) cannot
+default memory limit. A wildcard profile (the one that signs a new bundle id without an account) cannot
 carry the key: the entitled build fails with `Provisioning profile "iOS Team Provisioning Profile: *" doesn't include the
 Increased Memory Limit capability.` The same build with `-allowProvisioningUpdates` (`D1_PROVISIONING_UPDATES=1`) let
 Xcode's account add the capability to the explicit App ID `com.daisukemajima.d1gate` and fetch

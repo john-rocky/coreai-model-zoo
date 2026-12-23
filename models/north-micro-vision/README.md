@@ -110,8 +110,8 @@ python conversion/export_northmv_pipelined.py int8lin
 python conversion/export_northmv_pipelined.py int8lin --text-core --skip-vision
 
 # oracles — transformers git main ONLY (5.15.0 does not know cohere_compass)
-~/code/litertlm-convert/.venv-vl0930-t515/bin/python _smoke/northmv_ref.py --resize 512x512
-~/code/litertlm-convert/.venv-vl0930-t515/bin/python _smoke/northmv_suite_ref.py
+python _smoke/northmv_ref.py --resize 512x512
+python _smoke/northmv_suite_ref.py
 
 # gates
 python _smoke/test_northmv_torch_ladder.py --ref _smoke/north_micro_vision_instruct_ref_512x512.npz

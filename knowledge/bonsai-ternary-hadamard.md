@@ -493,7 +493,7 @@ sites each plus the GDN scan, per-node dispatch is the suspect, which is step 4'
 
 ### 8.4 Status: the Swift host runs it (2026-09-18, step 4)
 
-`bonsai-swift` (RahulRachuri/bonsai-swift, private for now) loads the two-entrypoint bundle on the
+The Swift host loads the two-entrypoint bundle on the
 low-level `CoreAI` framework: the AOT `aot_mac/<name>.<arch>.aimodelc` with
 `SpecializationOptions.default` (arch from `AIModel.deviceArchitectureName`), `main` and `prefill`
 from one `AIModel`, the four fp16 states allocated once (KV sequence axis at 2048, the export's

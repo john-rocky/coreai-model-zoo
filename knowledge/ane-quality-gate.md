@@ -10,8 +10,8 @@ two on a Mac, before the export that goes to the phone:
 
 1. **Recipe simulation on the Mac.** Apply the palettization yaml (or the int8 linear recipe) to the HF fp32 weights with
    coreai-opt's own k-means (`apps/AneGate/simulate_recipe.py`), judge it teacher-forced on the fixture, then run the same
-   200 GSM8K questions (`apps/AneGate/bench/ref_gsm8k_hf.py --recipe …`, scored by `score_gsm8k.py` with the
-   litertlm-convert extraction). A recipe that loses task accuracy here is not exported. The simulation reproduced the phone
+   200 GSM8K questions (`apps/AneGate/bench/ref_gsm8k_hf.py --recipe …`, scored by
+   `score_gsm8k.py`). A recipe that loses task accuracy here is not exported. The simulation reproduced the phone
    within 0.5 pt on MiniCPM5-2B (6-bit 86.0 % vs 86.5 % on the phone; 4-bit 65.5 % on the phone).
 2. **Token gate on the phone** (`AneGateRunner`): fp32 oracle fixture, teacher-forced single-step sweep + free-run greedy
    incl. the stop, 3 short prompts **and a 109-token free-form answer** (`make_fixture.py --chat-n 128`, knife-edge steps
@@ -29,7 +29,7 @@ thermal-recovered 60 s run (`_sustain_f.sh <tag> <A,B> 60 60`) — a phone right
 - Apple main `7359dbc` `StaticShapeEngine` unchanged (`forcedContinuation` + `includeLogits`), one app per bundle set,
   `AG_MODEL` / `AB_MODEL` pick the arm. Launches without `--console`; the app mirrors its log into the container and the Mac
   pulls it (`bench/_launch_f.sh`).
-- The GSM8K protocol is litertlm-convert's (first 200 test questions, 0-shot CoT asking for `#### <number>`, greedy,
+- The GSM8K protocol (first 200 test questions, 0-shot CoT asking for `#### <number>`, greedy,
   no-think, numeric normalization), so a number here is comparable to the LiteRT cards.
 - Count `*ANE_region*` after every AOT: `coreai-build` exits 0 with 0 regions when the ANE compiler rejects a graph
   (4-bit group-8 palettization does).

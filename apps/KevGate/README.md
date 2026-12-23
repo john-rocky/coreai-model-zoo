@@ -60,8 +60,8 @@ argmax on every question whose oracle top-2 margin is above 0.02, max |dp| <= 0.
 
 ## Signing and the memory limit
 
-The bundle id `com.daisukemajima.kevgate` is new, and the only profile of team MFN25KNUGJ that lists the iPhone 18 Pro and
-fits a new id is the wildcard one, which cannot carry `com.apple.developer.kernel.increased-memory-limit`
+The bundle id `com.daisukemajima.kevgate` is new; without a profile of its own it signs with the
+wildcard one, which cannot carry `com.apple.developer.kernel.increased-memory-limit`
 ([DeciderVisionGate](../DeciderVisionGate/README.md#signing-and-the-memory-limit)). The app has no entitlements and runs at
 the default memory limit; it records `os_proc_available_memory` at launch and through every load.
 

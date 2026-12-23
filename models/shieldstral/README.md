@@ -153,7 +153,7 @@ padding on the wrong side, a dropped `[/INST]` — none of which look wrong in t
 
 ```bash
 # oracle — transformers GIT MAIN only (4.57.6 cannot load this checkpoint at all)
-~/code/litertlm-convert/.venv-vl0930-t515/bin/python _smoke/shieldstral_ref.py
+python _smoke/shieldstral_ref.py
 
 # the claim the whole port rests on, measured
 python _smoke/test_shieldstral_torch_ladder.py

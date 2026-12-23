@@ -79,7 +79,7 @@ The remaining gap, where it survives, decomposes into three independent multipli
    is unsolved, so it stays below even Core AI's own dense models.
 4. **ANE / iPhone** → not a raw-tok/s contest — and now measured (iPhone 17 Pro,
    DeepSeek-R1-1.5B, matched 4-bit bytes ANE 0.97 / GPU 0.95 / MLX 0.95 GB, cold short-chat
-   median-of-3; `litertlm-convert/reports/coreai-ane-gpu-parity-addendum.md`):
+   median-of-3):
    decode **ANE 83.3 / CA-GPU 75.9 / MLX 73.0 tok/s**; energy **ANE 6,144 / MLX 5,662 /
    CA-GPU 4,506 tok per 1% battery**. The ANE-vs-GPU delta sign-flips across sibling models →
    **throughput parity**, not an ANE speed win. And the ANE *energy* edge over MLX-GPU is only

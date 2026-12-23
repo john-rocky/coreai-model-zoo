@@ -1,22 +1,17 @@
-# Gemma-4 E2B mixed-bit QAT — migration from `.litertlm` extraction to the official HF checkpoint
+# Gemma-4 E2B mixed-bit QAT — from the `.litertlm` file to the official HF checkpoint
 
-**Status: source migrated + proven bit-exact (2026-07-17). Provenance switched to official.
-Pack regeneration + external push are the remaining mechanical steps.**
+**The two sources are bit-exact (checked 2026-07-17).**
 
 Companion docs:
 `knowledge/gemma4-mixedbit-qat-transplant.md` ("P6 DONE" = the full test log),
-`knowledge/gemma4-raw-metal-port.md` (the ship engine), `../../GEMMA4_OFFICIAL_SHIP_PREP.md`
-(ship checklist + open decisions).
+`knowledge/gemma4-raw-metal-port.md` (the engine).
 
 ## Why this migration exists
 
 The Gemma-4-E2B mobile mixed-bit QAT weights (int2/int4/int8, per-layer-embedding tables) are
-what make the raw-Metal engine hit LiteRT-LM parity on iPhone. Until now we obtained them by
-**reverse-engineering Google's LiteRT binary**: download `litert-community/gemma-4-E2B-it-litert-lm`,
-crack the `.litertlm` container with `litert_lm_builder.litertlm_peek`, and pull the quantized
-tensors out of the embedded TFLite subgraphs (`litertlm-convert/scripts/extract_gemma4_mixedbit.py`).
-It worked and was bit-exact, but shipping that recipe meant publishing "how to crack Google's
-binary" — awkward provenance for a public port.
+what make the raw-Metal engine hit LiteRT-LM parity on iPhone. The first version read
+them from `litert-community/gemma-4-E2B-it-litert-lm`: unpack the `.litertlm` file with
+`litert_lm_builder.litertlm_peek` and take the quantized tensors from its TFLite graphs.
 
 **2026-07-15 Google published the same weights as a plain 🤗 Transformers checkpoint:**
 `google/gemma-4-E2B-it-qat-mobile-transformers` (Apache-2.0, `quant_method: "gemma"`, the wNa8o8
@@ -70,27 +65,6 @@ cd coreai-models-community/conversion/gemma4_raw_metal
 GEMMA4_EXTRACT=/Users/USER/code/litertlm-convert/out/gemma4e2b_extract_official \
   /Users/USER/code/litertlm-convert/.venv/bin/python p1_chain.py --gate
 ```
-
-## Provenance decision (2026-07-17)
-
-**Drop the "extracted from LiteRT-LM / `.litertlm`" narrative from all ship-facing text; the source
-is now the official `google/gemma-4-E2B-it-qat-mobile-transformers` checkpoint.** The weights are
-still Google's official Gemma-4 mobile QAT release (credit to Google DeepMind stays); only the
-container and the extraction method change. Files updated: the raw-Metal conversion README, the
-staging README + HF model card drafts, `gemma4-raw-metal-port.md`, the community README raw-Metal
-row, and both `Gemma4MetalEngine.swift` header comments.
-
-## What is left (mechanical)
-
-1. **Regenerate the shipped pack from official** so the binary matches the new provenance. The
-   existing `gemma4_pack.bin` is byte-≈identical (only `model_proj` ~1 LSB), but for a truly
-   official-sourced artifact run `GEMMA4_EXTRACT=…_official` through P2/P2b. **Blocker/decision:**
-   the official main checkpoint has no MTP drafter (that's a separate repo,
-   `google/gemma-4-E2B-it-assistant`, non-quantized bf16). Since MTP is A19-negative and the engine
-   ships S=1, the clean move is to regenerate WITHOUT the drafter (needs a `--no-drafter` path in
-   `p2_export_pack.py`, which today requires `RawLoopMTP`). See `GEMMA4_OFFICIAL_SHIP_PREP.md` D1/D2.
-2. External push: GitHub `john-rocky/gemma4-metal` → HF
-   `mlboydaisuke/gemma-4-E2B-metal` → kit/zoo commits.
 
 ## One-line summary
 

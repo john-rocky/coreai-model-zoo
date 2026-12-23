@@ -52,7 +52,7 @@ coreai-models/.venv/bin/python conversion/sortformer_diar/gate_long.py         #
 ```
 
 Conversion + the authoritative Swift-port reference:
-[`conversion/sortformer_diar`](../../conversion/sortformer_diar) (`HANDOFF.md`). Porting lessons (export
+[`conversion/sortformer_diar`](../../conversion/sortformer_diar). Porting lessons (export
 boundary, the log-mel cosine trap, the AOSC compression bug, the long-clip gate):
 [`knowledge/sortformer-speaker-diarization.md`](../../knowledge/sortformer-speaker-diarization.md).
 
