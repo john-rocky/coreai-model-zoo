@@ -7,7 +7,7 @@ files and a ~250-dispatch-per-token host sequence with on-GPU argmax. **Lossless
 (token-exact vs the fp16 oracle, gate 3/3 at every optimization step) and at
 **LiteRT-LM speed parity on iPhone 17 Pro** (same-afternoon interleaved A/B vs
 LiteRT-LM's own benchmark entry point, 2026-07-15: raw median 53.7 vs LiteRT 50.5
-tok/s; session best 56.2). Mac M4 Max: S=1 124.1 tok/s (engine int4lin path: 82.4).
+tok/s; best 56.2). Mac M4 Max: S=1 124.1 tok/s (engine int4lin path: 82.4).
 
 - User-facing engines: `apps/CoreAIChat` (`Gemma4MetalBackend`, picker "Gemma 4
   ⚡raw-Metal", headless `GEMMA_ENGINE=rawmetal`) and coreai-kit
@@ -68,28 +68,27 @@ LiteRT-LM's 44.6 = 98%) with zero quality cost.
   (register spill on both GPUs), staged x-stage bodies `_m8s/_m16s` (dead on A19,
   poor on M4), byte-LUT int2 `_m4l/_m8l` (neutral on A19 prefill, slightly worse
   on Mac — decode's LUT win does not transfer to the wide lane).
-- **A19 prefill absolute numbers are DVFS-ramp dependent** (session-6 settled-day
-  verdict, 17 single-variable runs): a p347 prefill launched from device-idle
+- **A19 prefill absolute numbers are DVFS-ramp dependent** (17 single-variable
+  runs): a p347 prefill launched from device-idle
   finishes before the GPU clock ramps (**66-68 tok/s**); a p~1000 prefill ramps
   mid-run (**87 tok/s**, m4 ≈ m8); runs launched right after sustained UI
-  interaction hit **~95-102** (that is what session-4's single 94.7 reading was).
+  interaction hit **~95-102** (that is what an earlier single 94.7 reading was).
   Thermal, Low Power Mode, cable vs battery, screen state and brightness were all
-  eliminated as causes. Quote the pair "≈87 tok/s @p1k / 66-68 @p347 cold-start"
-  — never a pre-ramped burst number alone. Byte-bound decode barely moves between
+  eliminated as causes. The representative figures are the pair "≈87 tok/s @p1k /
+  66-68 @p347 cold-start", not a pre-ramped burst number. Byte-bound decode barely moves between
   regimes (51-52 @ctx≈380), which is also the thermal tell: decode sliding below
   ~51 means the device is genuinely warm (charging + screen-on are the heaters).
 
-## Discipline (do not relax)
+## Discipline
 
 1. **mathMode .safe + literal op sequences.** Fast math contracts/reassociates fp16
-   chains differently per kernel shape; near-ties then fork. This bit twice (see
-   GEMMA4_METAL_LOOP_STATE.md traps). Any kernel or dispatch-order change requires the
+   chains differently per kernel shape; near-ties then fork. This bit twice. Any kernel or dispatch-order change requires the
    token gate on device (`G4CHAT_GATE=1` in CoreAIChat, oracle refs bundled) plus
    the python P0/P1 gates.
 2. **Kernels version with the HOST, not the weights** — they ship inside the app/kit
    bundle (`Resources/g4msl`, `Gemma4Metal/g4msl`), never next to the pack on HF.
-3. **The gates are the only proof.** tok/s claims come from settled fresh trial1 runs
-   (see the A/B protocol in GEMMA4_METAL_LOOP_STATE.md SESSION 3); losslessness claims
+3. **The gates are the only proof.** tok/s claims come from settled fresh trial1 runs;
+   losslessness claims
    come from the token gate, never from eyeballing text.
 
 ## Known limits (v1)
@@ -98,9 +97,9 @@ LiteRT-LM's 44.6 = 98%) with zero quality cost.
 - **Prefill is chunked, not GEMM-tiled** (bit-exact lane: Mac m8 ≈4.5× over S=1;
   iPhone ~+31% over S=1) — still well below LiteRT-LM's wide-batch prefill
   (452–3,250 tok/s). The A19 side is ALU/clock-bound well above its byte floor:
-  wider chunks, staged bodies, and byte-LUT int2 were all measured session-5 and
+  wider chunks, staged bodies, and byte-LUT int2 were all measured and
   don't move it, and the fused wide lane (rmsnorm folds in the matvec prologues,
-  `gemma4_prefill_fused.metal`) was built, gated bit-exact, measured session-6 and
+  `gemma4_prefill_fused.metal`) was built, gated bit-exact, measured and
   **killed: -34% Mac / -40% A19** — the fold recomputes at least once per
   threadgroup vs once globally for the glue, and in an ALU-bound lane that always
   exceeds the ~1-3% dispatch savings (the S=1 fused lane wins only because decode

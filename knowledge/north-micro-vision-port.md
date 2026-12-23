@@ -87,8 +87,7 @@ compiled artifact, then ask a phone.** A bracket with a 2 GiB gap in it is not a
 ## Environment
 
 The oracle requires **transformers git main** (5.16.0.dev0): the 5.15.0 *release* does not know
-`cohere_compass` and raises on `AutoConfig` — which is the good failure. The venv used here is
-`~/code/litertlm-convert/.venv-vl0930-t515`.
+`cohere_compass` and raises on `AutoConfig` — which is the good failure.
 
 ## Measurements
 

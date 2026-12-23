@@ -55,9 +55,9 @@ and engine scripts use the overlay environment: coreai-core 1.0.0b2,
 coreai-torch 0.4.1, coreai-opt 0.2.1, Torch 2.9.0, Transformers 4.57.6,
 safetensors 0.7.0, huggingface_hub 0.36.2, numpy 2.3.5, tokenizers 0.22.2, and
 accelerate 1.15.0. Install `coreai_models` from the frozen fork Python tree
-at `397b337e234474a191c0bd96ac9ef71c4f808a3d`; do not import a shared working tree.
+at `397b337e234474a191c0bd96ac9ef71c4f808a3d`.
 
-From the zoo root, with a RUN-local cache and the frozen overlay interpreter:
+From the zoo root, with a local cache and the frozen overlay interpreter:
 
 ```sh
 export HF_HUB_DISABLE_XET=1
@@ -92,8 +92,8 @@ To preserve an accepted oracle without rerunning numerical inference, add
 mode vendors and verifies the author runtime, re-compiles every request,
 checks all IDs and label boundaries, independently checks the saved fp32
 softmax/API equality, and copies the fixture byte-for-byte. It writes
-`oracle_replay.json` as an explicitly non-inference proof. Round 2 used this
-mode; fresh CPU inference was accepted in round 1. The subsequent readout and
+`oracle_replay.json` as an explicitly non-inference proof. Fresh CPU inference
+produced the accepted fixture, and a later run used this mode. The readout and
 both-engine proofs were executed from this portable zoo layout.
 
 The fixture schema is `coreai-letter-fixtures/1`; transcripts use
@@ -104,9 +104,7 @@ uses `coreai-letter-gate-summary/1`. Evidence is written incrementally.
 On macOS 27.0 (26A428), the Python GPU JIT path gives incorrect logits for this
 graph, so the gate uses AOT. The runtime also leaks an IOSurface per call, which
 is why processes are split. Gate wall times are correctness evidence only;
-throughput was measured separately before these gates. Reference forms were
-read from zoo `main:conversion/decider/README.md` and the read-only OpenThai
-round-2 slot scripts.
+throughput was measured separately before these gates.
 
 ## Plain-text decision-function form
 
@@ -183,9 +181,9 @@ python conversion/letter/engine_argmax_letter.py \
 
 Repeat the two gate commands for `--mode int8hu`, the int8hu bundle, and
 `*-int8hu.json` transcript names. Use the same `--work-dir` for both modes and
-engine checks so the two-identical-runtime-errors stop ledger is shared.
-`--aot-asset /path/to/name.h16c.aimodelc` can reuse an existing GPU asset; this
-round used the original accepted assets. Every evaluation still gets fresh
+engine checks so the record that stops a run after two identical runtime errors
+is shared. `--aot-asset /path/to/name.h16c.aimodelc` can reuse an existing GPU
+asset. Every evaluation still gets fresh
 states, and the ≤15-evaluation/14,000-call caps include reset repetitions.
 
 The decision oracle's uv header pins Python 3.11, mlx-lm 0.31.3, mlx 0.32.2,

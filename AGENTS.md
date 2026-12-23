@@ -102,7 +102,7 @@ tokenizer that silently disagrees with the source).
   and emitted codec frames twelve at a time, and its first audio came at 0.83 s against 0.09 s for
   FluidAudio's Core AI port. Design for streaming from the start.
 - **Running an iOS bundle on a Mac.** Wedges the GPU stack; costs a reboot.
-- **Naked `exp()` in a hand-written kernel.** Three separate sessions lost to this; subtract the
+- **Naked `exp()` in a hand-written kernel.** This went wrong three separate times; subtract the
   max first.
 - **Comparing quality across runtimes without matching the generation budget.** A 12-point
   "quality gap" in this repo's history turned out to be a 600-vs-2048 token cap difference.

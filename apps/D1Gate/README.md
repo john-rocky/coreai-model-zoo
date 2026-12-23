@@ -2,7 +2,7 @@
 
 A headless app that runs the d1-3B port ([`conversion/d1`](../../conversion/d1)) through the Swift host
 [`apps/D1`](../D1) on sideloaded assets, over the fixture the port was gated on (361 text records / 393 questions, the
-12 picture records / 24 questions, round 4's 5 red arms), on the iPhone or on the Mac. It links the library by path, so
+12 picture records / 24 questions, the 5 red arms), on the iPhone or on the Mac. It links the library by path, so
 the decision path is exactly the one an app gets from `D1Decider`: host.py's request checks, text and rows, the option
 table, the pictures decoded and cut on the device (`D1Pixels`), the vision tower once per crop, the decoder `main` in its
 S = 16 calls from zero states (or the shared prefix), the float64 option readout, the answers. The gate starts at launch
@@ -25,7 +25,7 @@ What it loads (staged by `_stage.sh`):
 | `decoder_pf64_s/`, `tower_s/` | the released bundles `d1_3b_decode_int8mlp_pf64_s` and `d1_3b_vision_fp16w32_s`: `decoder_pf64/` and `tower/` re-saved with their debug locations stripped ([`conversion/d1/strip_bundle.py`](../../conversion/d1/strip_bundle.py), the `strip` record in `metadata.json`), pushed apart (`_stage.sh --stripped`, `MD5SUMS_PF64_S`), read with `D1_DECODER=decoder_pf64_s D1_TOWER=tower_s` and `decoder_pf64/`'s Mac references (`D1_MAC_REF=mac_ref_pf64.json`, `D1_BENCH=bench_pf64.json`: the same ops and weights) |
 | `tower/` | the bundle `d1_3b_vision_fp16w32`: `metadata.json`, `d1_3b_vision_fp16w32.aimodel` (static, fp16 weights, fp32 compute), `host/position_embedding.safetensors` |
 | `aot/d1_3b_decode_int8mlp_pf16.h19p.aimodelc` | the iPhone 18 Pro's AOT of the decoder (`coreai-build compile --platform iOS --architecture h19p --preferred-compute gpu --expect-frequent-reshapes`), pushed apart (`_stage.sh --aot`, `MD5SUMS_AOT`) |
-| `fixtures/` | `requests.json` (373 records), `images/` (the 12 PNG files), `oracle_slim.json` (the provider's fp32 oracle per question: row ids, readout groups, keys, probabilities of the question's own row and of the API path, argmax, top-2 margin), `mac_ref.json` (the Mac's read-out of the same decoder asset, AOT h16c: hidden sha256 and p bits per question — round 5c's readout gate for the text, round 8's `decide.py run` for the pictures), `red_arms.json`, `bench.json`; for another decoder directory `mac_ref_pf<S>.json` (the Mac's read-out of that bundle: round 6a's readout gate for the text, `decide.py run` for the pictures) and `bench_pf<S>.json` (the same items, with the calls each makes at that S), chosen with `D1_MAC_REF` / `D1_BENCH` |
+| `fixtures/` | `requests.json` (373 records), `images/` (the 12 PNG files), `oracle_slim.json` (the provider's fp32 oracle per question: row ids, readout groups, keys, probabilities of the question's own row and of the API path, argmax, top-2 margin), `mac_ref.json` (the Mac's read-out of the same decoder asset, AOT h16c: hidden sha256 and p bits per question — the port's readout gate for the text, `decide.py run` for the pictures), `red_arms.json`, `bench.json`; for another decoder directory `mac_ref_pf<S>.json` (the Mac's read-out of that bundle: the port's readout gate for the text, `decide.py run` for the pictures) and `bench_pf<S>.json` (the same items, with the calls each makes at that S), chosen with `D1_MAC_REF` / `D1_BENCH` |
 
 ## Stages
 
@@ -37,11 +37,11 @@ What it loads (staged by `_stage.sh`):
 | `load_tower_aot` | the tower's AOT (`D1_TOWER_AOT`, default `aot/d1_3b_vision_fp16w32.h19p.aimodelc`) alone under the sampler with the cache sized around it; the crops of `D1_TOWER_RECORD` (default `img01_shapes_384x384`) through it twice (bit-equal re-run) and through the tower's `.aimodel`; per crop the output's sha256 against the Mac's (`mac_ref.json`), max \|d\| / cosine / bit-different values against the JIT's and against the Mac's values (`D1_TOWER_REF`, default `aot/tower_ref/<record>.f32` when staged); the outputs go to `tower_out_<record>_<aot\|jit>.f32` (the Mac run's file is the phone's reference) |
 | `probe_noefr` | on the decider in use (the decoder AOT without `--expect-frequent-reshapes`, which specializes once per new position length): `D1_PROBE_RECORD` (`card_refund`) `D1_PROBE_PASSES` (2) times, direct; every call's ms with its position length (a row's call c binds (c + 1) S positions) and whether it was new, the container's bytes written and the memory around each pass, p bits and hidden sha256 against the first pass, the oracle and the Mac |
 | `warm` | one decision (`card_refund`): the first calls after the load, scored, not in the bar |
-| `red` | round 4's five red arms: every perturbed request against its base record's questions on this graph; an arm is red when an argmax moves on a non-near-tie question, max \|dp\| > 0.02 or the mean of its rows' mean \|dp\| > 0.002; the graph's \|dp\| against the provider's on the same rows |
+| `red` | five red arms: every perturbed request against its base record's questions on this graph; an arm is red when an argmax moves on a non-near-tie question, max \|dp\| > 0.02 or the mean of its rows' mean \|dp\| > 0.002; the graph's \|dp\| against the provider's on the same rows |
 | `e2e_images` | the picture records: each file decoded and cut here, every crop through the tower, the decoder on the image rows; per question the ids (picture slots mapped back to `<image>`) / groups / keys against the oracle, p against the oracle (both forms) and the Mac's run (p bits, \|dp\|, hidden sha256), per crop the tower output's sha256 and ms; a record of 2+ questions also shared (bit-equal to direct) |
 | `e2e_fixture` | the text records, the same; a request the host refuses: its text, then each valid question alone. `D1_SKIP_DONE=1` leaves out the records `p_ref_<kind>.json` already holds (a later launch finishes the fixture); `union_summary` is the bar over every launch's rows |
 | `reset` | the first e2e record of the process again (its pictures too): hidden rows and p bit-equal |
-| `bench` | per item (`bench.json`: round 7's `one_question`, `three_shared`, `three_direct`, `state_3_4k`, `image_384px`): rest `D1_BENCH_REST` s (60), wait up to `D1_WAIT_NOMINAL` s (300) for the thermal state nominal, 1 warm-up and 5 decisions, `state_3_4k` resting 30 s before each (one decision runs past the 20 s after which the 18 Pro's GPU slows); every decision with its start offset, every call's ms, the tower's ms, thermal, battery, footprint; `latency_ms` = the tower calls and image rows + the graph calls + the readout (decide.py's) |
+| `bench` | per item (`bench.json`: `one_question`, `three_shared`, `three_direct`, `state_3_4k`, `image_384px`): rest `D1_BENCH_REST` s (60), wait up to `D1_WAIT_NOMINAL` s (300) for the thermal state nominal, 1 warm-up and 5 decisions, `state_3_4k` resting 30 s before each (one decision runs past the 20 s after which the 18 Pro's GPU slows); every decision with its start offset, every call's ms, the tower's ms, thermal, battery, footprint; `latency_ms` = the tower calls and image rows + the graph calls + the readout (decide.py's) |
 | `e2e_aot` | on the decider in use: the fixture's first `D1_AOT_LIMIT` (60) text records, scored as e2e and against `p_ref_jit.json` |
 | `bench_aot` | `bench.json`'s `bench_aot` items on the decider in use |
 | `delete` | `D1_DELETE`: paths under the assets directory, `cache:<hex>` (this app's Core AI cache entries of that hash), or `tmp:<name>` (a directory under the app's tmp, the iPhone only: MPSGraph's scratch) |
@@ -79,8 +79,7 @@ iPhone 18 Pro (iOS 27.2) the key moved `os_proc_available_memory` at launch from
 ## Steps
 
 1. `./_build.sh` (generic iOS, Release, no entitlements), `D1_ENTITLED=1 ./_build.sh` (iOS with `D1Gate.entitlements`;
-   `D1_PROVISIONING_UPDATES=1` adds `-allowProvisioningUpdates`) and `./_build.sh --mac` (macOS arm64, Release), each
-   after any Mac measurement window closes (`timing` in `~/code/coreai/_GPU_LOCK`). The `.app` paths go to
+   `D1_PROVISIONING_UPDATES=1` adds `-allowProvisioningUpdates`) and `./_build.sh --mac` (macOS arm64, Release). The `.app` paths go to
    `_work/app_path.txt` (the last iOS build; `app_path_noiml.txt` / `app_path_iml.txt` name each) and
    `_work/app_path_mac.txt`; a failed build keeps its signing lines in `_work/xcodebuild_<tag>_signing_errors.txt`. The
    script puts `../D1/Package.resolved` back if package resolution rewrote it, and compares the md5 of every other file of
@@ -98,26 +97,24 @@ iPhone 18 Pro (iOS 27.2) the key moved `os_proc_available_memory` at launch from
    `_work/device_stage_pf<S>_s/D1Assets/`: `decoder_pf<S>_s/`, `tower_s/`, that stage's `mac_ref_pf<S>.json` and
    `bench_pf<S>.json` unchanged, and `MD5SUMS_PF<S>_S`; the `strip` record must name the staged bundle and its
    `main.mlirb` sha256, and every other file and metadata field must equal it. `D1_LANE` (default
-   `~/code/coreai/_d1_3b`) is the port's working directory.
+   `<work>/_d1_3b`) is the port's working directory.
 3. The Mac: `./_run_mac.sh` runs the macOS build on the stage directory with the Mac's h16c assets (`D1_AOT`, the tower's
-   beside its bundle), 20 text records and 3 picture records, only while no measurement window is open — it never takes
-   the lock, and a window that opens while it runs stops the app until it closes; `./_run_mac.sh --red` runs the text
+   beside its bundle), 20 text records and 3 picture records; `./_run_mac.sh --red` runs the text
    records with one oracle row's probabilities reversed, and the bar must fail. Results land in `_work/mac_runs/`.
-4. The phone: `D1_SESSION=<name> D1_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid> [JSON members]` takes the
-   device hold (`~/code/coreai/ondevice/.device_hold`: the file absent, and the last JSON holder's keeper pid gone, for
-   60 s; a JSON hold is never removed while its keeper pid lives), installs the app, pushes `D1Assets/` to
+4. The phone: `D1_SESSION=<name> D1_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid> [JSON members]` takes a
+   lock file for the phone (`<work>/ondevice/.device_hold`: the file absent, and the process named by the last JSON lock
+   gone, for 60 s; a JSON lock is never removed while that process lives), installs the app, pushes `D1Assets/` to
    `Library/Application Support/`, pulls it back and re-pushes any file whose md5 differs, launches the app with no
-   console and a deadline that ends the window within `D1_FRAME_S` (1,800 s) of the take, polls `result.json`, and
-   releases the hold on any exit. With `D1_HOLD_SCRIPT=<name>` the scripts also accept this port's hold in the JSON form
-   other jobs' queue tools respect (`{"pid": <a live keeper>, "script": "<name>", ...}`, written and removed by that
-   keeper), for slots under a kept hold. `D1_ALLOWED_DEVICES` is required: the scripts refuse any other phone. Knobs go in as
+   console and a deadline that ends the run within `D1_FRAME_S` (1,800 s) of taking the lock, polls `result.json`, and
+   releases the lock on any exit. With `D1_HOLD_SCRIPT=<name>` the scripts also accept a lock in the JSON form
+   `{"pid": <a live process>, "script": "<name>", ...}`, written and removed by that process. `D1_ALLOWED_DEVICES` is required: the scripts refuse any other phone. Knobs go in as
    JSON members, e.g. `./_gate.sh <udid> '"D1_STAGES":"load_jit,warm,bench,e2e_fixture,reset","D1_SKIP_DONE":"1"'`.
    `D1_SKIP_INSTALL=1` runs again on what is installed; `D1_INSTALL_ONLY=1 D1_SKIP_PUSH=1 D1_SKIP_VERIFY=1` installs the
    app alone (`D1_APP` picks the build) when the assets stayed on the phone (the app's `assets` / `md5` stages then read
    them there). A still `memory.tsv` for `D1_FREEZE_S` (180) s while the app's process lives = frozen: `_run.sh`
    terminates it by pid and keeps what it wrote. Three polls in a row with no file coming back make `_run.sh` look for
    this run's crash report (a crash can leave a second process the pulls trip on), and whatever ended the poll, an app
-   process still there is terminated before the window closes.
+   process still there is terminated.
 5. The AOT asset: `D1_INSTALL_ONLY=1 D1_SKIP_APP=1 D1_STAGE_DIR=_work/device_stage_aot/D1Assets
    D1_PUSH_ONLY=aot/d1_3b_decode_int8mlp_pf16.h19p.aimodelc,MD5SUMS_AOT ./_gate.sh <udid>` (sizes checked from the
    phone's listing), then the stages `md5,load_aot,warm,e2e_aot,bench_aot` with `D1_MD5SUMS=MD5SUMS_AOT`, then `delete`
@@ -127,7 +124,7 @@ iPhone 18 Pro (iOS 27.2) the key moved `os_proc_available_memory` at launch from
    from the phone's listing), then any stages with `D1_DECODER=decoder_pf64 D1_MAC_REF=mac_ref_pf64.json
    D1_BENCH=bench_pf64.json` (the md5 stage with `D1_MD5SUMS=MD5SUMS,MD5SUMS_PF64` reads the bytes on the phone). The other
    decoder directories stay where they are.
-7. Exit codes: 0 = the gate passed, 3 = a stage failed, 1 = no result, 2 = the device is busy, held or refused. A run that
+7. Exit codes: 0 = the gate passed, 3 = a stage failed, 1 = no result, 2 = the device is busy, locked or refused. A run that
    does not end `done` leaves the phone's crash-log listing, and copies of today's D1Gate / jetsam reports, in the run
    directory. Reprint a result: `./_run.sh --summary <result.json>`.
 
@@ -137,8 +134,8 @@ iPhone 18 Pro (iOS 27.2) the key moved `os_proc_available_memory` at launch from
 ## Runs (2026-10-08)
 
 The Mac (M4 Max, macOS 27.0 26A428, the h16c AOT of the same decoder and the tower): `mac-r8-2` scored 20 text records
-and 3 picture records (40 questions) with every hidden row and every p bit equal to the Mac's own references (round 5c's
-readout gate, round 8's `decide.py run`), the red arms all red, shared = direct, the reset bit-equal; `mac-r8-2-red`
+and 3 picture records (40 questions) with every hidden row and every p bit equal to the Mac's own references (the
+readout gate, `decide.py run`), the red arms all red, shared = direct, the reset bit-equal; `mac-r8-2-red`
 (one oracle row reversed) failed the bar as it must.
 
 The iPhone 18 Pro (iOS 27.2 24B5099f, h19p, no entitlement: 3,529 MB available at launch): the tower's `.aimodel` loads
@@ -166,15 +163,15 @@ The iPhone 18 Pro again, with increased-memory-limit (6,432 MB available at laun
   call right after such a specialization can return a wrong row (card_refund `team` max |dp| 0.376, right on the second
   pass); 4 of the 5 red arms; the picture records ended in SIGTRAP inside CoreAIRuntime under `D1Decoder.runShared`. Not
   retried; the delete-only launch `r9a2d-231251` removed the AOT assets and their cache entries.
-- `r9a4-233426`: round 8's efr AOT (8.74 GB) loads with the key (17.4 s, cache +8,743 MB; without it: the SIGSEGV above), the
+- `r9a4-233426`: the efr AOT (8.74 GB) loads with the key (17.4 s, cache +8,743 MB; without it: the SIGSEGV above), the
   first call after the load 9.7 s, then 55.9 ms per call; the fixture's first 20 questions pass (max |dp| 0.0075), p not
   bit-equal to the JIT's (max |dp| 0.0013).
 
 ## Runs (2026-10-09): the chunk width on the phone
 
 The same phone, OS and entitled build family, the decoder's `.aimodel` at S = 64 and S = 32 (`decoder_pf64/`,
-`decoder_pf32/` beside round 8's `decoder/`), each frame a cold launch (the gate) and, after 60 s, a warm launch (the
-bench), round 9a's five bench items unchanged:
+`decoder_pf32/` beside `decoder/`), each run a cold launch (the gate) and, after 60 s, a warm launch (the
+bench), the same five bench items:
 
 - `r10a1c-012336` / `r10a1b-012912` (S = 64): the first load 28.1 s (Core AI cache +4,779 MB, the same as S = 16), warm
   3.6 s; all 417 questions pass the bar (argmax 416/416 + near-tie 1/1, max |dp| 0.0186 on `semif_33d6e5da58f0fee2490d:answer`,
@@ -206,5 +203,5 @@ int8mlp decoder's static form at S = 64 (`decoder_pf64_static/`) in two arms, on
   sha256), the one row over the bar included. No bench.
 
 In the gate loops (thermal serious; a relative cost, not the bench protocol) a call took 150.6 ms on the AOT and 118.3 ms
-on the JIT, against 87.8 ms for the dynamic S = 64 JIT in round 10a's gate. `r10c2d-024653` deleted the static form's assets
+on the JIT, against 87.8 ms for the dynamic S = 64 JIT in the chunk-width gate above. `r10c2d-024653` deleted the static form's assets
 and cache entries from the phone, and S = 32's.

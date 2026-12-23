@@ -70,7 +70,7 @@ correctness is carried by the oracle-prompt cosine, the framing, and the ASR gat
 
 Mac, M4 Pro, macOS 27 Golden Gate beta 5 (26A5406e), 148-word paragraph, voice alba, load
 excluded, 1 warmup + 3 timed, medians.
-The quiet-machine ladder (M1-era assets, fresh subprocess per run):
+Speeds on an otherwise idle machine (an earlier version of the assets, fresh subprocess per run):
 
 | stack | RTF | x realtime |
 |---|---:|---:|
@@ -79,7 +79,7 @@ The quiet-machine ladder (M1-era assets, fresh subprocess per run):
 | this port, fp16 (gpu) | 0.1562 | 6.4x |
 | pocket-tts-mlx 0.2.1 (metal) | 0.0953 | 10.5x |
 
-The published M2 assets (in-graph Mimi state) on the same protocol, ambient machine:
+The published assets (in-graph Mimi state) on the same protocol, ambient machine:
 fp32 0.1281 (7.8x), fp16 0.1171 (8.5x). The fp16 gap to MLX is 1.23x, and 58 % of the
 remaining wall is the flow-LM step graph itself. Honest framing: faster than upstream
 PyTorch on the same Mac, behind Metal-native MLX; the case for this port is the phone

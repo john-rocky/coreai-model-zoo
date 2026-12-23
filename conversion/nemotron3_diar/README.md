@@ -34,8 +34,8 @@ cwd = this directory. The fixture audio is in `<work root>/_n3d/fixtures/`: `dia
 (97.6 s, the transformers integration-test clip) and `test_multispk_16k.wav` (21.5 s).
 
 ```bash
-O=~/code/coreai/_n3d/venv-oracle/bin/python     # Python 3.12, torch 2.9.0, transformers git main @ 4b28d51
-E=~/code/coreai/coreai-models/.venv/bin/python  # Python 3.11, torch 2.9.0, coreai-torch 0.4.1, coreai-core 1.0.0b2
+O=<work>/_n3d/venv-oracle/bin/python     # Python 3.12, torch 2.9.0, transformers git main @ 4b28d51
+E=<work>/coreai-models/.venv/bin/python  # Python 3.11, torch 2.9.0, coreai-torch 0.4.1, coreai-core 1.0.0b2
 
 # one chunk at a time
 $O make_reference.py

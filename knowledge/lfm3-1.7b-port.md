@@ -4,14 +4,14 @@
 LFM3 checkpoint in the zoo. It keeps LFM2.5's idea — short-conv mixers interleaved with attention, no recurrent
 scan — and changes almost everything around it: the conv window, a sliding window on five of the eleven attention
 layers, the rotary, an output gate, the norms, and the prompt surface (thinking on by default, XML tool calls).
-The decoder module written for it is shared by the three LFM3 multimodal ports in progress (VL, Omni, Audio;
-separate pull requests), so this note is also where their language model comes from. Card:
+The decoder module written for it is shared by the three LFM3 multimodal ports (VL, Omni, Audio),
+so this note is also where their language model comes from. Card:
 [`models/lfm3-1.7b`](../models/lfm3-1.7b/README.md).
 
 The engine here is the zoo's fork of apple/coreai-models
 ([john-rocky/coreai-models](https://github.com/john-rocky/coreai-models)): `llm-runner` and the zoo's provider
-were built from its branch `zoo-0.2` at 661a5d4 (the checkout that ran the gates carried one more local commit, an
-unrelated Python module, so its Swift engine is 661a5d4's), and CoreAIKit pins its tag `0.2.8-zoo`. Below, "the
+were built from its branch `zoo-0.2` at 661a5d4,
+and CoreAIKit pins its tag `0.2.8-zoo`. Below, "the
 fork" is that branch at 661a5d4 and "the kit's pin" is the tag.
 
 ## Six differences from LFM2 / LFM2.5
@@ -197,16 +197,16 @@ instead of relying on a newer swift-jinja being resolved.
   16 tokens (the token gate: `conversion/coreai_gate.py`, 16 greedy tokens against the fp32 oracle — the PyTorch
   module run in fp32); the
   stripped `.aimodel` gives the export's values at every position, chunked and not.
-- Through the kit's pin (the `.aimodel` specialized on load on the Mac), in one measurement window on 2026-10-31 from a
+- Through the kit's pin (the `.aimodel` specialized on load on the Mac), measured on 2026-10-31 from a
   1,024-token prompt: the first token after 0.83 s and a decode of 169.5 tok/s (median of 8); the same `.aimodel`
-  compiled ahead of time, on the same engine in the same window, 1.00 s and 105.5 tok/s, so the Mac bundle ships as
-  the `.aimodel`. Earlier, timed while other jobs ran on the Mac, a 1,233-token prompt reached the first token after
+  compiled ahead of time, on the same engine that day, 1.00 s and 105.5 tok/s, so the Mac bundle ships as
+  the `.aimodel`. Earlier, with other work running on the Mac, a 1,233-token prompt reached the first token after
   0.68 s with `prefill` and 7.4–7.8 s with `main` only. A tool round trip's prompts (127 and 197 tokens) ride it
   too.
 - The last 1–64 prompt tokens go S=1 through `main`; at a 1,024-token prompt those 64 steps are about half of the
   first-token time.
 
-### A padded last chunk (`--pad-tail`, not in a pinned engine yet)
+### A padded last chunk (`--pad-tail`, not in a pinned engine)
 
 - What it buys: the prompt's tail goes through `prefill` as one padded call instead of one token at a time — at a
   1,000-token prompt the first token comes after 0.444 s instead of 0.767 s, at 200 tokens after 0.122 s instead
@@ -227,7 +227,7 @@ instead of relying on a newer swift-jinja being resolved.
   the boundary cos falls to 0.8645 while top-1 stays at 95.79 %, above the 93 % bar. Top-1 alone does not catch
   a wrong conv state; the boundary cos does.
 
-### Turn 2 from a conv-state checkpoint (an engine patch, not in the kit's pin yet)
+### Turn 2 from a conv-state checkpoint (an engine patch, not in the kit's pin)
 
 - What it buys: turn 2 of a long conversation (1,672 tokens) gets its first token after 255.3 ms from the
   checkpoint (89 tokens to prefill), or 228.1 ms the kit's way (its rewind to the longest shared prefix keeps the

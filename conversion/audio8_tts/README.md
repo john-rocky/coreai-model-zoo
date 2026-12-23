@@ -47,8 +47,7 @@ vector); the shipped asset is the fused one (`audio8_frame.py`, `export_audio8_f
 | voices | `register_voice.py` | `voice.json` (reference text + codes) from a wav, through the fp32 codec or the exported encoder |
 | ship | `stage_ship.py --with-encoder` | the Hugging Face repository layout in `_audio8_tts/ship/` (no upload) |
 
-Paths resolve through [`../_paths.py`](../_paths.py): the work directory is `$ZOO_WORK_ROOT/_audio8_tts/` (default
-`~/code/coreai/_audio8_tts/`); the checkpoint is read from the Hugging Face cache at the pinned revision.
+Paths resolve through [`../_paths.py`](../_paths.py): the work directory is `$ZOO_WORK_ROOT/_audio8_tts/`; the checkpoint is read from the Hugging Face cache at the pinned revision.
 
 ## Gate results (Mac, M4 Max, macOS 27, GPU; 18 fixtures = 1,695 slow steps, 15,093 fast draws)
 

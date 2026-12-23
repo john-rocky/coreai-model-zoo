@@ -81,8 +81,8 @@ tokens; their labels are concatenated before the collapse.
 
 ## Measured on the Mac (M4 Max 128 GB, macOS 27.0 26A428, coreai-core 1.0.0b2, coreai-build 3600.83.1)
 
-Time = median of 8 process-level reps × 20 calls on the h16c AOT bundle, forms compared inside one quiet measurement
-window; ×RT = window audio / wall time.
+Time = median of 8 process-level reps × 20 calls on the h16c AOT bundle, forms compared with no other GPU
+job running; ×RT = window audio / wall time.
 
 Encoder, 30 s and 10 s windows:
 
@@ -147,7 +147,7 @@ rounds × 20 calls (round 0 in brackets).
 | encoder fp16, GPU, AOT h19p (`coreai-build compile --platform iOS --preferred-compute gpu --architecture h19p`) | 59.60 ms (58.49), ×503 | PASS 20/20, min 0.99626 |
 | encoder fp16, JIT `.aimodel` (the Mac's file), GPU | 59.88 ms (56.81), ×501 | outputs bit-identical to the AOT bundle |
 | encoder fp32, AOT h19p | 188.53 ms (188.46), ×159 | PASS, min 0.9999999972; its JIT `.aimodel` aborts in the load (MPSGraph canonicalization) |
-| reader fp16, GPU, AOT h19p, with the interim reader checkpoint | 32.99 ms (32.77), ×909 | PASS; reader v1 on the phone, through the app: fixture 20/20 transcripts = torch, long-recording WER 5.774 % |
+| reader fp16, GPU, AOT h19p | 32.99 ms (32.77), ×909 | PASS; reader v1 on the phone, through the app: fixture 20/20 transcripts = torch, long-recording WER 5.774 % |
 
 At 30 s nothing runs on the phone's Neural Engine: with the Neural Engine preferred the graphs are placed on the GPU
 (outputs bit-identical to the GPU route), the encoder's neural-engine AOT h19p fails with `failedToSpecialize`, and
@@ -185,7 +185,7 @@ hides it. The near-silent tokens amplify small early perturbations even when the
 "2 in flight" issues the front of window i+1 together with the body of window i (`--pipeline`); the gate runs the
 clips in that order too and gets soft tokens bit-identical to the sequential pass. The cut after layer 7 balances
 the two engines (front 29.1 ms on the GPU, body 27.7 ms on the ANE), so a stream of 30 s windows runs at 31.0 ms per
-window against 40.0 ms for the one-bundle GPU form measured in the same window. One window alone is slower (57.4 ms).
+window against 40.0 ms for the one-bundle GPU form measured in the same timing run. One window alone is slower (57.4 ms).
 On the iPhone 18 Pro the fp32 front alone takes 124.4 ms per 30 s window (its GPU runs fp32 at 3.1× the fp16 time) and
 the body is placed on the GPU, so the pair (149 ms) is slower than the one-bundle fp16 encoder there. The layer-7
 pair at 30 s is published as a second encoder form for the Mac only, in `macos-encoder-split7-30s/` at the root of the
@@ -236,7 +236,7 @@ $PY conversion/eg2_transcribe/gate_reader.py gate --bundle <work>/exports/reader
 $PY conversion/eg2_transcribe/gate_reader.py warm --bundle <work>/exports/reader_v2/fp16/eg2_reader_v2_fp16_T750_ane_h16c.aimodelc --backend ane
 $PY conversion/eg2_transcribe/gate_reader.py gate --bundle <work>/exports/reader_v2/fp16/eg2_reader_v2_fp16_T750_ane_h16c.aimodelc --backend ane
 <venv with jiwer>/bin/python conversion/eg2_transcribe/gate_reader.py score --gate <work>/exports/reader_v2/fp16/gate_gpu_T750.json
-# 4. timing (forms interleaved in one window; --cold-first deletes each bundle's cache entry before rep 0)
+# 4. timing (forms interleaved in one run; --cold-first deletes each bundle's cache entry before rep 0)
 $PY conversion/eg2_transcribe/bench_encoder.py prepare
 $PY conversion/eg2_transcribe/bench_encoder.py ab --label gpu30 --config fp32:3000:gpu --config fp16:3000:gpu --reps 8 --cold-first
 $PY conversion/eg2_transcribe/bench_pipeline.py prepare --out-dir <work>/exports/reader_v2
@@ -312,7 +312,7 @@ Results (2026-10-14; macOS 27.0 26A428, coreai-torch 0.4.1, coreai-core 1.0.0b2,
   `specialized_model_0.mpsgraph`, `main.hash`, `metadata.json` and `stats.json` differ.
 - `compare` — SAME: the encoder (GPU preferred) and the reader (GPU preferred, and Neural Engine preferred) return
   bit-identical outputs on 20 of 20 calls each (max |Δ| 0); the controls differ (19 of 19 next-clip pairs in each
-  comparison, and one float16 step on one encoder input changes the output). 14 s in one quiet window.
+  comparison, and one float16 step on one encoder input changes the output). 14 s with no other GPU job running.
 
 The records go to `<work>/exports/ship/provenance/` (`strip_<name>.json`, `aot_h19p_<name>.json`, `compare_mac.json`).
 

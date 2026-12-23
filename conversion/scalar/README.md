@@ -70,10 +70,9 @@ coreai-core 1.0.0b2, coreai-torch 0.4.1, coreai-opt 0.2.1, torch 2.9.0,
 transformers 4.57.6, safetensors 0.7.0, numpy 2.3.5, tokenizers 0.22.2. Install
 `coreai_models` from the frozen fork python tree at
 `397b337e234474a191c0bd96ac9ef71c4f808a3d` into this environment. Set
-`DEVELOPER_DIR` to the Xcode 27.0 RC developer directory. Its Core AI runtime needs
-an open fence on macOS 27.0 build 26A428. Python workers inherit the supplied
+`DEVELOPER_DIR` to the Xcode 27.0 RC developer directory. Python workers inherit the supplied
 `--deadline-epoch`; the portable default is two hours. Pass the same work directory
-to both modes to share the repeated-runtime-error stop ledger.
+to both modes to share the record of repeated runtime errors that stops a run.
 
 ```sh
 EXPORT_PYTHON conversion/scalar/readout_gate_scalar.py \

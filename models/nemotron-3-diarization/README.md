@@ -87,7 +87,7 @@ Closed loop, whole clip, fp16 graph on the Mac GPU:
 | 21.5 s | low latency, iPhone 17 Pro Neural Engine (h18p) | 100 % (0 / 17,192) | 0.0082 | 10 / 10 / 10 | PASS |
 
 iPhone rows: iOS 27.0 (build 24A437), thermal state nominal before and after every step, measured by
-[`apps/N3DGate`](../../apps/N3DGate) on 2026-09-24 (run `20260924-174829`). The iPhone GPU's decisions
+[`apps/N3DGate`](../../apps/N3DGate) on 2026-09-24. The iPhone GPU's decisions
 equal the Mac GPU's on 78,070 of 78,072 elements of the 97.6 s low-latency run (max |Δlogit| 0.053); the
 logits are not bit-identical across the two GPUs.
 
@@ -110,7 +110,7 @@ at the first compression, and 173 of its 175 differing frames come after that. N
 
 ## Speed
 
-Mac: M4 Max, macOS 27.0 (26A428). Another session held the GPU lock during every run, so all rows are
+Mac: M4 Max, macOS 27.0 (26A428). Other GPU work was running on the machine during every run, so all rows are
 **contended**. One chunk is 0.72 s of audio in low latency.
 
 | engine | host | ms per chunk, median / p90 | 97.6 s end to end | real-time factor |

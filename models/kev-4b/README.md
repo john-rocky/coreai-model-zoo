@@ -109,7 +109,7 @@ The Python gates load the AOT `.aimodelc` (h16c, `--expect-frequent-reshapes`) w
 The near-ties that flip have oracle margins of 0.0005–0.0024 and move by at most 0.0029. The worst
 fixture row is a SemIf item (0.0153), the worst held-out row a `score` item (0.0096). The lowest
 per-position hidden cosine on the 21 recorded rows is 0.9921. Every value is finite and every process's
-re-run is bit-equal. The red arms move p: a swapped state moves 5 of 5 argmaxes (max |Δp| 0.988), a
+re-run is bit-equal. The perturbed inputs move p: a swapped state moves 5 of 5 argmaxes (max |Δp| 0.988), a
 grammatical "not" 3 of 5 (0.957). Transcript: [`gate-kev-4b-readout.json`](gate-kev-4b-readout.json).
 
 ### From the request: Python and Swift
@@ -132,7 +132,7 @@ grammatical "not" 3 of 5 (0.957). Transcript: [`gate-kev-4b-readout.json`](gate-
 
 ### Time per decision on the Mac
 
-Swift, Release CLI, the AOT asset, in one machine-wide GPU lock window (2026-10-04 14:05–14:30 JST). Two
+Swift, Release CLI, the AOT asset, in one time window (2026-10-04 14:05–14:30 JST). Two
 processes per graph counted only when no other GPU job ran and the one-minute load average was at most 12;
 each made 6 decisions per item after one warm-up, and the table gives the median (p10–p90) over the 12.
 The earlier unrolled graph (16 tokens per call) ran in the same window:
@@ -163,8 +163,7 @@ app (iOS 27.0 24A437, `.default` options, no increased-memory-limit entitlement)
 (`-[MPSGraphAICodeCompilerDelegate getInitializedAICodeBytecodeWithPayloadPrefix:delegateId:]`). Its last
 memory sample, 0.32 s in, read a footprint of 175.9 MB with 3,364.1 MB available. The cause is not
 isolated and the load was not retried; the graph of this release was not loaded on the phone
-([`../kev-0.8b/gate-kev-0.8b-iphone.json`](../kev-0.8b/gate-kev-0.8b-iphone.json)
-`round8.device.summary.load_4b`, `round8.load_4b_memory_samples`).
+([`../kev-0.8b/gate-kev-0.8b-iphone.json`](../kev-0.8b/gate-kev-0.8b-iphone.json)).
 
 ## Forms measured
 
@@ -177,8 +176,8 @@ Mac (Swift Release CLI, the 94-token question, median of the counted processes):
 | form | 94-token decision, ms | window (2026-10-04, JST) | fixture max \|Δp\| | note |
 |---|---:|---|---:|---|
 | Gated DeltaNet unrolled, S = 16 | 269.5 | 14:06–14:30 | 0.0154 | |
-| unrolled, S = 32 / 64 | — | — | 0.0078 / 0.0070 (130 rows) | not timed in a lock window (104.8 / 174.1 ms per call on a shared GPU) |
-| Metal kernel, S = 32 | — | — | 0.0074 (130 rows) | not timed in a lock window (48.4 ms per call on a shared GPU) |
+| unrolled, S = 32 / 64 | — | — | 0.0078 / 0.0070 (130 rows) | not timed with the GPU to itself (104.8 / 174.1 ms per call on a shared GPU) |
+| Metal kernel, S = 32 | — | — | 0.0074 (130 rows) | not timed with the GPU to itself (48.4 ms per call on a shared GPU) |
 | Metal kernel, S = 64 | 118.0 | 14:06–14:30 | 0.0170 | five questions shared: 435.9 ms (S = 128: 615.6) |
 | **Metal kernel, S = 128 (this release)** | **100.2** | 14:06–14:30 | **0.0153** | |
 | Metal kernel, query length 2..512, host calls of at most 512 ids | 83.3 | 14:06–14:30 | 0.0132 | not shipped: memory grows (below) |
@@ -221,8 +220,8 @@ without, and the int8 sets above compile to 13,026,670,589 and 13,007,670,689 by
 release's Mac h16c asset is 15,552,786,962 bytes against an 8,412,500,461-byte `main.mlirb`. Without the
 flag the runtime specializes the unrolled graph again for every new position length: 9.6–14.6 s per new
 length on the Mac GPU (calls at a length already seen: 46.4 ms median, 33 rows); an int8 asset without the
-flag had not finished specializing its opening length after 12 minutes. A Mac gate worker on the efr fp16
-asset of the unrolled graph showed up to 16.6 GB rss, up to 16.4 GB of it clean mapped file, and a
+flag had not finished specializing its opening length after 12 minutes. A Mac process running the gate on the unrolled graph's fp16
+asset compiled with the flag showed up to 16.6 GB rss, up to 16.4 GB of it clean mapped file, and a
 phys_footprint of at most 1.15 GB.
 
 ## ⬇️ Bundle

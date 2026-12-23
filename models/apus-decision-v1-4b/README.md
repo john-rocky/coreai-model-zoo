@@ -97,7 +97,7 @@ near ties and does not test decisions near a probability boundary.
 | Swift first token = oracle argmax letter, both engines | 96/96 |
 | row-1 reset, logits bit-identical | yes |
 
-These are the accepted round-one measurements. Probability errors are recorded against the
+Probability errors are recorded against the
 author's `openjet_runtime.OpenJet`, CPU fp32, transformers **5.16.1**, torch **2.9.0**.
 The GPU readout uses an AOT **h16c** asset, `SpecializationOptions.default()`, fresh zero
 states for each row and S=1 steps over the complete compiled ids. The output is fp16
@@ -105,15 +105,15 @@ states for each row and S=1 steps over the complete compiled ids. The output is 
 15 prompts including resets; the two wide rows run separately. All readout values are finite.
 
 The [readout transcript](gate-apus-decision-v1-4b-readout.json) and
-[engine transcript](gate-apus-decision-v1-4b-engine.json) are the zoo-layout execution proofs;
+[engine transcript](gate-apus-decision-v1-4b-engine.json) are from runs in the zoo's layout;
 the [summary](gate-apus-decision-v1-4b.json) also records the kit parity facts.
-The separate round-two [alphabet gate](gate-apus-decision-v1-4b-alphabet.json) passed **16/16**
+A separate [alphabet gate](gate-apus-decision-v1-4b-alphabet.json) passed **16/16**
 tokens on `The alphabet begins A, B, C, D, E, F,` against a CPU fp32 overlay oracle; both
 sides produced ` G, H, I, J, K, L, M, N,`.
 That transcript is separate from the letter-probability gate. The unmodified generic gate
 reports `weights_pinned: false` because its loader has no revision argument; this invocation
 used `HF_HUB_OFFLINE=1`, the pinned local `refs/main`, and three matching Hub LFS hashes.
-The effective-pin receipts are described in the [port notes](../../knowledge/apus-decision-v1-4b-port.md).
+How the pin was checked is described in the [port notes](../../knowledge/apus-decision-v1-4b-port.md).
 
 Throughput uses Release `llm-benchmark`, p=128 / g=256, two launches × three trials per engine,
 `COREAI_CHUNK_THRESHOLD=1`, Xcode 27.0 (27A266a); median (range):
@@ -143,8 +143,7 @@ The benchmark's own harness
 with the ship bundle, one question per request. Accuracy per tier and the hard tier's ECE are
 JevBench's own scoring (argmax of the returned probabilities); p50 and p95 are per-request
 latency over all 231 requests, hard max the maximum over the hard tier. Latency was measured
-without an exclusive GPU window (contended), with two other model servers running on the same
-GPU (a solo re-check of 30 items returned bit-identical probabilities); the graph's prefill is
+with two other model servers running on the same GPU (a solo re-check of 30 items returned bit-identical probabilities); the graph's prefill is
 S=1, and at that kit commit the state was prefilled again for every question. JevBench's
 published scores (Intelligence and the rest) are chance-corrected over 534 items, sealed ones
 included, and are not comparable to these accuracies.
@@ -174,7 +173,7 @@ fixture and evaluator. [Kit record](measurements-coreai-kit.json).
 
 ## Bundle
 
-The staged Hub path is
+The Hub path is
 `gpu-pipelined-b2/apus_decision_v1_4b_decode_int8hu_block32_sym/` under
 [mlboydaisuke/APUS-Decision-v1-4B-CoreAI](https://huggingface.co/mlboydaisuke/APUS-Decision-v1-4B-CoreAI).
 The LanguageBundle is **5,770,814,417 bytes**, 11 files: `.aimodel`, `metadata.json` and
@@ -228,9 +227,9 @@ python3 conversion/letter/engine_argmax_letter.py \
     --transcript models/apus-decision-v1-4b/gate-apus-decision-v1-4b-engine.json
 ```
 
-For the recorded round-two layout proof, the oracle command used `--replay-fixtures` to
-validate and copy the accepted fixture byte-for-byte, and the readout used `--aot-asset` to
-reuse the round-one h16c asset. The commands above describe fresh reproduction.
+For the recorded transcripts, the oracle command used `--replay-fixtures` to
+validate and copy the fixture byte-for-byte, and the readout used `--aot-asset` to reuse an h16c asset compiled
+earlier. The commands above describe fresh reproduction.
 [Letter-gate instructions](../../conversion/letter/README.md) describe the pinned oracle,
 AOT cache and two-engine check. [Port notes](../../knowledge/apus-decision-v1-4b-port.md)
 record runtime traps and fixture coverage.
@@ -239,7 +238,7 @@ record runtime traps and fixture coverage.
 
 The source's `LICENSE` is Apache-2.0, **11,544 bytes**, SHA-256
 `bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a`.
-The staged bundle includes that file verbatim and retains its Qwen notice:
+The bundle includes that file verbatim and retains its Qwen notice:
 **Copyright 2026 Alibaba Cloud**. The source `config.json` is also retained verbatim.
 [Source license](https://huggingface.co/apus-ailab/APUS-OpenJev-v1-4B/blob/65797c526c27c4d24f564333779162cd4a64328e/LICENSE).
 The author's `openjet_runtime` is vendored from that pinned source for the oracle gate and

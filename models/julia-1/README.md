@@ -55,7 +55,7 @@ design on mmBERT-base with the same graph inputs. laya hosts render `label: desc
 Apple M4 Max, macOS 27.0 build 26A428, coreai-build 3600.83.1, coreai-core 1.0.0b2, 2026-09-30. Each bundle
 ran every row of its window: at S = 1024 the 2,000 typed-decisions test questions, the publisher's 100 parity
 requests and 20 window-filling rows; at S = 512 the 1,965 questions that fit, the same 100 and 35
-window-filling rows. The GPU rows ran alone (the machine-wide GPU lock held, no other GPU job seen).
+window-filling rows. The GPU rows ran alone (no other GPU job seen).
 `cpu_only` is the parity option; its milliseconds were taken while other jobs used the CPU and are reference
 values. A question's time covers the NumPy inputs, the graph and the marker gather, not the tokenization.
 
@@ -144,7 +144,7 @@ Neural Engine: not used. With a Neural Engine preference the Mac returns the GPU
 
 ## Bundle
 
-**[mlboydaisuke/Julia-1-CoreAI](https://huggingface.co/mlboydaisuke/Julia-1-CoreAI)** (revision `d1e943545c64e20e73a88ae1f890227c349e22ba`, 2026-09-30; every file's sha256 and size checked against the staging manifest after the upload). One folder per window, each self-contained: the bundle,
+**[mlboydaisuke/Julia-1-CoreAI](https://huggingface.co/mlboydaisuke/Julia-1-CoreAI)** (revision `d1e943545c64e20e73a88ae1f890227c349e22ba`, 2026-09-30; every file's sha256 and size checked after the upload). One folder per window, each self-contained: the bundle,
 `tokenizer/` (the checkpoint's files, unmodified), `metadata.json` (the decision contract), `reference.json`
 (the window's rows with token ids, markers and the publisher's logits) and `provenance/` (the export manifest
 and the export and runtime gate records).

@@ -1,16 +1,16 @@
 # Speculative decoding on the pipelined decode bundles — design + feasibility (2026-07-01)
 
-> Axis-2 of the flagship stack ([[flagship-full-tuning-stack]]): the ONLY lever that beats the decode
+> Axis-2 of the flagship stack ([`flagship-full-tuning-stack.md`](flagship-full-tuning-stack.md)): the ONLY lever that beats the decode
 > bandwidth wall — verify K tokens per forward. **Multiplies on top of the Axis-1 byte cut** (Axis-1 cuts
 > per-forward cost; spec-decode cuts forward count). Industry: n-gram 2–4× (training-free), EAGLE-3 3–5×.
 
-## Feasibility — MOSTLY ALREADY THERE (verified this session, no export change needed)
+## Feasibility — MOSTLY ALREADY THERE (verified, no export change needed)
 
 1. **Verify-forward output is native.** The decode exports (`export_{lfm2_moe,qwen3_6_moe}_*`) do NOT set
    `last_token_only`, so the model default (`last_token_only = False`) holds → the head runs on ALL
    positions → the graph outputs `[1, S, vocab]`. Feeding `[1, K]` returns K per-position logit vectors
    in ONE forward. The bundle is causal, so position i's logits are conditioned on the prefix ≤ i — exactly
-   what verification needs. **No re-export required** (the LFM #2 bundle on the A19 already qualifies).
+   what verification needs. **No re-export required** (the LFM bundle on the A19 already qualifies).
 2. **The S=K forward machinery exists.** `PipelinedBench.chunkStep` already feeds `[1, q]` input_ids +
    `[1, processed+q]` position_ids via `InferenceFunction.run` with the 4 states threaded as MutableViews.
    It currently resolves the output to `[1, 1, vocab]`; for verify, resolve to `[1, q, vocab]` and read all q.
@@ -56,7 +56,7 @@ distribution is identical to plain greedy — spec-decode only changes SPEED, ne
 ## Integration path (on-device, PipelinedBench)
 1. Add a `PB_SPEC` mode: extend `chunkStep` to resolve the output as `[1, q, vocab]` and return all q rows;
    implement `ngram_lookup` + the accept/rollback loop above; report tok/s + a token-match vs plain greedy
-   (must be EXACT — lossless gate). Reuse the LFM #2 bundle already on the A19 (no re-export).
+   (must be EXACT — lossless gate). Reuse the LFM bundle already on the A19 (no re-export).
 2. Prove n-gram on a structured prompt (code/JSON) where `ā` is high; then wire the vanilla-draft variant
    (second engine feeding a small model's argmax as the draft); then EAGLE-3.
 3. Port the same loop into the real inference engine (CoreAIChat / runtime) once validated.

@@ -162,10 +162,9 @@ fewer bytes. Measured, it isn't:
 | ExecuTorch `k-quant-17G` | 17.9 GB | 97 |
 | MLX 4-bit | 18 GB | 95 |
 
-Greedy, same 100 questions, scored by Yardstick's `scripts/parity_gsm8k.py` — the same
-question set, CoT suffix, extractor and scoring the Gemma-4 campaign uses. That file was
-not edited; the two arms it lacks (ExecuTorch via Meta's own `solo_runner`, MLX via
-`mlx_vlm` because `mlx_lm` does not know `muse_glimmer`) are added around it.
+Greedy, the same 100 questions for every arm, with one CoT suffix, extractor and scoring.
+ExecuTorch runs through Meta's own `solo_runner`, MLX through `mlx_vlm` because `mlx_lm` does
+not know `muse_glimmer`.
 
 **Three questions apart is not a resolvable difference at n=100.** The honest reading is
 "no arm is meaningfully worse", not "Core AI wins". Meta's published 1.0% degradation for

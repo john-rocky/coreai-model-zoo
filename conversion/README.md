@@ -177,7 +177,7 @@ Apple's repo; each recipe names the script it runs.
   conversion; one multifunction bundle, `main` + `act`; `wfp16` = fp16 weight storage with fp32 compute,
   `fp32` the reference, the fp16-compute recipe built only with `--measure-only` because it misses the bar)
   → `gate_laya_runtime.py <folder> --compute cpu_only|gpu|neural_engine` (the `.aimodel` on the runtime
-  under the machine-wide fcntl GPU lock: gate + determinism + wrong-pairing control + warm timings) →
+  with no other GPU job running: gate + determinism + wrong-pairing control + warm timings) →
   `aot_laya.py` (h18p GPU compile, with a neural-engine probe whose region count is recorded).
   `oracle_authored144_laya.py` runs the publisher's model on SemIf authored144 as the kit's reference;
   `transcript_laya.py` writes the card's gate transcript; `fixtures_laya.py` the kit's parity fixture;
@@ -242,16 +242,16 @@ Apple's repo; each recipe names the script it runs.
   The 2B (42 layers, 2026-09) is the same wrapper with `--hf-id` and `--qconfig minicpm5_int8sym_b32.yaml`
   (per-BLOCK-32 scales: per-channel flipped a 0.245-margin token and decoded 5× slower on the Mac GPU —
   127.6 vs 25.6 tok/s M4 Max, fp16 80.0); gate with `cli/coreai_verify.py`
-  (16/16) or `verify_minicpm5.py --hf-id …`. **`--ios-ane`** (2026-09-15) is the Neural Engine lane: Apple's
+  (16/16) or `verify_minicpm5.py --hf-id …`. **`--ios-ane`** (2026-09-15) is the Neural Engine path: Apple's
   stock `--platform iOS` static export (4bit_weight_palettized_group32, `--max-context-length 4096`) + AOT
   `--preferred-compute neural-engine --architecture h18p` (31/31 ANE regions), gated on the phone with a
   teacher-forced sweep + free-run vs fp32 (2B PASS 3/3 at 4-bit; the 1B FAILS at 4-bit and ships at 8-bit
   k-means via `--qconfig minicpm5_pal8_g32.yaml` — both as `ios-ane-h18p/`).
   See [`../knowledge/minicpm5-1b.md`](../knowledge/minicpm5-1b.md),
   [`../models/minicpm5-1b/README.md`](../models/minicpm5-1b/README.md), [`../models/minicpm5-2b/README.md`](../models/minicpm5-2b/README.md).
-- **Neural Engine lane, any stock-builder checkpoint: `export_ane_stock.py <hf-id | Apple preset> [--compression <preset> | --qconfig <kmeans yaml>]`**
+- **Neural Engine export, any stock-builder checkpoint: `export_ane_stock.py <hf-id | Apple preset> [--compression <preset> | --qconfig <kmeans yaml>]`**
   (2026-09-15) — the `--ios-ane` flow above generalized so a new repo is one command: Apple's stock `--platform iOS`
-  static export in the `coreai-models-rebase` checkout (raw hf ids get `--experimental --compute-precision float16`;
+  static export in a `coreai-models` checkout (raw hf ids get `--experimental --compute-precision float16`;
   always `--max-context-length 4096`) → author/license/description patched into the IR when the id is unregistered →
   AOT `--preferred-compute neural-engine --architecture h18p` → `*ANE_region*` count (0 = silent GPU fallback = FAIL) →
   a loadable device bundle (`--devbundle NAME` for `ondevice/_ane_gate`) → HF staging (`--stage <Repo>` =
@@ -345,8 +345,8 @@ Apple's repo; each recipe names the script it runs.
   the first Mamba2/SSM-scan rider: at S=1 the selective scan is a single recurrence step
   (loop-free, no while_loop), states = KV (4 attn layers) + conv/SSM stacks (= the ≤2
   extra-states budget). 1b int8lin **136.5 tok/s** / fp16 103.6 on M4 Max, oracle gate
-  16/16 (`int8hu --head-sym` also gates 16/16 but is Mac-flat at 134.2 — device re-test
-  pending, the qwen "Mac no-win ≠ device no-win" pattern); `--hf-id ibm-granite/granite-4.0-h-350m` exports the 350m (ship fp16 there, 191
+  16/16 (`int8hu --head-sym` also gates 16/16 but is Mac-flat at 134.2 — not re-tested
+  on a device, the qwen "Mac no-win ≠ device no-win" pattern); `--hf-id ibm-granite/granite-4.0-h-350m` exports the 350m (ship fp16 there, 191
   tok/s — int8 fails the gate at that scale and is no faster). Model overlay:
   `models/macos/granite4h.py`. Same engine patch + `COREAI_CHUNK_THRESHOLD=1` run contract.
   See [`../models/granite-4.0-h/README.md`](../models/granite-4.0-h/README.md).

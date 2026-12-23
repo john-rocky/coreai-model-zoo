@@ -96,8 +96,8 @@ the task's threshold). Logit and probability differences are reported without a 
 ## Speed
 
 Warm median over 100 calls after 5 warm-up calls, fixture inputs. Mac: M4 Max, macOS 27.0 (26A428),
-another session on the GPU (contended). iPhone 18 Pro: iPhone19,2, iOS 27.0 (24A437), GPU, low power
-off, phone rested 7 minutes, thermal state nominal before and after the bench (run `20260926-125706`).
+with other GPU work running on the machine (contended). iPhone 18 Pro: iPhone19,2, iOS 27.0 (24A437), GPU, low power
+off, phone rested 7 minutes, thermal state nominal before and after the bench.
 
 | device | S = 256 | S = 512 | load first / second | first call | footprint after load |
 |---|---|---|---|---|---|

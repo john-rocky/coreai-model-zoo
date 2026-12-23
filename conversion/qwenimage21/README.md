@@ -36,9 +36,8 @@ main 85c9fa4, safetensors 0.9.0-rc.1, accelerate 1.15.0, no coreai packages): `c
 
 ## Order
 
-Run from this directory. Engine gates load the `.h16c.aimodelc` from the AOT step. Take the GPU
-lock (`python3 ~/code/coreai-kit/scripts/with-gpu-lock.py -- <cmd>`) for timing runs, and when a
-gate fails with other GPU work running.
+Run from this directory. Engine gates load the `.h16c.aimodelc` from the AOT step. Do timing runs
+with no other GPU job running, and rerun a gate that way if it fails with other GPU work running.
 
 | step | venv | command | what it proves or makes |
 | --- | --- | --- | --- |

@@ -138,7 +138,7 @@ GLM-OCR, the VL family — carry no custom kernel; the custom-kernel iOS precede
 
 ### On device (iPhone 17 Pro, A19 Pro, iOS 27.0 24A5380h)
 
-Driven by `ondevice/PipelinedBench` `PB_TERNPF=<dir>` (`Sources/TernaryPrefill.swift`).
+Driven by `PipelinedBench` `PB_TERNPF=<dir>` (`Sources/TernaryPrefill.swift`).
 
 **Memory — the unknown Mac could not answer — is a non-issue:**
 
@@ -184,7 +184,7 @@ quote device correctness until the switch is fixed and the two arms run in one p
 position 0 — was **wrong**: with `seq-first`, positions 0/1/2 all run. The contract was still
 relaxed to `min=query`, which is harmless and more correct.)
 
-### Two traps that cost the session
+### Two traps hit on device
 
 - **Sideload paths must keep the `.aimodelc` extension.** `devicectl copy to --destination
   Documents/models/<name>` (no extension) yields `failedToSpecialize` at load even though the
@@ -246,13 +246,11 @@ Two things are missing before this is actionable:
 - **No ternary drafter exists.** The zoo's drafter asset is `gemma4_e2b_mtp_drafter` (different
   model, different quant), and the recorded verdict there was *"MTP loses on A19 — bandwidth-bound
   only"*. Ternary cuts per-token bytes ~8×, so **the premise behind that verdict may no longer
-  hold**; re-running the MTP measurement on a ternary body is a cheap falsification and should
-  come before any new drafter work.
+  hold**.
 
 ⚠️ Apple bug **178056451** (custom Metal kernels — recorded as "the spec-decode ceiling itself")
-is marked Fixed in the beta4 release notes, which this box has not installed. Beta4 also still
-lists **177729331** (AOT failure) as a Known Issue, and everything above depends on AOT. Finish
-the on-device gate on the current OS *before* updating, or a device failure can't be attributed.
+is marked Fixed in the beta4 release notes; beta4 was not installed on the test machine. Beta4 also still
+lists **177729331** (AOT failure) as a Known Issue, and everything above depends on AOT.
 
 ## 8. Where this applies beyond BitCPM
 

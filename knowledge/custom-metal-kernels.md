@@ -1,10 +1,10 @@
 # Custom Metal kernels in Core AI (the GPU speed lever)
 
-> Foundation note for the **GPU-now** track. Custom Metal kernels are a first-class Core AI
+> Custom Metal kernels are a first-class Core AI
 > authoring feature (WWDC 325) and are **GPU-only** — the ANE cannot run hand-written MSL.
 > Sources: `coreai-torch/docs/guides/custom-metal-kernels.ipynb`, `coreai-torch/docs/api/TorchMetalKernel.md`,
 > `coreai-torch/coreai_torch/_torch_metal_kernel.py`, `coreai/authoring/metal.py`,
-> `ondevice/_wwdc325_transcript.txt` (video `MdlyLT_y3i0`), `skills/.../model-authoring/references/gpu_rules.md`.
+> the WWDC 325 transcript (video `MdlyLT_y3i0`), `skills/.../model-authoring/references/gpu_rules.md`.
 
 ## What it is & when to use
 
@@ -19,7 +19,7 @@ single operation. This replaces several steps with a single kernel dispatch with
 already ships fast prepackaged kernels for heavy ops (e.g. SDPA); write custom ones for what it doesn't
 cover or to fuse a hot path.
 
-**GPU-only — and that is the structural reason the speed track lives on the GPU.** The ANE runs only fixed
+**GPU-only, and that is the structural reason speed work goes to the GPU.** The ANE runs only fixed
 hardware ops (Conv/LayerNorm/…); it cannot execute arbitrary MSL. So "write fused-int8 kernels" is, by
 construction, a GPU strategy — independent of any beta bug. (See [`compute-units-and-authoring.md`](compute-units-and-authoring.md).)
 
@@ -111,8 +111,7 @@ conv.to_coreai().optimize()
   baked strides inside the MSL. Safe producer chains: matmul/conv/elementwise/reshape/slice.
   Worked example: `models/macos/qwen3_5_gdn_metal.py` (GDN scan kernel; also moves qk-l2norm
   in-kernel so the graph hands over raw activations).
-- **Rank-3 buffer indexing + a DATA-DEPENDENT gather both lower + run on the GPU** (probe
-  `ondevice/_moe_kernel_probe.py`). So a kernel can take an index tensor as an INPUT and read only
+- **Rank-3 buffer indexing + a DATA-DEPENDENT gather both lower + run on the GPU**. So a kernel can take an index tensor as an INPUT and read only
   the rows it points at — `W[m, n, e]` with `e = uint(IDX[slot])` reads only expert-slab `e` out of
   a `[E, N, M]` tensor (the `gather_qmm` MoE kernel, `models/macos/moe_metal.py` → the deferred
   MoE-over-read fix; LFM2.5-8B-A1B int8 39→141 tok/s). The `torch_defn` must stay fake-traceable:
@@ -124,7 +123,7 @@ conv.to_coreai().optimize()
   as a single shared `[1, K]` row silently corrupts down (relative error ~1.3 = garbage).
 
 ## Performance patterns (WWDC 325 + gpu_rules.md + this project's measured results)
-- **The win is killing dispatch overhead via fusion.** Per-op kernelization of small ops does NOT help — measured here: kernelizing attention q/k/v/o was *slower*; any single op-class ≤1.3 ms. The real lever is collapsing ~28 ops/layer into 1–3 mega-kernels (whole-layer fusion). (Detail: `ondevice/_macos_speed_RESULTS.md`.)
+- **The win is killing dispatch overhead via fusion.** Per-op kernelization of small ops does NOT help — measured here: kernelizing attention q/k/v/o was *slower*; any single op-class ≤1.3 ms. The real lever is collapsing ~28 ops/layer into 1–3 mega-kernels (whole-layer fusion).
 - **Custom int8 wins only on BIG memory-bound matmuls** (FFN, the 262144-vocab head): a fused int8 dequant-LUT matvec (reads only uint8 indices + a tiny per-group codebook, LUT gather fused into the matvec) beat both int8-MPSGraph and fp16-MPSGraph at int8 memory. Don't kernelize small projections (k/v).
 - **Custom-vs-MPS is 0-for-3 whenever the MPS path is good** (2026-08-17/18): A19 matmul2d prefill (above), int4 M=1 gemv (custom matvec 2.02 vs MPS 1.45 ms on an 850M stack), and the static-M=9 quantized-matmul plateau (`qmm_metal.py`: 9 variants, best 3.19 vs stock 3.05 = tie — both sit at this GPU class's ~5 TFLOP/s practical streaming-gemm ceiling). Custom kernels win only where MPS is BAD at the op itself: int8 gemv, MoE dense-overread, numerically unstable fp16 scans.
 - **The Metal compiler's formulation sensitivity is ~2x-level** (measured on `qmm_metal.py`): re-typing the same algorithm with generic index math (`(i & 255, i >> 8)` co-op loads, `m0 + mi` offset guards) cost +65% vs the literal per-loop form (3.19 → 5.33 ms). Micro-benchmark every "cosmetic" rewrite — never trust equivalence by eye.

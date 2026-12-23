@@ -10,10 +10,10 @@ was seen on.
 Three rules, so the page stays true:
 
 - **Only strings this project observed in its own runs.** Nothing here is copied from Apple's docs
-  or from hearsay. The evidence line says what is behind each entry. `log:` is a file kept on the
-  maintainer's machine (`~/code/coreai/…`) or in this repo (`cli/logs/…`). `issue:` is the report
+  or from hearsay. The evidence line says what is behind each entry. `log:` is a run log
+  (`cli/logs/…` when it is in this repo). `issue:` is the report
   this project filed against `apple/coreai-models` or `apple/coreai-torch`; it carries the log
-  excerpt. `record:` is the note or state file that captured the string when the raw log was not
+  excerpt. `record:` is the note that captured the string when the raw log was not
   kept.
 - **"Not isolated" means exactly that.** Where the cause was never pinned down, the entry says
   "Not isolated" and gives only what was measured. No entry states a cause that was not established.
@@ -75,7 +75,7 @@ The app aborts during a bundle's cold specialization on iPhone.
 `devicectl device process launch` refused; with `--console` the same failure shows only as `CoreDeviceError 10002 / NSPOSIXErrorDomain 22 (Invalid argument)`.
 
 - **When:** for minutes after a multi-GB `install app` over a Wi-Fi (localNetwork) tunnel, and after `--terminate-existing` killed an app that was inside an ANE program load (2026-09-15/16, both transports).
-- **Not isolated** beyond that; `--start-stopped` launches bypass the check and prove nothing. **Fix:** retry the plain launch every 15 s (up to minutes); launch **without** `--console` and read the app's own log file from the container (`ondevice/_ane_gate/bench/_launch_f.sh`); never terminate an app mid-load.
+- **Not isolated** beyond that; `--start-stopped` launches bypass the check and prove nothing. **Fix:** retry the plain launch every 15 s (up to minutes); launch **without** `--console` and read the app's own log file from the container (`apps/AneGate/bench/_launch_f.sh`); never terminate an app mid-load.
 
 ## Static ANE bundle loads, then the first generation never returns (no error)
 
@@ -156,8 +156,7 @@ A C++ exception out of the converter, with no Python error, on `torch.arange` wi
   tensor takes the hard error path, not the graceful block-size skip. Reproduced on the bare primitive.
 - **Fix:** add `RMSNormGated` — and any subclass, matching is by exact class — to
   `module_type_configs` yourself.
-- **Evidence:** record: [`compression-reference.md`](compression-reference.md) (Pitfalls);
-  `~/code/coreai/LING_3_0_TINY_STATE.md`.
+- **Evidence:** record: [`compression-reference.md`](compression-reference.md) (Pitfalls).
 - **OS · toolchain:** `coreai-opt` 0.2.1, August 2026.
 
 ## RuntimeError: macOS quantization preset provided, but platform is iOS
@@ -193,7 +192,7 @@ torch.fx.experimental.symbolic_shapes.ConstraintViolationError: Constraints viol
 - **Fix (a):** do not externalize SDPA in that export; a decomposed in-graph SDPA builds the
   identical mask from plain ops (at S≤17 the unfused cost is noise against the weight read).
 - **Evidence:** record: [`spec-decode-hybrid-verify-design.md`](spec-decode-hybrid-verify-design.md);
-  log: `~/code/coreai/_mineru_export_pf64.log` (2026-07-05).
+  log (2026-07-05).
 - **OS · toolchain:** `coreai-torch` 0.4.0, torch 2.9.0.
 
 ## IndexError: shape[3]
@@ -225,8 +224,7 @@ xcrun coreai-build compile <x>.aimodel --platform macOS --preferred-compute gpu 
   WindowAttention, shifted SwinBlock) converts fine; only the real `BasicLayer` no-shift path crashes.
 - **Fix:** an output-identical mask workaround (the mask is constant; build it outside the forward),
   Mac-validated. AdcSR avoids it entirely because its pruned SD-2.1 has no swin stage.
-- **Evidence:** record: `~/code/coreai/SINSR_COREAI_STATE.md` (RESOLVED 2026-06-22, and the
-  compile-path probes), [`adcsr-super-resolution.md`](adcsr-super-resolution.md).
+- **Evidence:** record: [`adcsr-super-resolution.md`](adcsr-super-resolution.md).
 - **OS · toolchain:** `coreai-torch` 0.4.0, `coreai-core` 1.0.0b1, MetalToolchain v27.1.5194
   (2026-06-22). Not re-tested on 0.4.2.
 
@@ -239,8 +237,7 @@ xcrun coreai-build compile <x>.aimodel --platform macOS --preferred-compute gpu 
 - **Verified cause:** the path is opened relative to the exporter's cwd, not the caller's; a bare
   file name happens to work only when the caller already sits in the directory holding the YAML.
 - **Fix:** resolve the path to absolute before passing it (`conversion/export_minicpm5.py` does).
-- **Evidence:** log: the local `export_step3_b32.log`
-  (first attempt). Record: [`minicpm5-1b.md`](minicpm5-1b.md) (2026-09-09 section).
+- **Evidence:** log of the first attempt. Record: [`minicpm5-1b.md`](minicpm5-1b.md) (2026-09-09 section).
 - **OS · toolchain:** `coreai-torch` 0.4.1, `coreai-models` 397b337, 2026-09-09.
 
 ---
@@ -358,7 +355,7 @@ LLVM ERROR: cannot unwrap empty `odiec_module_t`
   multi-head view/transpose/matmul attention in a DiT failing "the versioned-IR pass", where the
   SDPA composite passes ([`zimage-port.md`](zimage-port.md)).
 - **Evidence:** log: [`cli/logs/case-a-ground-truth-load-abort.txt`](../cli/logs/case-a-ground-truth-load-abort.txt)
-  (in this repo), `~/code/coreai/_mtp_mac/smoke1.log`; the measured builds in
+  (in this repo); the measured builds in
   [`models/_SMOKE.json`](../models/_SMOKE.json); issues apple/coreai-torch#37, #44; record:
   [`coreai-torch-041-ir-incident.md`](coreai-torch-041-ir-incident.md). `coreai doctor`:
   `IR-040-DEBUG-LOC` (fingerprints the missing `producer`, severity by host build).
@@ -381,9 +378,8 @@ App terminated due to signal 15.
   e-cache ate ~3.5 GB of device disk, and the chain is an out-of-disk ENOENT, not a payload
   problem. **Fix:** wipe `Library/Caches/coreai-cache` from the app before engine creation
   (CoreAIChat's `GEMMA_CLEAR_SPEC_CACHE=1`, device-verified: the same specialization then completed
-  in 20.9 s). Last resort: uninstall, reinstall, retry with ≥~4 GB free. Log:
-  `~/code/coreai/ondevice/_pipelined_dev_q2b_r1.log` … `_r5.log`, `_qwen_prefill_dev_q8_r1/r2.log`,
-  `_q16_r1/r2.log`; record: [`pipelined-engine.md`](pipelined-engine.md) (Run contract).
+  in 20.9 s). Last resort: uninstall, reinstall, retry with ≥~4 GB free. Record:
+  [`pipelined-engine.md`](pipelined-engine.md) (Run contract).
 - **(b) A load attempt against a partially copied `.aimodel` poisons the content-keyed cache.**
   Once a half-pushed file's load fails mid-specialize, every later load of that model errors
   `Code=2` even after the copy completes or the file is renamed (2026-06-10). **Fix:** after every
@@ -392,15 +388,14 @@ App terminated due to signal 15.
 - **(c) A macOS-tagged IR on an iPhone.** It has no iOS delegates to load. Same for Apple's own
   recipes: an uncompiled `.aimodel` fails at engine load; iOS needs `coreai-build compile
   --platform iOS … --architecture h18p` and `metadata.json` `assets.main` pointed at the
-  `.aimodelc`. Log: `~/code/coreai/ondevice/AppleBenchRunner/_device_fastcontext_cold2.log`
-  (the FastContext run the note summarizes; the log itself shows only the ENOENT); record:
+  `.aimodelc`. The log of the FastContext run the note summarizes shows only the ENOENT. Record:
   [`aot-and-specialization.md`](aot-and-specialization.md) (The 4B wall),
   [`apple-models-bench.md`](apple-models-bench.md).
 - **(d) A static iOS bundle from `coreai.llm.export --platform iOS` in FM format.** It is detected
   as chunked-static and routed to the static-shape engine, which expects `extend_*` /
   `load_embeddings` functions the bundle does not provide → `Code=2` at engine create. **Fix:** ship
   the dynamic (macOS-default) FM-format bundle; it routes to the pipelined engine on both platforms.
-  Log: `~/code/coreai/_mc5_launch2.log`, `_mc5_launch3.log` (MiniCPM5, 2026-06-26); record:
+  Seen with MiniCPM5 on 2026-06-26; record:
   [`minicpm5-1b.md`](minicpm5-1b.md) (§3).
 - **(e) An AOT `.aimodelc` compiled with `--expect-frequent-reshapes` loaded low-level with
   `expectFrequentReshapes = true`.** Fails `POSIX Code=2`; with `= false` it loads. Record:
@@ -464,7 +459,7 @@ The `LanguageBundle` / `llm-runner` face of an AOT bundle the runtime will not a
   2026-08-26 as not reproducible on a recent beta. Not re-measured here since.
 - **(c)** A note attributes an AOT wall on the spec-decode verify graphs to Apple's known issue
   177729331 ("AOT compilation might fail unexpectedly for certain models") — that is the note's
-  attribution, not a measurement ([`spec-decode-c1-handoff-2026-07-03.md`](spec-decode-c1-handoff-2026-07-03.md)).
+  attribution, not a measurement.
 - **OS · toolchain:** macOS 27.0 26A5353q, `coreai-build` 3600.67.5.8.1; iOS 27 beta, 2026-06-10.
 
 ## incompatibleCompiledAssetArchitecture(device: "h19p", asset: ["h18p"])
@@ -507,8 +502,8 @@ App terminated due to signal 6.
   separately.
 - **Fix:** `coreai-build compile … --platform iOS --architecture h18p --expect-frequent-reshapes`
   and point `assets.main` at the `.aimodelc`. The AOT path is the Gemma ship path on iOS.
-- **Evidence:** log: `~/code/coreai/ondevice/_gemma_ple_dev_r1.log` (2026-06-11); record:
-  [`pipelined-engine.md`](pipelined-engine.md) (What fits next), `~/code/coreai/GEMMA_KIT_STATE.md`.
+- **Evidence:** log (2026-06-11); record:
+  [`pipelined-engine.md`](pipelined-engine.md) (What fits next).
 - **OS · toolchain:** iOS 27 beta 1, `coreai-torch` 0.4.0.
 
 ## RuntimeError: MPSGraph Unresolved symbol (prepare/initialize)
@@ -573,9 +568,7 @@ Error Domain=com.apple.appleneuralengine.compiler Code=1 "_ANECompiler : ANECCom
   `expectFrequentReshapes`, which the Swift engine sets to steer such graphs off the ANE path.
 - **Fix:** ignore it on GPU bundles. For a dynamic graph in the Python runtime, AOT-compile with
   `--expect-frequent-reshapes` and load the `.aimodelc` with `SpecializationOptions.default()`.
-- **Evidence:** log: `~/code/coreai/_gemma12b_gate_gpu.log`, `_ling3_dev_gen.log`,
-  `_bitvla_engine_gate.log`, `_mineru_decode_gate.log`, `leaderboard/results/_qwen4b_ref.log`;
-  record: [`compression-reference.md`](compression-reference.md) (Pitfalls),
+- **Evidence:** record: [`compression-reference.md`](compression-reference.md) (Pitfalls),
   [`dense-int4km-flagship-session-findings.md`](dense-int4km-flagship-session-findings.md),
   [`ternary-chunked-prefill.md`](ternary-chunked-prefill.md), [`mineru-port.md`](mineru-port.md),
   [`qwen2.5-omni-audio-understanding.md`](qwen2.5-omni-audio-understanding.md).
@@ -601,7 +594,7 @@ LLVM ERROR: IO failure on output stream: No space left on device
   so which of the two killed the run is not established. The `Code=16 "file not found"` at load
   is also unexplained; the load went on to succeed.
 - **Fix:** ship 4B-class models as GPU `.aimodelc` (`--preferred-compute gpu --architecture h18p`).
-- **Evidence:** log: `~/code/coreai/ondevice/AppleBenchRunner/_device_fastcontext_cold3.log`;
+- **Evidence:** log (excerpt above);
   record: [`aot-and-specialization.md`](aot-and-specialization.md) (The 4B wall).
 - **OS · toolchain:** iOS 27 beta, 2026-06-27.
 
@@ -639,8 +632,7 @@ EXC_BAD_ACCESS (SIGSEGV) … MPSGraphAICodeCompilerDelegate getInitializedAICode
   matters. **Fix:** the hint only where shapes really change (dynamic query length, bucketed
   prefill); static S=1 decode and fixed-T vocoders load without it. Record:
   [`aot-and-specialization.md`](aot-and-specialization.md) (`expectFrequentReshapes` on a
-  FIXED-shape graph), [`vibevoice-multispeaker-tts.md`](vibevoice-multispeaker-tts.md),
-  `~/code/coreai/LING_3_0_TINY_STATE.md` (the iOS slice). `coreai doctor`: `AOTC-LOAD-OPTIONS`.
+  FIXED-shape graph), [`vibevoice-multispeaker-tts.md`](vibevoice-multispeaker-tts.md). `coreai doctor`: `AOTC-LOAD-OPTIONS`.
 - **(b) Mac, Python runtime: default-options `AIModel.load` of an fp16 asset** segfaults in the
   GPU-delegate JIT (`CompileForDelegates`); an explicit `SpecializationOptions(.gpu)` — which the
   Swift `GraphModel` always passes — is clean. Cause: **Not isolated.** Record:
@@ -661,9 +653,8 @@ App terminated due to signal 6.
   `com.apple.developer.kernel.increased-memory-limit` entitlement.** It dies at the default jetsam
   limit; with the entitlement the same specialization completes (the 2.3 GB Qwen3.5-2B bundle:
   29.1 s cold, 3.0 s warm). The failed attempt leaves the partial cache described under
-  [`NSPOSIXErrorDomain Code=2`](#nsposixerrordomain-code2-no-such-file-or-directory) (a). Log:
-  `~/code/coreai/ondevice/_pipelined_dev_q2b_r1.log`, `_qwen_prefill_dev_q8_r1.log`,
-  `_qwen_prefill_dev_q16_r1.log`; record: [`pipelined-engine.md`](pipelined-engine.md) (Run
+  [`NSPOSIXErrorDomain Code=2`](#nsposixerrordomain-code2-no-such-file-or-directory) (a). Record:
+  [`pipelined-engine.md`](pipelined-engine.md) (Run
   contract). `coreai doctor`: `IPHONE-MEMORY-ENTITLEMENT`.
 - **(b) JIT-compiling a large graph on iOS.** `ImageSegmenter(resourcesAt:)` on the hosted
   float16 SAM 3 bundle: MPSGraph constant-folds a transpose for matmul canonicalization and
@@ -679,12 +670,10 @@ App terminated due to signal 6.
   outermost first: `-[MPSGraphExecutable specializedModuleWithDevice:shapedEntryPoints:compilationDescriptor:error:]`
   → `CanonicalizeMatMulTransposeConstantRHS::matchAndRewrite` → `foldTransposeOp` → `allocateBufferTensorBlob` →
   `BumpMmapResourceAllocator::allocateResource` → `operator new(unsigned long, std::align_val_t)` → `__cxa_throw`
-  → `abort`. The report carries these frames and `abort() called`, not the exception's name; no console was
+  → `abort`. The crash report carries these frames and `abort() called`, not the exception's name; no console was
   captured, so the line in this heading was not seen in that run. Which limit the allocation hit was not
   measured. There the entitlement was enough: the same source, app id, profile and phone with the key loaded the
   graph and forecast on two launches (2026-10-24, [coreai-kit#76](https://github.com/john-rocky/coreai-kit/pull/76)).
-  Log: `~/code/coreai/_timestral/tf11/device/crash/Forecast-2026-10-24-041950.ips`, `tf11/device/runs/tfB1.jsonl`,
-  `tfB2.jsonl`.
 - **OS · toolchain:** iOS 27 betas, June–July 2026; the TimesFM case in (b): iOS 27.2 (24B5099f), October 2026.
 
 ## 'mps_spi.copy_discarding_constraints' op input must have tensor constraints
@@ -725,8 +714,8 @@ error: 'mps_spi.sdpa' op failed: query and value must have matching inner dimens
   60 → 72 KB/token). Check the padded width against 512 first: 576 trips the
   [ViewOp overflow](#failed-to-acquire-the-source-buffer-for-the-viewop), which is why the absorbed
   case rejects padding.
-- **Evidence:** log: `~/code/coreai/_ling3_engine_verify.log`; record:
-  [`compression-reference.md`](compression-reference.md) (Pitfalls), `~/code/coreai/LING_3_0_TINY_STATE.md`.
+- **Evidence:** log; record:
+  [`compression-reference.md`](compression-reference.md) (Pitfalls).
 - **OS · toolchain:** macOS 27 beta, 2026-08-21, `coreai-torch` 0.4.2.
 
 ## Error: AICode -> MPS lowering failed
@@ -780,19 +769,15 @@ App terminated due to signal 6.
   answers "The capital of France is Paris." (default engine run with `COREAI_CHUNK_THRESHOLD=1` and
   `--warmup exact --warmup-length 1`; without the warmup flag this decode-only bundle stops at
   [Shape at dimension 1 of 256](#shape-at-dimension-1-of-256-is-not-a-valid-substitution-for-source-shape-1)
-  (b)). Log: `~/code/coreai/_upstream/issues-a/r1/` (2026-11-06), `~/code/coreai/_gemma12b_llmrunner.log`,
-  `_gemma12b_bench_int8.log`, `_gemma12b_bench_int4.log`, `_gemma12b_int4_coherence.log`
-  (2026-06-12); issue: [apple/coreai-models#27](https://github.com/apple/coreai-models/issues/27);
-  record: `~/code/coreai/GEMMA4_12B_STATE.md`.
+  (b)). Issue: [apple/coreai-models#27](https://github.com/apple/coreai-models/issues/27).
 - **(b) Gemma 4 E2B `tbl` on iOS, first encode.** The in-graph PLE table gather plus the VL splice
   overflow the same heap (`offset 188160 + size 32768 exceeds heap total 212992`; an earlier build
   reported `heap total 180224`). Model-side squeezing is blind: a 36 KB-smaller dequant chain
   crashed at the byte-identical offset because the savings land in a different heap region.
   **Fix:** move the gather off-graph — provider mode (`PerTokenInputProvider` PLE rows) with
-  `image_embeds` still a static buffer; that is the VL device ship. Log:
-  `~/code/coreai/ondevice/_gemma_ple_dev_tbl_r1.log` (2026-06-11), `_gemma_ple_dev_vl1.log` …
-  `_vl3.log` (2026-06-12); record: [`pipelined-engine.md`](pipelined-engine.md) (iOS per-encode
-  scratch-heap ceiling), `~/code/coreai/GEMMA4VL_STATE.md`.
+  `image_embeds` still a static buffer; that is the VL device ship. Measured 2026-06-11 and
+  2026-06-12; record: [`pipelined-engine.md`](pipelined-engine.md) (iOS per-encode
+  scratch-heap ceiling).
 - **(c) Any multi-token (S>1) prefill of Gemma 4 E2B on iOS.** The iOS heap is 145920 B and the
   overflowing allocation scales with query width. Chunk 64 → `offset 512 + size 196608` (the
   64·1536·2 hidden buffer). Chunk 32 → `offset 98816 + size 98304` (two 32·1536·2 buffers). Chunk
@@ -801,15 +786,12 @@ App terminated due to signal 6.
   static S=64 prefill runs clean on the same phone and build, so it is per-graph under-sizing, not a
   blanket S>1 limit. **Status:** still reproduces byte-identically on 24A5418b with a fresh
   `coreai-torch` 0.4.2 export re-AOT'd with `coreai-build` 3600.82.1 (2/2 runs, 2026-08-27). Open
-  as [apple/coreai-models#201](https://github.com/apple/coreai-models/issues/201). Log:
-  `~/code/coreai/ondevice/_gemma4_pf32_recheck_2026-08-27_r1.log`, `_r2.log`.
+  as [apple/coreai-models#201](https://github.com/apple/coreai-models/issues/201).
 - **(d) Absorbed MLA, 4 layers, Mac** — even the manual einsum attention (not MPSGraph SDPA)
   materializes a 576-dim intermediate ViewOp that overflows the decode heap (`offset 240896 + size
   6144 exceeds heap total 245760`), which is what justified the absorbed-MLA flash-decode kernel.
-  Record: `~/code/coreai/ABSORBED_MLA_STATE.md`.
 - **(e) MTP spec-decode on iOS** (Gemma 4 mixed-bit + drafter): `offset 1111040 + size 61440
-  exceeds heap total 1146880` after 96 clean rounds. Not isolated beyond the signature. Log:
-  `~/code/coreai/ondevice/_pipelined_dev_mtp_r1.log`, `_r2.log` (2026-07-03).
+  exceeds heap total 1146880` after 96 clean rounds (2026-07-03). Not isolated beyond the signature.
 - **(f) Alternating entrypoints on iOS** (ternary multifunction bundle, seq → chunk order): the
   second function to run in a process aborts here; the other order aborts in the
   [next entry](#gpumemrefopsmm159-failed-to-resolve-dynamic-dimensions-for-memrefalloc). Both work
@@ -853,8 +835,7 @@ Must be 128 bytes'
   [`ternary-chunked-prefill.md`](ternary-chunked-prefill.md) (§5).
 - **(c) Two cache states with different last dims** (absorbed MLA: latent 512 + rope 64): the engine
   mis-sizes the smaller one at runtime context > ~256 — `Must be 12320768 bytes`, the rope cache
-  `[47,1,1,2048,64]` at trace depth. **Fix:** one combined `[., 576]` state. Record:
-  `~/code/coreai/ABSORBED_MLA_STATE.md`.
+  `[47,1,1,2048,64]` at trace depth. **Fix:** one combined `[., 576]` state.
 - **(d) Third-party, not reproduced here:** `Must be 64 bytes` from the `coreai-pipelined` engine
   on a stock `coreai.llm.export Qwen/Qwen3-0.6B` bundle on beta 2 / M5, sequential engine fine,
   invariant to quantization — posted as a comment on
@@ -926,10 +907,10 @@ Error: command buffer exited with error status.
 ```
 
 - **(a) Two GPU jobs at once on the beta driver.** A concurrent Python GPU gate made an engine
-  probe hang at 0 % CPU and then die with this. **Fix:** run GPU verification solo — hold
-  `~/code/coreai/_GPU_LOCK`, check
-  `pgrep` for other Python-GPU processes. Export (CPU lowering + quant) is safe to run
-  concurrently; only engine load / gate / bench must be solo. Record: `~/code/coreai/GEMMA4_12B_STATE.md`.
+  probe hang at 0 % CPU and then die with this. **Fix:** run GPU verification solo, with no other
+  GPU job running (check
+  `pgrep` for other Python-GPU processes). Export (CPU lowering + quant) is safe to run
+  concurrently; only engine load / gate / bench must be solo.
 - **(b) The Python runtime driving a dynamic-shape decoder per token.** Every step grows
   `position_ids` → a new MPSGraph shape → a re-specialization. On Metal 4 the *second* distinct
   shape faults (`Failed to import MPS module` + this error, Unlimited-OCR), or the rollout
@@ -939,14 +920,11 @@ Error: command buffer exited with error status.
   hybrid decode bundle under Python JIT errored on every forward at 24,000 ms and degenerated to
   token 0 after ~25 tokens, while the same bundle AOT-compiled ran at 44.4 ms/forward with zero
   errors. Record: [`unlimited-ocr-rswa-static-decode.md`](unlimited-ocr-rswa-static-decode.md),
-  `~/code/coreai/QWEN2_5_OMNI_THINKER_STATE.md`, `~/code/coreai/SPEC35_HYBRID_S_WINDOW_STATE.md`,
   [`spec-decode-hybrid-verify-design.md`](spec-decode-hybrid-verify-design.md) (`--reload-every 3`).
 - **(c) Long Python gates** — the per-step re-specialization (~10 s/step with a benign
   ANECCompile-fail → GPU fallback) eventually wedged the MTL4 queue; the Swift engine specializes
   once and has neither issue. Record: [`gemma4-mixedbit-qat-transplant.md`](gemma4-mixedbit-qat-transplant.md).
-- **Evidence:** log: `~/code/coreai/_gemma12b_gate_gpu.log`, `_spec_27b_free.log`,
-  `_bitvla_engine_gate.log`, `_mineru_decode_gate.log`, `_ling3_dev_gen.log`, and on the iPhone
-  `~/code/coreai/ondevice/_pipelined_dev_cv_metal_k1.log`, `_ttft_hostloop32b.log`, `_spec_dev_spec2.log`.
+- **Evidence:** logs from the Mac and the iPhone.
 - **OS · toolchain:** macOS 27 betas 1–6, iOS 27 betas.
 
 ## Failed to import MPS module
@@ -966,8 +944,7 @@ The Mac GPU runs out of memory on a JIT-loaded `.aimodel`.
   --platform macOS --architecture h16c --preferred-compute gpu --expect-frequent-reshapes` and
   loaded as `.aimodelc` with `SpecializationOptions.default()` runs.
 - **Also seen** in the ZAYA-1 8B engine-gate logs (September 2026), where the cause was not isolated.
-- **Evidence:** record: [`ternary-chunked-prefill.md`](ternary-chunked-prefill.md) (§5); log:
-  `~/code/coreai/_zaya_engine_gate_long.log`, `_zaya_km8_long.log`, `_zaya_chat_engine.log`.
+- **Evidence:** record: [`ternary-chunked-prefill.md`](ternary-chunked-prefill.md) (§5).
 - **OS · toolchain:** macOS 27 betas, July–September 2026.
 
 ## CoreAIError 3
@@ -996,7 +973,7 @@ on other graphs. GPU compiles them.
   RWKV-7 recurrence graphs (`error 3`).
 - **Verified cause where known:** a custom Metal kernel is GPU-only by construction; a `scf.while`
   region fails the delegates (next entry). For the plain dynamic decode graphs: **Not isolated.**
-- **Fix:** the GPU compute unit (serialized under `_GPU_LOCK`).
+- **Fix:** the GPU compute unit.
 - **Evidence:** record: [`mineru-port.md`](mineru-port.md),
   [`unlimited-ocr-rswa-static-decode.md`](unlimited-ocr-rswa-static-decode.md),
   [`rwkv7-recurrent-linear-attention-coreai.md`](rwkv7-recurrent-linear-attention-coreai.md);
@@ -1043,9 +1020,7 @@ your prompt length — that is the fingerprint.
   `main` as 948d5e9) plus `COREAI_CHUNK_THRESHOLD=1`. Upstream triaged it as a feature request
   outside the pipelined engine's scope ("designed for dynamic inputs"), pointed at the incoming
   `prefill` graph export (apple/coreai-models#211) as the likely path, and closed it 2026-09-04 —
-  so plan on the fork guard. Log: `~/code/coreai/_zoo04_harness/bench212/qwen3_5_0_8b/unpatched.log`,
-  `…/qwen3_5_4b/unpatched.log`, `_zoo04_harness/validation227-20260905/logs/before-s1.log`,
-  `before-pipette27b.log`, `_nanbeige42_speed.log`, `_zaya_engine_gate.log`; issue:
+  so plan on the fork guard. Issue:
   [apple/coreai-models#212](https://github.com/apple/coreai-models/issues/212); record:
   [`pipelined-engine.md`](pipelined-engine.md) (Run contract).
 - **(b) `llm-runner`'s default warmup** submits a synthetic 256-token prefill that a static-S=1
@@ -1053,13 +1028,11 @@ your prompt length — that is the fingerprint.
   the driver. **Fix:** `--warmup off`, or `--warmup exact --warmup-length 1`; `llm-benchmark` warms
   through a real trial and is safe; `coreai_gate.py` disables warmup deliberately; in an app, a
   1-token generate after load is the warmup. Never call `engine.warmup()` on an S=1 bundle.
-  Record: [`lfm2.5-2.6b-port.md`](lfm2.5-2.6b-port.md), `~/code/coreai/GLM_4_7_FLASH_STATE.md`,
+  Record: [`lfm2.5-2.6b-port.md`](lfm2.5-2.6b-port.md),
   [`coreai-torch-041-ir-incident.md`](coreai-torch-041-ir-incident.md) (Non-obvious things the gate encodes).
 - **(c) The guard without `COREAI_CHUNK_THRESHOLD=1`:** construction passes and the first prompt
   traps with `… of 128 is not a valid substitution …` — the whole prompt was bound to the static
-  `input_ids` because 128 tokens is under the default chunk threshold (1024). Log:
-  `~/code/coreai/_zoo04_harness/bench212/qwen3_5_0_8b/patched-defaultchunk.log`,
-  `_zoo04_harness/bench212-run2/bench212-fresh.log`.
+  `input_ids` because 128 tokens is under the default chunk threshold (1024).
 - `coreai doctor`: `GRAPH-S1-RUN-CONTRACT`.
 - **OS · toolchain:** every `coreai-models` revision from June through `de31ba5` (Xcode 27 beta 5),
   macOS 27 betas.
@@ -1077,7 +1050,7 @@ Engine creation fails for every hybrid bundle on the stock engines.
   variant. `COREAI_CHUNK_THRESHOLD=1` is read live at prefill time — set it for the pipelined load
   and restore the launch value before a sequential load in the same process. CoreAIChatMac's
   pattern: try sequential, catch this error, retry pipelined.
-- **Evidence:** record: `~/code/coreai/SPOT_RAG_STATE.md`, [`pipelined-engine.md`](pipelined-engine.md)
+- **Evidence:** record: [`pipelined-engine.md`](pipelined-engine.md)
   (Driving hybrid bundles from an APP). `coreai doctor`: `GRAPH-STATE-COUNT`.
 - **OS · toolchain:** `coreai-models` v0.1.0 through July 2026.
 
@@ -1095,8 +1068,7 @@ Engine creation fails for every hybrid bundle on the stock engines.
   text (`--raw-tokens` is rejected, next entry) and the runner adds BOS itself, so write the template
   text without `<s>` and check the printed `Context tokens:` count against the reference's ids. The
   sequential engine's *free-running* logits path is the off-by-one below, so do not use that.
-- **Evidence:** local logs: `runA_1b_nothink_greedy_printlogits.out`
-  (refusal), `runE2_1b_nobos_continuation.out` (the working form). Record: [`minicpm5-1b.md`](minicpm5-1b.md).
+- **Evidence:** logs of the refusal and of the working form. Record: [`minicpm5-1b.md`](minicpm5-1b.md).
 - **OS · toolchain:** `coreai-models` 397b337 `llm-runner`, macOS 27 beta (26A5416b), 2026-09-09.
 
 ## Token count (9) does not match logits count (8)
@@ -1109,8 +1081,7 @@ one fewer logits row than tokens (the numbers scale with `--max-tokens`: 7 vs 6 
 - **Cause:** Not isolated. Measured: generatedTokens = logits + 1 on every N tried (6, 8).
 - **Fix:** none for the free-run path; use teacher-forced `--continuation` scoring (previous entry),
   which prints per-position logits and exits 0.
-- **Evidence:** log: `…/2026-09-09-minicpm5-1b-eos-repair/runB_1b_nothink_seq_logits.out`,
-  `runC_1b_seq_savelogits.out`. Record: `conversion/verify_minicpm5.py` docstring.
+- **Evidence:** log. Record: `conversion/verify_minicpm5.py` docstring.
 - **OS · toolchain:** `coreai-models` 397b337, 2026-09-09.
 
 ## --continuation requires text prompt (--prompt or --prompt-file), not --raw-tokens
@@ -1140,14 +1111,10 @@ LLVM ERROR: IO failure on output stream: No space left on device
 - **(b) MPSGraph JIT scratch under `/private/var/folders/*/T/com.apple.MetalPerformanceShadersGraph`**
   is not cleaned on exit: it grew to 257 GB (one 0.8B S=9 JIT compile left 103 GB) and killed a run
   with this line. MPSGraph ignores `TMPDIR`. **Fix:** sweep dead-PID `mpsgraph-<pid>-…` directories.
-  Record: `~/code/coreai/SPEC35_HYBRID_S_WINDOW_STATE.md`.
 - **(c) On-device GPU specialization of a 4B palettized iOS IR** exhausts the iPhone's scratch
-  disk mid-compile. **Fix:** AOT-compile per device class and ship the `.aimodelc`. Log:
-  `~/code/coreai/ondevice/AppleBenchRunner/_device_fastcontext_cold3.log`,
-  `~/code/coreai/ondevice/_coreaichat_qwen2b_r1.log`; record:
+  disk mid-compile. **Fix:** AOT-compile per device class and ship the `.aimodelc`. Record:
   [`aot-and-specialization.md`](aot-and-specialization.md) (The 4B wall).
-- **(d) A `save_asset` on a full Mac volume** (the DiffusionGemma encoder export). Log:
-  `~/code/coreai/_dg_sp128_export.log`.
+- **(d) A `save_asset` on a full Mac volume** (the DiffusionGemma encoder export).
 - **Disguised forms:** the converter's `Indexing.swift: interleave must have rank (1)` and a
   runtime `No space left on device` are both temp-write failures — check `df -h
   /System/Volumes/Data` and the MPSGraph scratch dir before reading either as a bug. Record:
@@ -1163,8 +1130,7 @@ LLVM ERROR: IO failure on output stream: No space left on device
 - **Verified cause:** the class name is matched against `knownTokenizers`.
 - **Fix:** retag to a registered class — `PreTrainedTokenizer` → `BPETokenizer`; decode is driven by
   `tokenizer.json`'s decoder, so it stays exact. Do it in the upload script.
-- **Evidence:** record: [`ship-playbook.md`](ship-playbook.md) (Cross-cutting traps),
-  `~/code/coreai/PARAKEET_STATE.md`. `coreai doctor`: `TOKENIZER-CLASS-UNREGISTERED`.
+- **Evidence:** record: [`ship-playbook.md`](ship-playbook.md) (Cross-cutting traps). `coreai doctor`: `TOKENIZER-CLASS-UNREGISTERED`.
 - **OS · toolchain:** swift-transformers, June 2026.
 
 ## GenerationError.decodingFailure
@@ -1178,11 +1144,10 @@ FoundationModels rejects what the model generated ("failed to parse generated co
   `LanguageModelSession(model:instructions:)` first respond where the profile path is solid.
 - **Verified:** the tool-call rejection is independent of the argument schema (tested with
   required, optional and empty `@Generable` arguments). The other triggers are observations from
-  the same sessions, not isolated further.
+  the same runs, not isolated further.
 - **Fix:** make the model-decision channel guided generation (`@Generable`), not a tool; budget
   `maxTokens` for the thinking span; do not use `/no_think` as a mitigation on this stack.
-- **Evidence:** record: [`dynamic-profiles-local-models.md`](dynamic-profiles-local-models.md),
-  `~/code/coreai/DUAL_PROFILE_STATE.md`, `~/code/coreai/ENGINE_D1_STATE.md`.
+- **Evidence:** record: [`dynamic-profiles-local-models.md`](dynamic-profiles-local-models.md).
 - **OS · toolchain:** macOS 27 / iOS 27 betas, FoundationModels, June 2026.
 
 ## CoreDeviceError 3002 (Connection interrupted) on `devicectl device install app`
@@ -1198,7 +1163,7 @@ ERROR: Failed to install the app on the device. (com.apple.dt.CoreDeviceError er
 
 - **Fix:** gate the launch on an `installationURL:` line in the install output, retry the install
   (10 s apart, three tries succeeded); never on the exit status of a `grep` in the pipeline.
-  Template: `~/code/coreai/ondevice/_ane_gate/_install.sh`. Record: [`minicpm5-1b.md`](minicpm5-1b.md) §2026-09-15.
+  Template: `apps/AneGate/_install.sh`. Record: [`minicpm5-1b.md`](minicpm5-1b.md) §2026-09-15.
 - **OS · toolchain:** iOS 27.0 (24A435), Xcode 27.0 RC, 2026-09-15.
 
 ## ANECCompileOffline() failed: OSStatus=0, aneCompileStatus=1, statusdict={ … ErrorList = ( CompilationFailure
@@ -1216,7 +1181,7 @@ runs on the GPU.
   MiniCPM5-2B not re-run).
 - **Fix:** none for the recipe — use g32 at 4 bits or 6-bit g8. Always count `*ANE_region*` after an AOT
   (`apps/AneGate/_ane_export_s1.py` exits 3 on zero).
-- **Evidence:** log `~/code/coreai/coreai-models/exports/minicpm5_2b_ios_pal4_g8/_export.log`; record
+- **Evidence:** record
   `ane-vs-gpu-iphone-2026-09.md` §9. Xcode 27.0 RC `coreai-build` 3600.83.1, coreai-torch 0.4.2.
 
 ## Error Domain=MTLCommandBufferErrorDomain Code=2 "Caused GPU Timeout Error (00000002:kIOGPUCommandBufferCallbackErrorTimeout)"
@@ -1229,14 +1194,14 @@ Thrown by `engine.generate` of the pipelined (dynamic) engine on the iPhone in t
 - **Not isolated** beyond "hot phone + long S=1 prefill". Treat per question: catch the error, recreate the engine,
   continue (`apps/AneGate/bench/Sources/TaskEval.swift` does since 2026-09-17), and run long batches after the phone is
   back at `fair`.
-- **Evidence:** log `~/code/coreai/ondevice/_ane_gate/bench/_device_task_int8.log`; record
+- **Evidence:** record
   `ane-vs-gpu-iphone-2026-09.md` §9a. iOS 27.0 (24A437).
 
 ## CoreDeviceError 4016
 
 `devicectl` cannot install or launch: the device screen is locked. Set Auto-Lock to Never for a
 device session. (`… powerAssertionTaken` in the same domain means the device was already going
-down.) Record: [`bitvla-1.58bit-vla.md`](bitvla-1.58bit-vla.md), `~/code/coreai/SPEC35_HYBRID_S_WINDOW_STATE.md`.
+down.) Record: [`bitvla-1.58bit-vla.md`](bitvla-1.58bit-vla.md).
 
 ---
 
@@ -1258,7 +1223,7 @@ down.) Record: [`bitvla-1.58bit-vla.md`](bitvla-1.58bit-vla.md), `~/code/coreai/
   without a device: the Mac target — `swift run chat-cli --model qwen3-0.6b --prompt "Hello"` from
   `coreai-kit/Examples/ChatDemo`, or any macOS scheme. Do not report "works" from a Simulator run.
 - **Evidence:** Xcode 27 beta 5 (27A5237l), ChatDemo built for `generic/platform=iOS Simulator`,
-  log `sim_build.log` 2026-09-10; SDK / runtime listings the same day.
+  2026-09-10; SDK / runtime listings the same day.
 - **OS / toolchain:** macOS 27 26A5416b, Xcode 27 beta 5, coreai-models 0.2.4-zoo via CoreAIKit 0.4.1.
 
 ## 'Float16' is unavailable in macOS
@@ -1279,7 +1244,7 @@ errors of this string; `swift build` (arm64) of the same tree passes.
   tried, all exit 65); only a command-line `ARCHS=arm64` passes, which a reader's Xcode Run does not use.
 - **Fix:** coreai-models 0.2.8-zoo (3dc4ceb) adds the guard to the three files; CoreAIKit 0.7.1 pins it
   and its CI now builds one example app in Release universal (`example-app-release`). Evidence:
-  `~/code/coreai/_decide_checkpoint/2026-09-24/CARDS-GATE.md` §8; kit PR #48 (red run 35953104057, green
+  kit PR #48 (red run 35953104057, green
   run 35953547324). Xcode 27A266a, macOS 27.0 26A428.
 
 ## Shape at dimension 1 of 34 is not a valid substitution for source shape 1
@@ -1293,7 +1258,7 @@ this fatal error on the first prompt; the number is the prompt's token count.
   was requested, so `.auto` fed a multi-token prefill to a graph whose sequence axis is 1.
 - **Fix:** CoreAIKit 0.7.2 (PR #51) forces single-token prefill for `_decode_` bundles on every engine
   (`ModelRuntimeTests`, `ChatSessionSmokeTests` with `KIT_SMOKE_BUNDLE=qwen3.5-2b`). Evidence:
-  `~/code/coreai/_decide_checkpoint/2026-09-24/CARDS-GATE.md` §9, §11; kit CI run 35960733794.
+  kit CI run 35960733794.
 
 ## When there is no string
 

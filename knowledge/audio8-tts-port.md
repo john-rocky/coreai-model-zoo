@@ -42,7 +42,7 @@ DualAR / semantic-token TTS and its first sampler inside a graph. Card:
    the raw runtime path (~0.4–0.6 ms per transformer layer, the unrolled fast AR's 40 layer-rows included). Apple's
    pipelined engine drives a same-sized Qwen3-0.6B at 2.8 ms per token (the zoo's Fun-ASR decoder), so the lever
    for a 3–4× faster frame is that engine — its per-token inputs would have to carry the 11-row code column and its
-   outputs the 4,097 logits and the hidden — a separate round, not this port.
+   outputs the 4,097 logits and the hidden, which is not part of this port.
 3. **The 4,097-row head is exact, not an approximation.** The publisher's `ArkttsSemanticLogitsProcessor` sets every
    logit outside the semantic range and eos to -inf before sampling, so the head can be the embedding table's 4,097
    rows (7 MB) instead of 155,776 (279 MB fp16). Over 1,695 oracle steps the full-vocabulary argmax never fell outside
@@ -85,7 +85,7 @@ DualAR / semantic-token TTS and its first sampler inside a graph. Card:
 ## Reproduce
 
 ```bash
-V=~/code/coreai/coreai-models/.venv/bin/python; C=conversion/audio8_tts
+V=python; C=conversion/audio8_tts
 $V $C/oracle_audio8.py --check-generate          # fp32 oracle (publisher's code), every draw recorded
 $V $C/prompt.py                                   # tokenizer-only prompt == the processor's, 18/18
 $V $C/parity_audio8.py                            # plain-torch re-author vs oracle, eager fp32

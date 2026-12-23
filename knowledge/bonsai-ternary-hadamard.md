@@ -360,7 +360,7 @@ Kernel constraints, checked against every Bonsai shape:
 | o_proj / out_proj | 6144 | 5120 | ✓ (12) | ✓ |
 | down_proj | 17408 | 5120 | ✓ (34) | ✓ |
 
-## 8. What this means for steps 2–3 (kernels and export)
+## 8. What this means for the kernels and the export
 
 - **Scale block 256 → 128 in both zoo kernels.** `bitcpm_ternary_metal.py:31` (`_SCALE_BLK`),
   `:48` (`g = k0 >> 8`), and `bitcpm_ternary_gemm.py:58` (`D[k0 >> 8, …]`) become `>> 7` with
@@ -368,7 +368,7 @@ Kernel constraints, checked against every Bonsai shape:
   (`BK = 64` never straddles a group) both still hold at 128. `ternary_from_dequant` is not needed:
   words and scales come straight from the pack (§3.1). The PQ2_0 file's `d` is the exact ternary
   magnitude, so the `torch_defn` reference is `(code − 1) · d` with no rounding ambiguity.
-- **Standalone Hadamard kernel** (the plan's step 2): input `[S, K]` fp16, sign vector `[K]`
+- **Standalone Hadamard kernel**: input `[S, K]` fp16, sign vector `[K]`
   fp16/fp32, output `[S, K]` fp16; grid = `S × K/1024` rows of 1024, one 256-thread threadgroup
   per row as in `kernel_fwht_tg<1024,256>` (4 values/thread, shuffles below 32, 7 `threadgroup`
   passes up to 256, 2 register passes above). Fold `× s × (1/32)` into the load, accumulate fp32,
@@ -379,7 +379,7 @@ Kernel constraints, checked against every Bonsai shape:
 - **The embedding** is 0.34 GB packed but 2.5 GB if dequantised to fp16 for an in-graph
   `nn.Embedding`. The pack's answer is dequant-after-gather (`mlx:runtime.py:43-59`), which is
   one 5120-wide row per token: cheap on the CPU front-end in Swift (dequant + FWHT + signs on
-  one row), or a tiny gather kernel. Decide at step 3; on the phone the fp16 table is not an
+  one row), or a tiny gather kernel. On the phone the fp16 table is not an
   option.
 - **Bytes per token** for the bandwidth model: 63 × (per-layer PQ2_0) + head ≈ 6.8 GB; the
   fp16 in_proj_a/b, conv, norms add ~0.05 GB. The whitepaper's M4 Pro 18 tok/s (llama.cpp,
@@ -408,7 +408,7 @@ the same 0.02 % any fp32 implementation (MLX's included) produces, and the kerne
 matmul reference disagrees with it at the same rate. Near zero the residual is ~1e-7 absolute
 (fp32 cancellation noise), far below anything a ternary matmul will see. The ms/call figures are
 dominated by the runtime's per-invocation floor (~0.3 ms), not the kernel; the per-token cost in
-the real graph is a per-node dispatch question for step 3.
+the real graph is a per-node dispatch question.
 
 **AOT compiler entrypoint.** `aimodelc`, the binary in Xcode 27 beta's
 `usr/bin`, refuses with "Core AI requires the Metal Toolchain" even with the Metal Toolchain
@@ -424,7 +424,7 @@ and the explicit path works regardless:
     --preferred-compute gpu --architecture h16s --expect-frequent-reshapes --output <dir>
 ```
 
-### 8.2 Status: the decoder runs on Core AI (2026-09-17, step 3)
+### 8.2 Status: the decoder runs on Core AI (2026-09-17)
 
 `bonsai2.py` (overlay) builds the zoo's `Qwen3_5ForCausalLMStateful` from the PQ2_0 GGUF with
 the loader conventions of §6, swaps the 401 folded linears for `TernaryLinear128` (words used
@@ -464,7 +464,7 @@ layers flip from the loop-free single step to the fp32 Metal chunk scan (`set_gd
 entrypoints drop the SDPA composite (static S>1 trips its auto-Dim min=2, the verify-export
 precedent) so the shared model carries one externalization.
 
-**Trap found here (worth a line in the GDN kernel's own notes):** the zoo's `MetalGDNChunk`
+**Trap found here:** the zoo's `MetalGDNChunk`
 transposes `g`/`beta` to `[heads, S]` and calls `.contiguous()`, but Core AI's optimizer elides
 that copy and the custom-kernel op then asserts at load
 (`GPUCustomMetalKernelOps.mm: [tensor.strides extentAtDimensionIndex:0] (48) should be 1`).
@@ -489,9 +489,9 @@ for the walk at 4 layers.
 
 Token identity against the reference runtime now holds on three prompts (24 + 48 + 40 new
 tokens). The chunk is 4.1× the walk at C=64 (BitCPM's was 5.9×): with 64 layers of four FWHT
-sites each plus the GDN scan, per-node dispatch is the suspect, which is step 4's perf round.
+sites each plus the GDN scan, per-node dispatch is the suspect.
 
-### 8.4 Status: the Swift host runs it (2026-09-18, step 4)
+### 8.4 Status: the Swift host runs it (2026-09-18)
 
 The Swift host loads the two-entrypoint bundle on the
 low-level `CoreAI` framework: the AOT `aot_mac/<name>.<arch>.aimodelc` with
@@ -520,7 +520,7 @@ band, not a regression.)
 
 Speed, M4 Pro, release build: decode **15.2 tok/s**, chunk **59 tok/s**, walk 15.2 — the same as
 the Python loop on this bundle, so the loop is not where the time goes. Naive ceiling 7.2 GB/token
-at ~273 GB/s ≈ 38 tok/s; decode is at 40% of it. Perf rounds start from here.
+at ~273 GB/s ≈ 38 tok/s; decode is at 40% of it. The performance work below starts from here.
 
 **Swift 6.4 trap (Xcode 27 beta 27A5237l):** `InferenceFunction.MutableViews.insert(&self.keyCache, …)`
 on a class stored property fails to compile — "lifetime-dependent variable 'states' escapes its
@@ -530,9 +530,9 @@ the statement; a view from a local `var` lives to the end of the scope (parakeet
 found the same). Fix in `BonsaiEngine.run`: `swap` each state/output NDArray out of its slot into a
 local, insert the locals, run, `defer` the swap back. Handles move, bytes do not.
 
-### 8.5 Perf round 1: where a token goes, and the matvec wall (2026-09-18)
+### 8.5 Where a token goes, and the matvec wall (2026-09-18)
 
-Metal System Trace of `bonsai-swift chat` on the M4 Pro (release build, AOT h16s bundle), decode
+Metal System Trace of the Swift host's `chat` command on the M4 Pro (release build, AOT h16s bundle), decode
 steady state, **66 ms per token**:
 
 | where | ms/token | how measured |
@@ -577,7 +577,7 @@ runtime ever lacks the unpack intrinsic. The GEMM converts each code once per K-
 and reuses it over 64 rows, so conversion is not its bottleneck; unchanged.
 
 **Full model, re-exported with the fix** (`exports/bonsai2_27b_decode_pq2_0_pf64`, 423 s export, h16s
-compile 15 s), `bonsai-swift` on the M4 Pro: decode **22.5 tok/s** (was 15.2, +48%), S=1 walk 22.8,
+compile 15 s), the Swift host on the M4 Pro: decode **22.5 tok/s** (was 15.2, +48%), S=1 walk 22.8,
 S=64 chunk 59.4 (unchanged, as predicted). All three MLX fixtures still token-identical (77/80, 127/130,
 161/164 with the same three system-prompt ties). Next levers after
 that, in order of size: the ~600 small dispatches and their gaps (~5–8 ms), the 4.3 ms host gap
@@ -587,9 +587,9 @@ Two microbench traps: a short kernel timed one dispatch per command buffer runs 
 (8 MB shapes read 5× slow, the 338 MB head looked fine); and a 23.7 MB weight buffer re-read every
 rep sits in the system cache and reports "270 GB/s" — rotate copies.
 
-### 8.6 Perf round 2: the host gap and the prompt tail (2026-09-18)
+### 8.6 The host gap and the prompt tail (2026-09-18)
 
-After round 1 the token is 46 ms: 42 ms of GPU across ~29 command buffers and **3.9 ms inside the
+After the matvec fix the token is 46 ms: 42 ms of GPU across ~29 command buffers and **3.9 ms inside the
 runtime's `run()` before the GPU starts** (host-side encode + completion; the host's own argmax over
 248k fp16 is 0.3 ms). The GPU idles for that gap every token, and a synchronous loop cannot hide it:
 step N+1's `input_ids` is step N's argmax.
@@ -605,7 +605,7 @@ the MSL; `TernaryLinear128` now holds a dict keyed by query length), the GDN sca
 takes any S ≤ its `chunk_max` (output sliced `[:, :S]`). Metadata: `prefill_chunks: [64, 16]`,
 `next_token_output`.
 
-**Host change (`bonsai-swift`):** `generateStreamed` encodes `main` onto a `ComputeStream` with
+**Host change (Swift):** `generateStreamed` encodes `main` onto a `ComputeStream` with
 `encode(inputs:states:to:)`, the four states as `AsyncMutableValue`s, and hands step N's `next_token`
 `AsyncValue` straight to step N+1's `input_ids`; the host reads each token one step late for
 streaming and the stop check, so two steps stay in flight and the encode of N+1 overlaps the GPU on
@@ -634,7 +634,7 @@ The `next_token` output stays (harmless, and it is the right contract for a futu
 The per-step 3.9 ms is most likely the dynamic `position_ids` length: every step is a new shape
 (`--expect-frequent-reshapes`), and the runtime re-resolves the graph for it. A static-shape
 decode contract (fixed-length position input plus an in-graph length mask, the zoo's ANE-style
-"chunked static" pattern) would remove it, at the cost of an export redesign — a round of its own.
+"chunked static" pattern) would remove it, at the cost of an export redesign.
 
 Remaining budget of a 46 ms token: ~28 ms matvec (near bandwidth), ~9 ms inter-dispatch gaps
 across ~900 small dispatches (identity copies 300/step, reduces 120, fp16 a/b matvecs 90, the four
@@ -642,10 +642,10 @@ FWHT sites × 64 layers, the scan), ~4 ms runtime setup, ~2 ms GDN scan. Next le
 dispatches — fold the FWHT into the matvec kernel (256 dispatches + intermediates per token), find
 what materialises the 300 identity copies.
 
-### 8.7 Perf round 3: fewer kernel calls, and what the runtime really does per step (2026-09-18)
+### 8.7 Fewer kernel calls, and what the runtime really does per step (2026-09-18)
 
 **Where the earlier picture was wrong.** Three probes, each a few minutes on the 4-layer dev
-bundle, killed the two levers round 2 had queued:
+bundle, killed the two levers §8.6 had pointed to:
 
 - *The dynamic position input costs nothing.* `_smoke/bonsai/probe_static_main.py` exports `main`
   twice, as the bundle does it and with every input static (position_ids `[1, 65]`, KV dim fixed),
@@ -668,10 +668,10 @@ runtime — `MPSGraphDelegateKernel.inferValue → MPSRuntime::evaluateOps → G
 encodeOp` — i.e. the runtime is still *encoding the step* (one MPSGraph region executable per
 graph island, one custom-kernel encode per call) while the GPU has run out of work. The CPU encode
 of a step is nearly as long as the GPU work, so the decode is now co-limited by it, and every GPU
-saving beyond that tail is hidden until the encode shrinks. The currency of this round is therefore
+saving beyond that tail is hidden until the encode shrinks. What counts here is therefore
 **kernel calls and graph islands per step**, not GPU microseconds.
 
-**Fusions (all S=1, trace-time mode `fused`, `--gdn-main fused` is the default; S>1 keeps the round-2
+**Fusions (all S=1, trace-time mode `fused`, `--gdn-main fused` is the default; S>1 keeps the earlier
 chunk path):**
 
 1. `bonsai_gdn_step` — the whole GDN block between the projections in one dispatch: conv step +
@@ -689,7 +689,7 @@ chunk path):**
    projections) and the rotated one; the layer passes the residual stream *unadded* as (h, r) so the
    add lands in the next site's kernel, and the final norm + head site is the same kernel.
    `bonsai_swiglu_fwht` does up ⊙ silu(gate) + the h_down transform. The FWHT butterfly is the
-   round-1 kernel's; the norm's mean of squares is reduced redundantly per threadgroup (K/256 loads
+   standalone kernel's (§8.1); the norm's mean of squares is reduced redundantly per threadgroup (K/256 loads
    per thread), cheaper than a second dispatch. Gate: `gate_fused_sites.py`.
 3. `bonsai_tern_mv128_x2` / `_x3` — the M=1 matvec over 2 or 3 weight sets that share an activation
    (gate+up, qkv+z, q+k+v): the grid spans all rows, each simdgroup picks its set from its row index,
@@ -705,18 +705,18 @@ chunk path):**
 
 | bundle | decode ms/step (interleaved A/B, same minute) | tok/s |
 |---|---|---|
-| round 2 (chunk-scan GDN, unfused sites) | 44.4 | 22.5 |
+| before (chunk-scan GDN, unfused sites) | 44.4 | 22.5 |
 | fused GDN step + fused sites | 43.0 | 23.3 |
 | + paired matvecs (`exports/bonsai2_27b_decode_pq2_0_pf64`, canonical) | 42.4 | 23.6 |
 
 All three MLX fixtures token-identical (78/80, 127/130, 161/164 teacher-forced positions, same
 three system-prompt ties as before); streamed loop identical to the sync loop; prefill16 vs walk
 124/125 with the one miss a near-tie (position 21: margins 0.016 vs 0.031) and worst |Δ| 0.32 at
-position 82 — larger than round 2's 0.055 because `main` no longer shares the chunk kernel's
+position 82 — larger than the 0.055 of §8.6 because `main` no longer shares the chunk kernel's
 rounding chain with `prefill`; against the exact torch model the fused `main` is *closer* than the
 chunk path (4-layer bundle, 62 steps: worst |Δ| 0.0078 vs 0.0156, argmax 62/62 both).
 
-The 4-layer dev bundle is a poor proxy for these rounds: it stepped 5.52 → 4.90 ms with the GDN
+The 4-layer dev bundle is a poor proxy for this work: it stepped 5.52 → 4.90 ms with the GDN
 fusion and did not move for any later change, while the full model moved 1.4 ms in total; small
 graphs never expose the encode tail. Measure kernel-call changes on the full model only.
 
@@ -732,9 +732,9 @@ kernel calls still fails to overlap. Beyond this the levers are structural: fold
 per-site kernels into the matvec prologue (transform per threadgroup; untested cost), or a runtime
 that encodes once.
 
-### 8.8 Review round: what an adversarial read found, and what the fixes changed (2026-09-18)
+### 8.8 Adversarial review: what it found, and what the fixes changed (2026-09-18)
 
-Two agents after round 3: one searched for decode-speed techniques, one read every kernel, the
+Two reviews followed: one searched for decode-speed techniques, one read every kernel, the
 loader, the export and the Swift host adversarially. Full reports in
 `knowledge/bonsai-review-2026-09-18.md`.
 
@@ -743,7 +743,7 @@ Hadamard-in-matvec prologue (ceiling ~2 ms, 4.7%) is the only safe experiment le
 decoding is a decode-time algorithm any model can run, but PrismML's own drafter measures ~1.2x on
 code and *slower* on chat on Apple Silicon (`Bonsai-demo/SPECULATIVE.md`), and our verify pass would
 run on the scalar-FMA GEMM; PTQ1_0 (1.75 bpw) saves 14% of bytes but base-3 trits have no hardware
-unpack, so it risks the round-1 conversion wall. Indirect command buffers and residency sets cannot
+unpack, so it risks the int→float conversion wall of §8.5. Indirect command buffers and residency sets cannot
 reach the encode tail: the runtime owns the encoder.
 
 **Review: the kernel math held.** Checked by numpy snippets: `255 * unpack_unorm4x8` is bit-exact for
@@ -807,7 +807,7 @@ embedding (reachable through `--head-rows`); `BonsaiEngine` is `@unchecked Senda
 Cosmetic: the streamed printer decodes one token at a time and mangles multi-byte UTF-8; EOS is
 printed; context overflow exits the process.
 
-## 9. Things not yet verified (carry into the perf rounds)
+## 9. Things not yet verified
 
 - **Sign vector semantics are verified by construction, not by numbers**: I have not run the MLX
   runtime (needs the 8.6 GB pack). The first token gate will be the proof that "signs then

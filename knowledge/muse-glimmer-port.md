@@ -272,7 +272,7 @@ needed no GPU.*
 | ExecuTorch `k-quant-17G` | 17.9 GB | 97 |
 | MLX 4-bit | 18 GB | 95 |
 
-Greedy, same questions, scored by Yardstick's `scripts/parity_gsm8k.py` — **that file was
+Greedy, same questions, scored by one GSM8K parity script (`parity_gsm8k.py`) — **that file was
 not edited**; the two arms it lacks were added around it (ExecuTorch through Meta's own
 `solo_runner`; MLX through `mlx_vlm`, because `mlx_lm` raises `Model type muse_glimmer not
 supported`). Three questions apart is not resolvable at n=100: read it as "no arm is

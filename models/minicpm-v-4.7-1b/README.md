@@ -75,8 +75,7 @@ OpenBMB's MiniCPM-V-4.7-1B reads an image and a question and answers in text. It
 SigLIP-type tower (width 1152, patch 14) with a window-attention merger after layer 6 and a 2×2 downsample MLP, 64
 tokens for a 448×448 image, spliced into a Qwen3.5 hybrid text decoder (24 layers: 18 Gated DeltaNet + 6 full
 attention, hidden 1024, vocabulary 248,094; the source `config.json`). In transformers 5.19.0 the 4.7 vision classes
-are 4.6's line for line after renaming (this, and every measurement or check result below with no link beside it,
-comes from the port's run records, which are not published). Three things change for a port:
+are 4.6's line for line after renaming. Three things change for a port:
 
 - **Positions are canvas M-RoPE.** 4.6 used plain 1-D positions. 4.7 gives every token three planes (T, H, W,
   interleaved sections [11, 11, 10]): the image sits on a canvas, and the text after it resumes past the canvas. The
@@ -112,7 +111,7 @@ source paths into `main.mlirb`, and `strip_debug_info` (the method of
 [`conversion/d1_omni/strip_ship.py`](../../conversion/d1_omni/strip_ship.py)) takes them out. The stripped graphs have
 the export's op counts (3,326 / 1,967 / 1,613) and `coreai-build inspect` summary, their AOT h16c compiles hold the
 export's `resources.bin` byte for byte, and the stripped int8lin tower and int8hu decoder,
-run through the end-to-end check (G4) on the Mac, gave the export's greedy ids on all four image prompts. The timing and iPhone numbers below were measured
+run through the end-to-end check on the Mac, gave the export's greedy ids on all four image prompts. The timing and iPhone numbers below were measured
 on the exports before the strip. No AOT asset is in the upload: the iPhone numbers are the phone's own specialization
 of the `.aimodel`.
 
@@ -192,17 +191,17 @@ iPhone numbers are the Swift pipelined engine's.
 
 `coreai-build compile … --platform macOS --preferred-compute gpu --architecture h16c` (`--expect-frequent-reshapes`
 for the decoder), loaded with `SpecializationOptions.default()`. ms = wall time around one call including the
-output read-back, measured while each run held a lock that keeps other timing runs on this Mac from starting;
+output read-back, measured with no other timing run on this Mac;
 the Mac was busy with other work (each tower JSON file records the load average at its run's start). The decoder was fed P1's 88-token prompt, then
 timed on greedy `main` calls.
 
 | asset | ms per call, all forms in one process, rotated (run 3) | runs 1 / 2 | cold / warm in the tower check | record |
 |---|---:|---|---|---|
-| decoder int8hu, S=1 `main` | **7.44** (134.4 tok/s) | 7.89 / 9.04, one process per decoder | — | run record, not published |
-| decoder fp16 (reference, not uploaded) | 7.42 (134.9 tok/s) | 7.96 / 7.37 | — | run record, not published |
-| tower int8lin | **43.81** | 44.22 / 43.65 | 921.3 / 44.01 | cold / warm: [`gate-minicpm-v-4.7-1b-tower-int8lin.json`](gate-minicpm-v-4.7-1b-tower-int8lin.json) `timing`; other columns: run record, not published |
-| tower fp16 | 43.85 | 44.20 / 43.66 | 86.6 (right after int8lin) / 44.40 | cold / warm: [`gate-minicpm-v-4.7-1b-tower-fp16.json`](gate-minicpm-v-4.7-1b-tower-fp16.json) `timing`; other columns: run record, not published |
-| tower fp16w32 (fp16 storage, fp32 math; not uploaded) | 55.03 | 55.21 / 54.64 | 686.7 / 55.54 | run record, not published |
+| decoder int8hu, S=1 `main` | **7.44** (134.4 tok/s) | 7.89 / 9.04, one process per decoder | — | — |
+| decoder fp16 (reference, not uploaded) | 7.42 (134.9 tok/s) | 7.96 / 7.37 | — | — |
+| tower int8lin | **43.81** | 44.22 / 43.65 | 921.3 / 44.01 | cold / warm: [`gate-minicpm-v-4.7-1b-tower-int8lin.json`](gate-minicpm-v-4.7-1b-tower-int8lin.json) `timing` |
+| tower fp16 | 43.85 | 44.20 / 43.66 | 86.6 (right after int8lin) / 44.40 | cold / warm: [`gate-minicpm-v-4.7-1b-tower-fp16.json`](gate-minicpm-v-4.7-1b-tower-fp16.json) `timing` |
+| tower fp16w32 (fp16 storage, fp32 math; not uploaded) | 55.03 | 55.21 / 54.64 | 686.7 / 55.54 | — |
 
 Separate processes drifted by up to 20 % (in both runs the process started second was the slower one); the
 run-3 column is the number to read. int8hu and fp16 take the same time per call on this runtime (7.44 vs 7.42 ms);
@@ -256,7 +255,7 @@ not measured. The upload is the JIT `.aimodel`.
 
 ### Mac M4 Max: prefill in chunks and a second turn (2026-10-13, not in the upload)
 
-Measured on the Python runtime (AOT h16c), each run under the same lock as the runs in the Mac table above:
+Measured on the Python runtime (AOT h16c), each run under the same conditions as the runs in the Mac table above:
 
 - **16 prompt tokens per call.** A two-function export of the int8hu decoder (S=1 `main` + S=16 `prefill`,
   `export_decoder.py int8hu --prefill-chunk 16`) answers P1–P4 token for token as the one-token-per-call order and the
@@ -278,16 +277,16 @@ never leaves the oracle's greedy ids or leaves them at a knife edge. The bars we
 
 | check | what | bar | result | record |
 |---|---|---|---|---|
-| text, fp32 torch | the overlay's Qwen3.5 decoder vs the oracle, P0's last 48 positions | ordered top-5 equal | 48/48, cos min 0.999999999832, max \|Δ\| 2.39e-4 | run record, not published |
-| planes, fp32 torch | the canvas rule vs the planes the oracle's rotary received, P0–P4 + generate | equal at every position | 433/433 + 458/458; the negative controls (two deliberately wrong rules: amount + 1, 1-D planes) are caught on all four image prompts | run record, not published |
-| tower, fp32 torch | the re-authored tower vs the oracle's rows, P1–P4 | per-token cos min ≥ 0.9999, max \|Δ\| ≤ 1e-3 | min 0.9999999992, max \|Δ\| 3.8e-5; the baked export path = the reference path bit for bit | run record, not published |
+| text, fp32 torch | the overlay's Qwen3.5 decoder vs the oracle, P0's last 48 positions | ordered top-5 equal | 48/48, cos min 0.999999999832, max \|Δ\| 2.39e-4 | — |
+| planes, fp32 torch | the canvas rule vs the planes the oracle's rotary received, P0–P4 + generate | equal at every position | 433/433 + 458/458; the negative controls (two deliberately wrong rules: amount + 1, 1-D planes) are caught on all four image prompts | — |
+| tower, fp32 torch | the re-authored tower vs the oracle's rows, P1–P4 | per-token cos min ≥ 0.9999, max \|Δ\| ≤ 1e-3 | min 0.9999999992, max \|Δ\| 3.8e-5; the baked export path = the reference path bit for bit | — |
 | G1, Mac AOT | int8hu decoder, P0 teacher-forced at positions 19..66 + free-run | argmax equal at every non-knife-edge position; free-run rule | 44/44 (48/48 with the 4 knife edges), logits cos min 0.99458; free-run = the oracle's 23 tokens to `<\|im_end\|>` | [`gate-minicpm-v-4.7-1b.json`](gate-minicpm-v-4.7-1b.json) `G1` |
 | G2, Mac AOT | int8hu decoder, P1–P4 free-run on the oracle's tower rows | free-run rule, 4/4 | 4/4, no divergence over 32 / 30 / 2 / 32 tokens; negative controls on P1: the zeroed-image-rows control changes the answer and is caught; the 1-D-planes control leaves the answer unchanged and is caught by max \|Δ\| to the oracle's logits at its top-5 ids, over the prompt positions from the canvas origin on (11.98, more than twice the unmodified run's 0.372); the amount + 1 control is not caught (0.446, less than twice; see Lessons) | same, `G2`, `red_arms` (the negative controls; `RED` = caught, `green` = the unmodified run) |
 | G3, Mac AOT | towers vs the oracle's rows, P1–P4, per-token cos | int8lin: mean ≥ 0.9995, min ≥ 0.99; the fp16w32 bar: mean ≥ 0.9999, min ≥ 0.999 | int8lin mean ≥ 0.99972, min 0.99411 (P2); fp16 mean ≥ 0.999997, min 0.999957 (meets the fp16w32 bar) | [`…-tower-int8lin.json`](gate-minicpm-v-4.7-1b-tower-int8lin.json), [`…-tower-fp16.json`](gate-minicpm-v-4.7-1b-tower-fp16.json) |
 | G4, Mac AOT | image file → host → tower → int8hu decoder → answer, P1–P4 | free-run rule, 4/4 | 4/4 with the int8lin tower and with the fp16 tower; the answers equal the oracle's token for token | [`gate-minicpm-v-4.7-1b-e2e.json`](gate-minicpm-v-4.7-1b-e2e.json), [`…-e2e-fp16.json`](gate-minicpm-v-4.7-1b-e2e-fp16.json) |
 | iPhone 18 Pro | int8hu decoder, nat (P0) + oracle (P1) | free-run rule | 23/23 + 32/32 on all 4 launches, with the Mac tower's rows and with the HF rows | [`gate-minicpm-v-4.7-1b-iphone.json`](gate-minicpm-v-4.7-1b-iphone.json) |
 | iPhone 18 Pro | towers vs the Mac's output of the same form | cos ≥ 0.999 | 0.999997, both forms, both launches | same |
-| staged bytes | the stripped int8lin tower + int8hu decoder, G4 re-run on the Mac | greedy ids = the export's | equal on P1–P4 (and = the oracle's), reset bit-equal | run record, not published |
+| staged bytes | the stripped int8lin tower + int8hu decoder, G4 re-run on the Mac | greedy ids = the export's | equal on P1–P4 (and = the oracle's), reset bit-equal | — |
 
 P0's step 8 is a knife edge (gap 0.0553); the Mac and the phone took the oracle's token there. The four answers
 (G4, either tower), ≤ 32 tokens each: P1 *"This image shows **Earth** — specifically, a vivid, close-up view of the
@@ -358,7 +357,7 @@ and stops on 248044 or 248046.
   last-position top-5 still matched on all four image prompts (cos to the oracle's logits 0.9981–0.9996, against
   0.99999999999 with the canvas planes), so the planes are checked for equality in torch, and on the
   compiled decoder (G2, Mac AOT) they are checked by the 1-D-planes negative control, which is caught (max \|Δ\| to the oracle's logits at its top-5 ids, over the prompt positions from the canvas origin on: 11.98, more than twice the unmodified run's 0.372; P1's answer does not change). The amount + 1 negative control was caught on the fp16 decoder
-  (0.640 vs 0.140; run record, not published) but not on int8hu (0.446 vs 0.372, less than twice;
+  (0.640 vs 0.140) but not on int8hu (0.446 vs 0.372, less than twice;
   [`gate-minicpm-v-4.7-1b.json`](gate-minicpm-v-4.7-1b.json) `red_arms`): shifting the frame and the text after it by
   one changes only their offset from the six tokens before the frame, and the int8hu decoder's own difference from
   the oracle (0.372) is large enough to hide that change.

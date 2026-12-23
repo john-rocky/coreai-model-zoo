@@ -192,6 +192,6 @@ workaround below is load-bearing.
    `conv_transpose1d` returning **all zeros** for the iSTFT) no longer reproduce on
    coreai-torch 0.4.1/0.4.2. The iSTFT rewrite still has to stay: at that shape
    `conv_transpose1d` is wrong on **cpu_only** (max|Δ| 4.86, correct on gpu), and this
-   port ships `computeUnits: .cpu`. That is **FB24322424**, still open. Alongside these,
+   port ships `computeUnits: .cpu`. Alongside these,
    `input_ids` must be int32; `atan2(y,x)` → `2·atan(y/(|z|+x))`; SineGen's `%1` is a
    no-op for speech (f0/sr<1) and dropped.

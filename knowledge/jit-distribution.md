@@ -28,12 +28,11 @@ The question was how large a graph the phone specializes itself, and what that f
 | GLiNER2-PII `ios/…aimodel` as shipped (JIT files + `main-h18p.mlirb` + `main-h18p-delegates/` + `stats.json`) | 1,474 MB | refused in 2 ms | — | — | — | — | 0 | `incompatibleCompiledAssetArchitecture` |
 
 Runs `20260926-162943` (fresh install: the app and its container removed first, so no container cache),
-`163212` (relaunch), `163809` (the PII JIT files, then the shipped PII bundle right after); raw under
-`conversion/gliner25_decide/_work/device_runs/` and `~/code/coreai/_jit_distribution/results/` (local data).
+`163212` (relaunch), `163809` (the PII JIT files, then the shipped PII bundle right after).
 
 ### The rest of the zoo's non-LLM iOS graphs, same phone, same mode (runs `20260926-185357`, `185441`, `191440`, `191523`)
 
-Every JIT graph that replaced an h18p bundle in `ios/` on 2026-09-26, plus the two repositories still to switch,
+Every JIT graph that replaced an h18p bundle in `ios/` on 2026-09-26, plus two repositories that had not switched yet,
 loaded and ran once on the iPhone 18 Pro; nothing crashed and the thermal state stayed nominal. The Granite and
 VoxCPM2 rows come from a fresh container (run `185357`); the other rows from a later launch of the same container
 that held no specialization of those graphs yet (run `191440`), so their first load is cold for the graph, not for

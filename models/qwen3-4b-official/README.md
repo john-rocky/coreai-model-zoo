@@ -18,15 +18,15 @@ because the repo gained a **Neural Engine bundle** on 2026-09-15 that the zoo ga
 
 `ios/` is the portable IR for the ANE bundle (what other repos call `ios-static/`). The 0.4.0-era IR
 carried no `author`/`license`/`description`; the AOT step wrote them (Qwen Team / Apache-2.0) before
-compiling. At 2.66 GB the AOT bundle is above the zoo's conservative ~1.5 GB iPhone ship line; whether it
-loads and runs on an iPhone 17 Pro under iOS 27.0 GA is exactly what the device gate below answers (the
+compiling. At 2.66 GB the AOT bundle is above the zoo's conservative ~1.5 GB limit for iPhone bundles; whether it
+loads and runs on an iPhone 17 Pro under iOS 27.0 GA is exactly what the device check below answers (the
 iOS 27 **beta** bench loaded it: 13.2 tok/s decode, 3.3 GB footprint, 194 s cold specialization).
 
-## Device gate (iPhone 17 Pro, iOS 27.0 24A435, `ondevice/_ane_gate`)
+## Device check (iPhone 17 Pro, iOS 27.0 24A435)
 
 Pending. Fixture = `Qwen/Qwen3-4B` fp32: alphabet list
 (24 steps, min margin 0.930), no-think chat "What is the capital of France?" (10 steps incl. the stop,
-min 0.664, EOS 0.999), 396-id counting prompt (16 steps, min 0.958); red twin poisons natural[5]. Rules
+min 0.664, EOS 0.999), 396-id counting prompt (16 steps, min 0.958); a deliberately wrong copy of the fixture (natural[5] changed) must fail. Rules
 and transcript format: [`../../knowledge/minicpm5-1b.md`](../../knowledge/minicpm5-1b.md) §2026-09-15.
 
 ## Measured

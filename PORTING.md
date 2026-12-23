@@ -169,9 +169,9 @@ An LLM port is Track V plus three systems. Read
 3. **The tokenizer and the sampling loop live on the host** (stage 5).
 
 > ⚠️ **Honest caveat (2026-07):** the zoo's *registered* LLM exports (`qwen3_5`, `gemma4_text`, …)
-> currently depend on an overlay of the `coreai-models` package that lives as working-tree edits —
-> see the note in [`conversion/README.md`](conversion/README.md). Until that overlay is packaged,
-> the reproducible-from-this-repo-alone path for a **new** LLM is the self-contained pattern the
+> currently depend on an overlay of the `coreai-models` package (see the note in
+> [`conversion/README.md`](conversion/README.md)). The path for a **new** LLM that needs no overlay
+> is the self-contained pattern the
 > bespoke ports use (`conversion/bitcpm/`, `conversion/dllm/`, `conversion/rwkv7/`): re-author in
 > plain torch inside your own script, exactly like Track V, plus the KV-cache moves above.
 

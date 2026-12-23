@@ -46,7 +46,7 @@ specialization does not fit (apps/D1Gate). A new bundle id gets the capability w
 (`D1_PROVISIONING_UPDATES=1`): Xcode's account registers the App ID with it and fetches its profile. `_stage.sh` checks
 the bundles against the repository's `SHA256SUMS`; `_install.sh` pushes `D1Assets/` and pulls it back to compare every
 file's md5 (a `devicectl device copy to` can exit 0 with a file cut short), never passes `--remove-existing-content`,
-and runs only on a listed device while the shared device hold is this run's.
+and runs only on a listed device that this run holds (`D1_HOLD_SCRIPT`).
 
 ## Run it hands-off
 
@@ -63,7 +63,7 @@ shows the summary, moves to the order log, scrolls it, presses Ask and ends on a
 `-autoplay inbox` / `log` run one screen. With `-log 1` (added by `_run.sh launch`) every step is a line of
 `Documents/d1demo/autoplay.log` and `Documents/d1demo/run-<id>.json` keeps what the screen showed: each answer's words
 and probability, the response bodies as `json.dumps(indent=2)` writes them, every second and the line it went into.
-After the run the app writes its thermal state every 10 s for a while, so a script can hand a shared phone back cool.
+After the run the app writes its thermal state every 10 s for a while, so a script can wait for the phone to cool.
 The holds between steps are arguments (`-detail`, `-hold`, `-scroll`, `-logHold`, `-end`).
 
 On the Mac, `-assets <dir>` (with `demo/` inside), `-decoder` / `-tower` (bundle directories) and `-asset aot` run the

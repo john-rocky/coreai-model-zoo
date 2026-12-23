@@ -7,7 +7,7 @@ and swift-transformers' tokenizer only. The library `Kev` builds for macOS 27 an
 Mac CLI. `conversion/kev/host.py` is the specification every file here copies, and `conversion/kev/gate_swift.py`
 checks the copy against the author's fp32 oracle and against the Python reference on the same assets. It reads both
 kinds of bundle the port has made: a static-S graph (every call S tokens, `language.prefill_chunk`) and the dynamic-S
-graph of round 14 (any call length up to the graph's cap, `language.query_len_range`), whose call lengths the bundle's
+graph (any call length up to the graph's cap, `language.query_len_range`), whose call lengths the bundle's
 metadata fixes for the host (see "How a row becomes calls" below). The published Kev-0.8B bundle is static:
 `kev_0_8b_decode_fp16_metal_pf128`, 128 tokens per call, the Gated DeltaNet recurrence in an fp32 Metal kernel. The
 dynamic-S graph was measured and does not ship: a process that keeps changing its call length keeps growing its memory
@@ -114,11 +114,11 @@ xcodebuild -scheme Kev -destination 'generic/platform=iOS' -derivedDataPath $ZOO
 `--asset aot` (default) loads `<bundle>/../../bundles_aotc/<name>.h16c.aimodelc` with `SpecializationOptions.default`,
 as the Python gates do; `--asset jit` specializes the bundle's `.aimodel` here, GPU preferred with
 `expectFrequentReshapes` (the exporter's AOT flags). The library takes either URL. `_time_mac.sh` times a fixed set of
-decisions under the machine-wide GPU lock (round 5's protocol, `conversion/kev/timing.py`).
+decisions with no other GPU job running (protocol in `conversion/kev/timing.py`).
 
 ## Measured (M4 Max, macOS 27.0 26A428, Xcode 27.0 RC, Release, AOT)
 
-Round 7, on the earlier upload's graphs (`kev_0_8b_decode_fp16_pf16` and Kev-4B's, static S = 16):
+On the earlier upload's graphs (`kev_0_8b_decode_fp16_pf16` and Kev-4B's, static S = 16):
 
 - Against the author's fp32 oracle, every record from its raw request (fixture 434 questions + held-out 130): the ids,
   rows, `<decide>` / `</opt>` indices and keys of all 564 rows of each checkpoint; the readout gate's bar —
@@ -127,16 +127,14 @@ Round 7, on the earlier upload's graphs (`kev_0_8b_decode_fp16_pf16` and Kev-4B'
 - Against the Python reference of the same assets (`conversion/kev/decide.py`): every row's hidden rows bit for bit,
   every p bit for bit, every answer set's `json.dumps` byte for byte, and the shared prefix equal to the direct run on
   every row. The `.aimodel` specialized here (Kev-0.8B) equals the AOT asset bit for bit on 10 records.
-- A decision, in one `_GPU_LOCK` window (`_time_mac.sh`; `latency_ms` = state resets + graph calls + head, median of
+- A decision (`_time_mac.sh`; `latency_ms` = state resets + graph calls + head, median of
   20): Kev-0.8B 112 ms for one question of 94 tokens, 1.60 s at 1,518 tokens, 1.92 s at 1,802; five questions on a
   137-token state 342 ms with the shared prefix (880 ms direct). Kev-4B 264 ms, 4.21 s, 5.01 s; 863 ms shared (2.25 s
   direct). The graph runs 17-19 ms per 16-token call on Kev-0.8B and 44 ms on Kev-4B; the Python reference measured in
-  the same window is within 8% of these. Load (decoder, the runtime's cache warm): 0.2-0.6 s and 1.2-9.5 s.
-- Transcripts: `$ZOO_WORK_ROOT/_kev/results/swift_gate_kev-{0.8b,4b}.json`, `swift_render_test.json`,
-  `swift_jit_kev-0.8b.json`, `longrow_kev-{0.8b,4b}.json`, `swift_timing_r7.json`.
+  the same run is within 8% of these. Load (decoder, the runtime's cache warm): 0.2-0.6 s and 1.2-9.5 s.
 
 Kev-0.8B's published bundle `kev_0_8b_decode_fp16_metal_pf128` (the GDN scan as an fp32 Metal kernel, a static 128
-tokens per call; round 11's gates, round 15's timing window):
+tokens per call):
 
 - Against the author's fp32 oracle, from the raw requests: argmax 420/420 + 125/125 outside near-ties (near-ties 13/14 +
   5/5), max |dp| 0.0124 / 0.0058, mean 0.00096 / 0.00083; the shared prefix equal to the direct run on all 434 rows.
@@ -144,10 +142,10 @@ tokens per call; round 11's gates, round 15's timing window):
   The `.aimodel` specialized here equals the AOT asset bit for bit on 25 rows; the first load specialized it in 3.34 s.
 - A decision (`_time_mac.sh`, two clean processes, median of 20): 29.9 ms for one question of 94 tokens, 357.0 ms at
   1,518 tokens, 186.4 ms for five questions on a 137-token state shared; a 137-token state prepared in 34.1–34.7 ms,
-  then 30.3 ms per question. Transcripts: `r11_swift_gate_K128.json`, `r11_swift_jit_K128.json`, `r15_timing_0_8b.json`.
+  then 30.3 ms per question.
 
 Kev-0.8B's dynamic-S bundle `kev_0_8b_decode_fp16_metal_dyn512`, measured and not shipped (the GDN scan as an fp32
-Metal kernel, call lengths 2..512 in the graph, L = 512, q = 16; the same machine, round 15):
+Metal kernel, call lengths 2..512 in the graph, L = 512, q = 16; the same machine):
 
 - Against the author's fp32 oracle, from the raw requests: argmax 420/420 + 125/125 outside near-ties (near-ties 12/14
   + 5/5), max |dp| 0.0112 / 0.0062, mean 0.00096 / 0.00087; with the shared prefix 420/420, 0.0128, 0.00095. The shared
@@ -156,11 +154,12 @@ Metal kernel, call lengths 2..512 in the graph, L = 512, q = 16; the same machin
 - Against the Python reference of the same assets: all 564 rows' ids, every hidden row's sha256, every p's bits and
   every answer set's bytes, direct and shared, each on the calls `host.plan` makes. A prepared state's hidden rows and p
   equal the shared prefix's bit for bit (434 rows, all questions together and one at a time). The `.aimodel` specialized
-  here equals the AOT asset bit for bit on 25 rows. On `kev_0_8b_decode_fp16_pf16` the host gives round 7's numbers.
-- A decision in one `_GPU_LOCK` window (two clean processes per form: no other GPU job, load average ≤ 12; median of 20;
+  here equals the AOT asset bit for bit on 25 rows. On `kev_0_8b_decode_fp16_pf16` the host gives the numbers
+  of the first list above.
+- A decision (two clean processes per form: no other GPU job, load average ≤ 12; median of 20;
   the Python reference on the same bundle: 29.5 ms and 136.7 ms):
 
-| decision | dyn512, AOT | dyn512, JIT | static S = 128, Metal scan (round 11), AOT | `pf16` (static S = 16), AOT |
+| decision | dyn512, AOT | dyn512, JIT | static S = 128, Metal scan, AOT | `pf16` (static S = 16), AOT |
 |---|---:|---:|---:|---:|
 | one question, 94 tokens | 25.4 ms | 25.2 ms | 29.9 ms | 100.1 ms |
 | one question, 1,518 tokens | 297 ms | 297 ms | 357 ms | 1,600 ms |
@@ -170,8 +169,6 @@ Metal kernel, call lengths 2..512 in the graph, L = 512, q = 16; the same machin
 
 - Load, the runtime's cache warm: 0.2 s. The first load makes a 2.50 GB cache entry: the `.aimodel` specialized here
   3.2-3.3 s, the AOT asset 2.1 s.
-- Transcripts: `$ZOO_WORK_ROOT/_kev/results/r15_gate_0_8b.json` (with `r15_swift_gate_D512L512q16.json` and
-  `r15_swift_jit_D512L512q16.json`), `r15_timing_0_8b.json`.
 
 ## Notes
 

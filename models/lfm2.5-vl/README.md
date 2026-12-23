@@ -157,8 +157,8 @@ python conversion/export_lfm25vl_pipelined.py int8lin --vision-mode fp16
 python conversion/export_lfm25vl_pipelined.py int8lin --text-core --skip-vision
 
 # oracles (transformers >= 5 ONLY — 4.x applies a projector LayerNorm this checkpoint does not have)
-~/code/litertlm-convert/.venv-vl093/bin/python _smoke/lfm25vl_ref.py --resize 512x512
-~/code/litertlm-convert/.venv-vl093/bin/python _smoke/lfm25vl_suite_ref.py
+python _smoke/lfm25vl_ref.py --resize 512x512
+python _smoke/lfm25vl_suite_ref.py
 
 # gates
 python _smoke/test_lfm25vl_torch_ladder.py --ref _smoke/lfm2_5_vl_450m_ref_512x512.npz

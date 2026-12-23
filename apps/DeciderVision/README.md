@@ -48,12 +48,12 @@ $BIN make-image --out x.png --size 300 --circles 3  # a fixture-free test image
 `--asset aot` (default) loads `<bundle>/../../bundles_aotc/<name>.h16c.aimodelc` with `SpecializationOptions.default`, as
 the Python gates do; `--asset jit` specializes the bundle's `.aimodel` here, GPU preferred with frequent reshapes (the
 exporter's AOT flags). `conversion/decider_vision/gate_swift.py` scores the CLI's JSON against the author's fp32 oracle,
-the Python host and the Python read-out of the same bundle; `_time_mac.sh` times the fixture under the machine-wide GPU
-lock (the FunASRGate protocol). The results are in `models/decider-2b-vision/gate-decider-2b-vision-swift.json`.
+the Python host and the Python read-out of the same bundle; `_time_mac.sh` times the fixture and waits for other GPU
+work on the machine before it starts. The results are in `models/decider-2b-vision/gate-decider-2b-vision-swift.json`.
 
 ## For the device gate
 
-- The decoder's JIT `.aimodel` read-out is correct in Swift on the Mac (S4 of the transcript), unlike the Python runtime's
+- The decoder's JIT `.aimodel` read-out is correct in Swift on the Mac, unlike the Python runtime's
   JIT; the iPhone path is device JIT of the `.aimodel` or an `h19p` AOT asset (an `h18p` asset is refused on the 18 Pro).
 - The states are allocated once per decoder at `max_context_length` (4096) and zeroed per row (≈ 60 MB of fp16).
 - A JPEG decoded by ImageIO is not guaranteed to equal Pillow's libjpeg decode; the fixture is PNG, where the decoded

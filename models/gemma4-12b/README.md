@@ -213,13 +213,13 @@ cd coreai-models
 # clean ship (int8) — --metal-sdpa bypassed the June-2026-beta scratch-heap crash (#27); on macOS
 # 27.0 (26A428) the int8 export runs without it. --split-g 8 (the default) is the
 # higher-occupancy kernel (use --split-g 0 for the simple 1-SIMD-group kernel):
-.venv/bin/python ../coreai-models-community/conversion/export_gemma4_12b_decode_pipelined.py \
+.venv/bin/python <coreai-model-zoo>/conversion/export_gemma4_12b_decode_pipelined.py \
     int8lin --metal-sdpa --max-ctx 4096
 # faster 4-bit option:
-.venv/bin/python ../coreai-models-community/conversion/export_gemma4_12b_decode_pipelined.py \
+.venv/bin/python <coreai-model-zoo>/conversion/export_gemma4_12b_decode_pipelined.py \
     int4lin --lin-sym --metal-sdpa --max-ctx 4096
 # engine-truth gate (greedy vs fp32 oracle; run SOLO — parallel python-GPU = MTL4CommandQueueError):
-.venv/bin/python ../_smoke/engine_tokenmatch_gemma4_12b.py \
+.venv/bin/python <work>/_smoke/engine_tokenmatch_gemma4_12b.py \
     exports/gemma4_12b_qat_decode_int8lin_msdpa_g8
 # bench:
 COREAI_CHUNK_THRESHOLD=1 .build/release/llm-benchmark \

@@ -100,7 +100,7 @@ and hallucinated) — use deliberately.
 - qwen3 is a thinking model; with this big tool schema its reasoning can run to the token cap
   → intermittent "ended without producing a response" on the stock engine. Append **`/no_think`**
   to the instructions to disable qwen3 reasoning — the search→fetch chain then completes reliably
-  (5/5 on stock qwen3-4B) and is ignored harmlessly by non-qwen models. (This is the D1
+  (5/5 on stock qwen3-4B) and is ignored harmlessly by non-qwen models. (This is the
   EOS-overshoot interaction surfacing at the app level; the engine-side fix is the pipelined
   yield-check patch.)
 - Hybrid zoo bundles (qwen3.5/3.6, LFM2.5, granite) need a `coreai-models` engine with hybrid

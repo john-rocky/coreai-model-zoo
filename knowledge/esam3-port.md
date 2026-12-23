@@ -1,6 +1,6 @@
 # EfficientSAM3 → Core AI — port learnings (NOT shipped)
 
-**Outcome: DROPPED (KEEP-LOCAL). The port worked end-to-end and was device-verified, but it was
+**Outcome: DROPPED. The port worked end-to-end and was device-verified, but it was
 redundant: the zoo already ships the full official Meta SAM 3** (`mlboydaisuke/sam3-CoreAI-official`,
 text-prompt open-vocab segmentation, iPhone-verified, `official/` folder, 2026-06-23) — which does
 text→segment with real coverage. This distilled edge version is strictly worse (narrow concept
@@ -23,8 +23,7 @@ So this **distilled** checkpoint segments a narrow, part-level concept set — t
 text" pitch does not hold for it. The coverage loss comes from shrinking SAM 3's text encoder 354M →
 MobileCLIP-S1 42.5M. **The teacher, full Meta SAM 3 (`facebook/sam3`, non-distilled), detects car/
 truck/etc. properly — and it is ALREADY SHIPPED in this zoo** (`mlboydaisuke/sam3-CoreAI-official`,
-`official/`, iPhone-verified). So this port was redundant from the start (a `/next-target` miss:
-the shipped official SAM 3 was overlooked). → KEEP-LOCAL, discard artifacts.
+`official/`, iPhone-verified). So this port was redundant from the start.
 
 ---
 

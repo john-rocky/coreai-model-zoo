@@ -31,7 +31,7 @@ For the long-form version of the same material, read
 - [`ship-playbook.md`](ship-playbook.md) — **the end-to-end runbook**: converted `.aimodel` →
   CoreAIKit Swift engine → app → on-device (AOT + sideload + headless self-test for RTF) → publish
   (HF + zoo + post). The stage checklist + cross-cutting traps (gate-before-port, JIT→AOT, tokenizer
-  retag), validated shipping Parakeet in one session.
+  retag), validated shipping Parakeet.
 - [`card-definition-line.md`](card-definition-line.md) — the one sentence every own card and
   repo opens with (what Core AI is, the export tools, one measured number with source and date),
   why that number, and how to update it with `tools/card_first_line.py`.
@@ -270,7 +270,7 @@ For the long-form version of the same material, read
   `authenticationPolicy` + `OwnershipProvidingEntity`.
 - [`evaluations-framework.md`](evaluations-framework.md) — Apple's Evaluations framework
   (WWDC 298/299/335) mapped to this project's oracle/margin gates; the `disallowed`-trajectory
-  injection test; a Vault-style on-device eval suite.
+  injection test; an on-device eval suite.
 
 ## Runtime & decode internals
 - [`compression.md`](compression.md) — this project's LLM-specific empirical compression notes
@@ -284,8 +284,7 @@ For the long-form version of the same material, read
 - [`muse-glimmer-port.md`](muse-glimmer-port.md) — Meta's 30B VLM text tower (NoPE full layers,
   gated attention, weight-less Q/K norm). Two traps that generalize: `_mutate_state_dict` never
   runs on the shared slice (nested text tower + untied head loads to garbage), and
-  `hidden_states[-1]` is the final norm, not the last layer. Also the EDGE record for a port
-  taken on knowing it is Mac-only against an already-converted MLX build.
+  `hidden_states[-1]` is the final norm, not the last layer.
 - [`bitcpm-ternary-1.58bit.md`](bitcpm-ternary-1.58bit.md) — **1.58-bit ternary** MiniCPM4-8B: the
   zoo's first sub-int8 packed-GEMM Metal kernel; an 8B running in ~2.1 GB on the iPhone GPU.
 - [`bonsai-ternary-hadamard.md`](bonsai-ternary-hadamard.md) — **Bonsai 2 27B** (ternary g128 +
@@ -319,7 +318,7 @@ For the long-form version of the same material, read
 - [`minicpm5-1b.md`](minicpm5-1b.md) — the clean-LlamaForCausalLM recipe done end-to-end (hybrid
   Think/No-Think, untied head, 128K) — the most reusable conversion template in the zoo; re-run
   unchanged for **MiniCPM5-2B** (2026-09), plus why a device-gate prompt is chosen by fp32
-  margin, not habit. §2026-09-15: the **Neural Engine lane** — Apple's stock static iOS export gated on
+  margin, not habit. §2026-09-15: the **Neural Engine path**: Apple's stock static iOS export gated on
   the phone (teacher-forced sweep + free-run vs fp32 through the unmodified `StaticShapeEngine`):
   the 2B passes at 4-bit palettized, the 1B fails at 4-bit (fp16 embeddings do not rescue it) and ships at 8-bit;
   the phone's 28 GB specialization-cache trap and the zero-byte-stub fix.
@@ -541,6 +540,5 @@ For the long-form version of the same material, read
   DFT matmuls so the on-device host needs no FFT.
 
 Primary official sources behind these notes: the open repos (`coreai-torch`, `coreai-optimization`,
-`coreai-models` incl. its agent skills), the WWDC26 talks **324 / 325 / 326 / 330** (verbatim transcripts in
-`ondevice/_wwdc{324,325,326,330}_transcript.txt`), and `developer.apple.com/core-ai/`. Verified against
+`coreai-models` incl. its agent skills), the WWDC26 talks **324 / 325 / 326 / 330**, and `developer.apple.com/core-ai/`. Verified against
 Hugging Face references (convert + numeric parity); on-device iOS 27 notes marked where still in bring-up.

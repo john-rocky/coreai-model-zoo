@@ -40,7 +40,7 @@ S = 256 takes the README and the ≤ 256-token fast-decisions fixtures; S = 512 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
 cd swift && swift build -c release
-D=~/code/coreai/_gliner25_decide        # fixtures/, exports/, results/ of the two scripts above
+D=<work>/_gliner25_decide               # fixtures/, exports/, results/ of the two scripts above
 .build/release/decide-selftest --bundle $D/exports/gliner25-decide_float16_s256_m32.aimodel \
     --fixtures $D/fixtures/readme21.json $D/fixtures/fast_decisions_s256.json \
     --reference $D/exports/reference_s256.json --pygpu $D/results/gate_s256_gpu.json --bench 100 \
@@ -57,8 +57,8 @@ D=~/code/coreai/_gliner25_decide        # fixtures/, exports/, results/ of the t
 
 ```sh
 HF_HUB_CACHE=<the cache with fastino/GLiNER2.5-Decide at 7ee5da4> \
-    ~/code/coreai/coreai-models/.venv/bin/python stage_ship.py      # stage + check + SHA256SUMS + sizes
-~/code/coreai/coreai-models/.venv/bin/python stage_ship.py --check <a download of the repo>
+    python stage_ship.py      # stage + check + SHA256SUMS + sizes
+python stage_ship.py --check <a download of the repo>
 ```
 
 `ship/` holds `macos/` (the two `.aimodel` bundles, `tokenizer/`, `classifier.json`, `reference_s256.json` and

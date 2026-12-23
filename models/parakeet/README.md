@@ -165,8 +165,7 @@ TDT 0.6B". For iPhone, AOT-compile the encoder to `.h18p.aimodelc` and sideload 
 `Documents/Models/Parakeet/` (the app prefers it over the Hub download).
 
 Convert yourself — [`conversion/parakeet/`](../../conversion/parakeet/), two venvs (an isolated
-transformers-5.x for the golden, the main coreai-torch venv for export/gate; `_GPU_LOCK` before any
-Mac-GPU run):
+transformers-5.x for the golden, the main coreai-torch venv for export/gate):
 - `gen_oracle.py` — golden oracle from `ParakeetForTDT` (`--seconds 16 --pad-seconds 14` → the 30 s
   bucket); also asserts the hand-rolled TDT loop == `model.generate()`.
 - `export_encoder.py` — re-author the FastConformer (Transformer-XL rel-pos, depthwise conv,

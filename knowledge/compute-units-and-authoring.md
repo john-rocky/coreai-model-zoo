@@ -145,14 +145,13 @@ is not currently expressible through the kit.
   raw `AIModel.load(.gpu)` of a MoE graph aborts (GatherMM→ANE); the pipelined engine's
   `expectFrequentReshapes` steers it off ANE (`models/qwen3.6/README.md`).
   ✅ **FIXED — the `gather_qmm` custom Metal kernel landed** (`models/macos/moe_metal.py`,
-  2026-06-13; `ondevice/_gather_qmm_RESULTS.md`). A `coreai_torch.TorchMetalKernel` matvec
+  2026-06-13). A `coreai_torch.TorchMetalKernel` matvec
   takes the routed expert indices as a kernel INPUT and reads ONLY the top-k experts' weight
   slabs (`QP[w,n,e]`, `e = IDX[slot]` — indexed global load; the other E−k experts are never
   fetched). `MetalSwitchGLU` is a drop-in for `SwitchGLU`; `metalize_moe(model, nbits)` swaps
   every MoE layer. Reads weights k-means-palettized in-file (int8km 256-entry / int4km
   16-entry, reusing the gemma4 FFN kernel's multi-row + tg-codebook structure). Key enabler:
-  rank-3 DSL buffer indexing + a data-dependent gather both lower+run on the GPU (probe
-  `_moe_kernel_probe.py`). Result on LFM2.5-8B-A1B M4 Max: int8 MoE decode **39 → 141 tok/s
+  rank-3 DSL buffer indexing + a data-dependent gather both lower+run on the GPU. Result on LFM2.5-8B-A1B M4 Max: int8 MoE decode **39 → 141 tok/s
   (3.6×)** (the over-read removed by reading 4/32 experts), and an int4km bundle at **4.7 GB**
   (iPhone-jetsam-safe) / 162.7 tok/s that **RUNS on the iPhone 17 Pro A19 Pro GPU at ~32 tok/s
   decode = the zoo's first iPhone MoE on hardware**. Numerics: kernel == "select-from-all"
@@ -168,7 +167,7 @@ is not currently expressible through the kit.
   scheme, not the gather.)** `llm-benchmark` drives the bundle; `llm-runner`'s gen path hard-asserts
   on the 3-state (KV+conv) layout (CLI limit).
   ⚠️ **REFINEMENT — "sym8 not k-means" holds for top-k≥4, REVERSES for top-1** (ZAYA1-8B,
-  `ZAYA1_8B_CCA_STATE.md`, 2026-06-22). The sym8-wins result was measured on top-4
+  2026-06-22). The sym8-wins result was measured on top-4
   (LFM) / top-8 (Qwen3.6) MoE, where each token's FFN output is a weighted sum of k experts so
   expert-quant error AVERAGES (~/√k) and even crude linear int8 survives. **ZAYA is top-1 of 16:
   one token → one expert, error NOT averaged → `sym8` (linear) collapses** (engine skips the
@@ -220,5 +219,4 @@ exact when real inputs showed it diverged from layer 1). This project's hardest-
 - **ANE** when energy/battery + predictable shapes + model fits (iOS ~2 GB) + single-token latency matters.
 - **GPU** when large (7B+), batch, dynamic shapes, or you need custom kernels / max throughput. macOS default.
 - **CPU** for debugging/fallback only.
-- This project's call: **GPU now** (custom kernels, robust across the betas) **+ ANE later** (KV-write bug still present on 26A428; when it lifts +
-  int4 head + AOT).
+- This project's call: **GPU** (custom kernels, robust across the betas); the KV-write bug is still present on 26A428.

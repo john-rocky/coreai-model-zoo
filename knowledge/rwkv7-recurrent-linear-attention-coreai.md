@@ -60,11 +60,10 @@ options: .init(preferredComputeUnitKind: .gpu))` → `loadFunction("main")` → 
 `descriptor.resolvingDynamicDimensions(shape)` + `fillNDArray(&a, as: Float16.self, with:)` → loop
 S=1, mutating the state NDArrays in place, host argmax over logits. RWKV is *simpler* than BitVLA (no
 vision tower, no KV growth, no position). Register a mode case + a branch in the app's load/generate
-dispatch. (Custom backends live in the CoreAIChat working tree and stay **untracked**, like BitVLA /
-SpecDecode — the app is not committed piecemeal.)
+dispatch.
 
 CPU delegate note: these graphs currently **fail to load on the CPU delegate** (`CoreAICompiler error
-3`); use the **GPU** compute unit (serialize under `~/code/coreai/_GPU_LOCK`; the OS 27 beta driver panicked under parallel GPU load).
+3`); use the **GPU** compute unit (run one GPU job at a time; the OS 27 beta driver panicked under parallel GPU load).
 
 ## 4. Quantization: protect the recurrence, quantize the bulk
 

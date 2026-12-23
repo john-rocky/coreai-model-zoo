@@ -56,9 +56,8 @@ Thinking toggle is macOS-only and the phone runs without it.
 shows 9:41 and full bars — iOS replaces the status bar, so the airplane-mode proof is the app's
 own "Offline" badge), the app drives itself (`AGENT_SELFTEST=1 AGENT_RECORD=1` — 20 s pause
 after the reminder turn for the "Open in Reminders" tap, 85 s after the timer for the banner),
-the recording is exported to `~/Desktop/coreaiagent-demo-<ts>.mov` and a 3x MP4 is cut. Take
-of 2026-09-15: 5:44 raw, banner on screen at 4:31–4:37, cut 2:04 with the banner at real
-speed (`-cut.mp4`, waits at 3x). QuickTime keeps the last capture source, so pick the iPhone
+the recording is exported to `~/Desktop/coreaiagent-demo-<ts>.mov` and an MP4 is cut
+(`-cut.mp4`: waits at 3x, the banner at real speed). QuickTime keeps the last capture source, so pick the iPhone
 once in its recording window before the first run.
 
 ## Status
@@ -80,10 +79,9 @@ once in its recording window before the first run.
   `COREAI_CHUNK_THRESHOLD=1` itself (S=1 prefill at the decode rate) and defaults to thinking off
   with a 100-token cap. One caveat seen on device: the "15 minutes before" arithmetic came out
   17:45 in one run and 17:55 (correct) in another for an 18:10 event — a 2B model doing time math.
-- **Signing:** the target borrows `com.daisukemajima.llmbench014`, an app id whose provisioning
-  profile already carries both kernel entitlements (no app with that id on the phone), because
-  automatic provisioning of a new id needs an Apple ID signed in to Xcode. Switch the id back
-  once `com.daisukemajima.CoreAIAgent` is registered with the same capabilities.
+- **Signing:** the target uses the bundle id `com.daisukemajima.llmbench014`. The id needs a
+  provisioning profile that carries both kernel entitlements; automatic provisioning of a new id
+  needs an Apple ID signed in to Xcode.
 
 ```bash
 cd apps/CoreAIAgent && xcodegen generate

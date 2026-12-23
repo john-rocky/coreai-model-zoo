@@ -6,8 +6,7 @@
 > token into a matte. The port is four graphs: the zoo's Qwen3-VL decoder with a second output, its fixed-grid tower
 > with a third, and the pixel decoder restructured into two static graphs; an app drives them on Core AI's low-level
 > runtime. Card: [`models/wevisone-vl-2b/README.md`](../models/wevisone-vl-2b/README.md); scripts:
-> [`conversion/wevisone/`](../conversion/wevisone/); records cited as `record …` live under
-> `$ZOO_WORK_ROOT/_wevisone/`, outside the repository.
+> [`conversion/wevisone/`](../conversion/wevisone/).
 
 ## What was reused and what is new
 
@@ -24,63 +23,60 @@
 The pixel decoder reads, at every `<OBJ>` the model writes, the last decoder layer's output before the final norm.
 The decoder graph returns it as a second output `last_hidden` next to `logits` (logits stay output 0, which the
 pipelined engine binds); the engine runs that bundle unchanged, with logits bit-equal to the one-output bundle and
-decode at 96.5 against 96.6 tok/s on an M4 Max (record `r2/swift_hidden_pf64_timing.json`). But the engine
+decode at 96.5 against 96.6 tok/s on an M4 Max. But the engine
 samples on the GPU and returns ids only, so the hidden state never reaches an app through it. The app therefore runs
 the decoder itself on the low-level runtime (AIModel, loadFunction, MutableViews states) and keeps `last_hidden` from
 the call that feeds each `<OBJ>` back.
 
 That generation-time state is the one the package computes in a second teacher-forced pass: cosine ≥ 0.999994 between
-the two on Core AI with the int8 decoder, so no second pass is needed (it would cost 639 ms per answer on the Mac;
-record `r2/hidden_int8hu-pf64.json`).
+the two on Core AI with the int8 decoder, so no second pass is needed (it would cost 639 ms per answer on the Mac).
 
 ## The pixel decoder in two static graphs
 
 - **The queries of one answer attend to each other.** The decoder's self-attention runs over all `<OBJ>` rows of an
   answer at once (`nn.MultiheadAttention`, 16 per batch in the package), so one call per object is a different
   computation. Graph A takes up to 16 query rows with a key-padding mask (`where(keep, scores, fill)`); padding
-  contents leave the real rows bit-equal on Core AI, and the arm without the mask moves them.
+  contents leave the real rows bit-equal on Core AI, and without the mask they move.
 - **The levels' sizes are Python ints** and `F.grid_sample` is the gather sampler: torch.export turns the package's
   `.tolist()` sizes into data-dependent symbols, and `aten.grid_sampler_2d` has no Core AI lowering.
 - **The alpha cascade is cut after `semantic_s2`**: graph A computes the shared part once per answer, graph B runs the
   S/4 → S/2 → S/1 stages for one match.
 - **fp16 is allowed** by the activation absmax over every row (1,381 at the module outputs; inputs: taps 3,023,
   `<OBJ>` states 1,220), and the fp16 graphs keep the mattes within MAE 2.09e-4 and IoU 0.99208 of the package's fp32
-  decoder on 46 instances (record `r2/coreai_afp16_bfp16.json`). The Fourier frequencies (2^0 … 2^31) stay an fp32 buffer:
+  decoder on 46 instances. The Fourier frequencies (2^0 … 2^31) stay an fp32 buffer:
   2^31 overflows fp16.
 
 ## One fp32 ulp in a box moves the matte
 
 The box prior is `FourierPE1D`: sin / cos of 2π · v · 2^k for k = 0 … 31 over v = x1, y1, 0.2 log w + 0.5 and
 0.2 log h + 0.5. The phases run to about 1e10 rad (1.12e10 at k = 31 over the fixture's boxes), so one fp32 ulp of
-difference in v turns the high-k features into unrelated values (k = 12: 2e-3, k = 20: 0.4, k ≥ 22: 1–2; record
-`r2/fourier_sin_probe_boxes.json`).
+difference in v turns the high-k features into unrelated values (k = 12: 2e-3, k = 20: 0.4, k ≥ 22: 1–2).
 
 - **On the GPU it was the log, not the sine.** With the features made inside graph A, 0.2 log w + 0.5 came out one ulp
   off the CPU's on 28 of 92 box terms and one matte fell to IoU 0.906. The GPU's sin / cos of a given fp32 phase stayed
-  within 1.2e-7 of float64 up to 1.1e10 rad (record `r2/fourier_sin_probe.json`). Graph A takes the features as an input
+  within 1.2e-7 of float64 up to 1.1e10 rad. Graph A takes the features as an input
   (`box_pe`), made on the host.
 - **On the host, `logf` is not torch's `log` everywhere.** A box with integer per-mille corners has 3,494 distinct fp32
   widths (w = fp32(b/1000) − fp32(a/1000) over the 500,500 pairs, plus the 1e-6 clamp). Darwin's `logf` (and NumPy's
   `np.log`) round 7 of them one or two ulp away from torch's CPU `log` (torch 2.9 and 2.11, any tensor length or
   position): the widths 0.17799997, 0.20900002, 0.217, 0.34499997, 0.38299996, 0.60899997 and 0.7260001, on 926 of
   the 500,500 pairs. With libm's value the matte of such a box moved by up to MAE 6.6e-3 and fell under IoU 0.95 for 5
-  of the 7 (record `r4/pe_effect_mac.json`). The Swift host carries torch's 7 values and then equals torch on every
-  width and pair (record `r4/boxpe_table_check_torch{29,211}.json`); `host/check_boxpe.py` is the full check.
+  of the 7. The Swift host carries torch's 7 values and then equals torch on every
+  width and pair; `host/check_boxpe.py` is the full check.
 - Check a host input that a Fourier prior amplifies over its whole domain, not over the fixture's boxes: the 46
   fixture boxes matched torch bit for bit before the 7 were found.
 
 ## The decoder's accuracy bar sits on the fp16 floor
 
-The bar was fixed before any number, three parts named A, B and D in the records: A (the last four prompt argmax),
+The bar was fixed before any number, three parts named A, B and D: A (the last four prompt argmax),
 B (16 greedy tokens, or a first difference at the reference's knife edge, top-2 softmax gap < 0.1) and D (16
 teacher-forced steps at cosine ≥ 0.9999 each), over 33 rows of the fixed 448 grid. int8 per block of 32 passes A and B
 on 33/33 and D on none (lowest 0.99581). fp16 weights in fp32 compute reach 32/33 (lowest 0.9998997, at a knife edge),
 so D at 0.9999 is at the edge of fp16
-weights themselves (record `GATE.md`). The int8 error is spread over the body: in fp32 torch the body alone gives
+weights themselves. The int8 error is spread over the body: in fp32 torch the body alone gives
 0.99912 and the head alone 0.99998; four body qschemes (block 32 / 16, with and without clipping) stay at 0.9936–0.9956,
-and the four most sensitive of the 28 layers back in fp16 lift the lowest row only to 0.9977 (record
-`logs/qscheme_B*_g14.json`). On the task level the int8 decoder finds every reference box at IoU ≥ 0.75 and every
-count (record `SUITE.md`). On the iPhone 18 Pro the device-specialized int8 decoder decodes 2.1 × as fast as fp16
+and the four most sensitive of the 28 layers back in fp16 lift the lowest row only to 0.9977. On the task level the int8 decoder finds every reference box at IoU ≥ 0.75 and every
+count. On the iPhone 18 Pro the device-specialized int8 decoder decodes 2.1 × as fast as fp16
 (53.3 against 24.9 tok/s; the JIT keeps int8 there, while the Mac's AOT adds an fp16 copy of the linears).
 
 ## The prompt's tail goes in padded
@@ -89,10 +85,8 @@ The `_pf64` decoder has `prefill` (S = 64) and `main` (S = 1). The kit's pipelin
 tokens through `main` one token at a time: the last 45 tokens of a 237-token image prompt. Padding the tail with
 `<|endoftext|>` (151643) into one more `prefill` call and reading row r − 1 gives the same next token and the same 16
 greedy tokens after it, the pad's KV rows never read. On the iPhone 18 Pro a tail of 13 / 45 / 63 tokens takes 30.0 ms
-padded against 236.5 / 816.1 / 1,139.3 ms one by one; on the Mac 28 ms against 127–606 ms (records `r4/tail_dev.json`,
-`r4/tail_mac.json`). An earlier note measured the opposite on an iPhone 17 Pro with another model (0.99 s padded
-against 0.57 s for 19 tokens); it did not repeat on this graph. The app pads; the engine change for the kit is not
-made.
+padded against 236.5 / 816.1 / 1,139.3 ms one by one; on the Mac 28 ms against 127–606 ms. An earlier measurement showed the opposite on an iPhone 17 Pro with another model (0.99 s padded
+against 0.57 s for 19 tokens); it did not repeat on this graph. The app pads; the kit's engine is unchanged.
 
 ## iOS caps a dynamic KV cache at 1,024
 
@@ -144,7 +138,7 @@ its KV state at 1,024 slots on both platforms.
 - A new export of an unchanged graph is not the same bytes: the exporter names its externalized composites and
   resources anew each time (`layer_norm_cchropiy` / `layer_norm_ngrvkyal`, `blocks.0.attn.sdpa_3981e201` /
   `…_7ea34dac`, `resource_<integer>`). The tower exported again matched the staged one in its first 811,102,801 bytes
-  (the weights), in `inspect` and in op counts, and differed in the last 12 KB (record `r10/strip_reexport.json`).
+  (the weights), in `inspect` and in op counts, and differed in the last 12 KB.
 
 ## Traps
 
@@ -160,19 +154,19 @@ its KV state at 1,024 slots on both platforms.
   values on one photo), which moved a knife-edge coordinate by one bin on one row. Gate a host on PNG input.
 - **A system permission alert stays on the iPhone's screen until a person answers it**, over every later app, and an
   iPhone UI test cannot answer the first one unattended (`Timed out while enabling automation mode`: the first
-  automation session needs the passcode). On a shared phone, inject the denied state to check the app's sentence.
+  automation session needs the passcode). To check the app's sentence, inject the denied state.
 - **Graph B with K instances per call** is 1.11 × faster per instance on the phone at K = 2 but pays a full call for a
   short last chunk and grows the load-time footprint with K; it was not shipped.
 
-## Numbers of record
+## Numbers
 
-| what | value | record |
-|---|---|---|
-| iPhone 18 Pro, one cut-out request (1 match / 7 matches, warm) | 0.988–0.997 s / 4.119–4.138 s | `r4/device_docs/cutout-run-*.json` |
-| iPhone 18 Pro, first launch | 6.85 s to READY, 8.14 s first request | — |
-| iPhone 18 Pro, peak footprint | 2.00 GB (app), 1.932 GB (Instruments) | `r4/xt/frame_footprint.json` |
-| Mac M4 Max, one match in a 3744 × 5616 NASA photo (decoded at 2731 × 4096) | 0.545–0.554 s | `r4/bench_mac_guppy.json` |
-| decoder A / B / D (int8, 33 rows) | 33/33, 33/33, 0/33 (lowest 0.99581) | `GATE.md` |
-| suite (box / count / point / OCR CER) | 100.0 % / 100.0 % / 89.4 % / 0.000 | `SUITE.md` |
-| mattes on the phone against the package (5 rows, 6 instances) | MAE ≤ 5.81e-4, IoU ≥ 0.9959 | `r4/fixture_dev_oracle_check.json` |
-| box encoding against torch (3,494 widths / 500,500 pairs) | 0 / 0 mismatches | `r4/boxpe_table_check_torch{29,211}.json` |
+| what | value |
+|---|---|
+| iPhone 18 Pro, one cut-out request (1 match / 7 matches, warm) | 0.988–0.997 s / 4.119–4.138 s |
+| iPhone 18 Pro, first launch | 6.85 s to READY, 8.14 s first request |
+| iPhone 18 Pro, peak footprint | 2.00 GB (app), 1.932 GB (Instruments) |
+| Mac M4 Max, one match in a 3744 × 5616 NASA photo (decoded at 2731 × 4096) | 0.545–0.554 s |
+| decoder A / B / D (int8, 33 rows) | 33/33, 33/33, 0/33 (lowest 0.99581) |
+| suite (box / count / point / OCR CER) | 100.0 % / 100.0 % / 89.4 % / 0.000 |
+| mattes on the phone against the package (5 rows, 6 instances) | MAE ≤ 5.81e-4, IoU ≥ 0.9959 |
+| box encoding against torch (3,494 widths / 500,500 pairs) | 0 / 0 mismatches |

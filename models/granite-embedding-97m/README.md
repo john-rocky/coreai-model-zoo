@@ -72,17 +72,16 @@ hashing included. Measured 2026-09-19.
 Each row matched 4/4 retrieval top-1s with 0 clear-pair flips (defined under Numerics gate) and 0 repeat drift.
 
 **Mac** (M4 Max, Mac16,9), macOS 27.0 build 26A428, the JIT `.aimodel`, GPU-preferred, fp32.
-The timing script recognized a few kinds of model job by their names and command lines and would not start
-while one was running. It did not count other processes; running when it checked were GPU processes of other
-apps, such as Chrome's, and two other jobs each using a full CPU core. 105 warm samples.
+GPU processes of other apps, such as Chrome's, and two other jobs each using a full CPU core were running when
+the timing script checked. 105 warm samples.
 
 | S | Gate | Min cosine vs HF | Max \|err\| | Load | First after load | **Warm median** |
 |---:|---|---:|---:|---:|---:|---:|
 | 128 | 35/35 | 0.99999999999967 | 2.98e-7 | 481 ms | 642 ms | **4.14 ms** |
 | 512 | 35/35 | 0.99999999999887 | 2.98e-7 | 470 ms | 264 ms | **4.89 ms** |
 
-The Mac h16c AOT twin also passed 70/70 (same numerics), but its timings were taken with another
-job's GPU evaluation running and are not reported. The w8 variant on Mac is gated on **CPU
+The Mac h16c AOT twin also passed 70/70 (same numerics), but its timings were taken with other GPU
+work running on the machine and are not reported. The w8 variant on Mac is gated on **CPU
 only** (min cosine 0.999410, max |err| 5.67e-3, ranking exact); Mac GPU for w8 was not run.
 
 The fixed grid computes every position, so pick the smallest grid that covers the text: S=128

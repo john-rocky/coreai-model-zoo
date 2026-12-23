@@ -11,14 +11,14 @@ process leaves its series and a file that stops growing means a frozen app): in 
 in `D1_OUT` on the Mac.
 
 What it loads (staged by `_stage.sh` into `$D1_WORK/assets/D1OmniAssets/`, default `D1_WORK` =
-`~/code/coreai/_d1_omni/device`):
+`<work>/_d1_omni/device`):
 
 | path in the assets directory | what |
 |---|---|
 | `jit/<name>/` | the shipping bundles after `strip_ship.py` (the bytes of the Hugging Face `ios/` folder): `metadata.json` and the `.aimodel` of `fp16-L64`, `fp16-L256` (with `tokenizer/`), `fp16-L2048`, `fp16-L4096`, `vision-fp16` (with `position_table.f32`), `audio-fp16-10s` (with `mel_filters_128x257_f32.bin`) |
 | `aot/<name>/<stem>.h19p.aimodelc` | the iPhone 18 Pro's AOT of each (`coreai-build compile --platform iOS --architecture h19p --preferred-compute gpu`, `aot_ship.py --target h19p`) |
 | `ane/<name>/<stem>.h19p.aimodelc` | the Neural Engine AOT of `fp16-L256` (52 regions) and `audio-fp16-10s` (64 regions) (`aot_ship.py --target h19p --compute neural-engine`) |
-| `fixtures/` | `subset.json` (48 records, 78 rows: 60 text, 9 image, 9 audio; the 18 text rows of at most 64 positions again on L64), `oracle_slim.json` (the publisher's fp32 oracle per row), `mac_ref.json` (the Mac's Swift run of the same graphs, rounds 10 and 12: marker logits and probabilities as float32 bits, and the sha256 of every array of the media path), `bench.json` (W1..W5), `media/` (3 PNG, 3 WAV) — written by `_fixtures.py` from the local files |
+| `fixtures/` | `subset.json` (48 records, 78 rows: 60 text, 9 image, 9 audio; the 18 text rows of at most 64 positions again on L64), `oracle_slim.json` (the publisher's fp32 oracle per row), `mac_ref.json` (the Mac's Swift run of the same graphs: marker logits and probabilities as float32 bits, and the sha256 of every array of the media path), `bench.json` (W1..W5), `media/` (3 PNG, 3 WAV) — written by `_fixtures.py` from the local files |
 
 ## Stages
 
@@ -46,8 +46,7 @@ memory limit; it records `os_proc_available_memory` every 100 ms.
 
 ## Steps
 
-1. `./_build.sh` (generic iOS, Release) and `./_build.sh --mac` (macOS arm64, Release), each through
-   `<quiet tools>/quiet_wait.py --` (a full-CPU build disturbs another job's Mac timing window). Derived
+1. `./_build.sh` (generic iOS, Release) and `./_build.sh --mac` (macOS arm64, Release). Derived
    data in `$D1_WORK/build/`; the `.app` paths go to `$D1_WORK/app_path.txt` and `app_path_mac.txt`. The script puts
    `../D1Omni/Package.resolved` back if package resolution rewrote it.
 2. `./_stage.sh` checks every graph against its `provenance/strip.json` and every AOT against its `aot-manifest.json`,
@@ -55,17 +54,16 @@ memory limit; it records `os_proc_available_memory` every 100 ms.
    `stage_manifest.json`; `./_stage.sh --mac` stages the Mac's own AOT apart for the dry run.
 3. The Mac: `./_run_mac.sh [--ane]` runs the macOS build on the stage directory (JIT from the stage, AOT = the Mac's
    h16c; the app refuses an iPhone AOT on a Mac) and checks that every row's logits and probabilities are bit-equal to
-   `mac_ref.json`, every media array equal, the controls FAIL and the bench outputs PASS (`mac_check.json`). It takes no
-   lock: run it through `quiet_wait.py --` and the port's `r7_yield.py`.
-4. The phone: `D1_SESSION=<name> D1_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid>` takes the device hold
-   (`~/code/coreai/ondevice/.device_hold`: absent, no keeper pid alive, and no other process naming the phone, for 60 s
-   in a row; a JSON hold is never removed while its keeper pid lives), records `devicectl device info details`,
+   `mac_ref.json`, every media array equal, the controls FAIL and the bench outputs PASS (`mac_check.json`).
+4. The phone: `D1_SESSION=<name> D1_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid>` takes a lock file for the phone
+   (`<work>/ondevice/.device_hold`: absent, no holder process alive, and no other process naming the phone, for 60 s
+   in a row; a JSON lock is never removed while the process it names lives), records `devicectl device info details`,
    installs the app, pushes `D1OmniAssets/` to `Library/Application Support/`, checks every file's size from one
    recursive listing (re-pushing what differs; the app md5-checks the bytes), launches the app with a deadline that
-   ends the 30 min window in time, polls `result.json` until it is done (a still `memory.tsv` while the process lives =
-   frozen: terminated and recorded), launches once more for the stages a killed launch left, and releases the hold on
+   ends the run within 30 min, polls `result.json` until it is done (a still `memory.tsv` while the process lives =
+   frozen: terminated and recorded), launches once more for the stages a killed launch left, and releases the lock on
    any exit. `D1_ALLOWED_DEVICES` is required: the scripts refuse any other phone.
-5. Exit codes: 0 = the gate passed, 3 = a stage failed, 1 = no result, 2 = the device is busy, held or refused.
+5. Exit codes: 0 = the gate passed, 3 = a stage failed, 1 = no result, 2 = the device is busy, locked or refused.
    Reprint a result: `./_run.sh --summary <result.json>`.
 
 The scripts never pass `--remove-existing-content` (it wipes the whole app container) or `--console`, never uninstall.
@@ -73,9 +71,9 @@ The scripts never pass `--remove-existing-content` (it wipes the whole app conta
 ## Runs (2026-10-08, iPhone 18 Pro, iOS 27.2 24B5099f, on USB power)
 
 The Mac dry run `mac-20261008-205644` (macOS 27.0, the h16c AOT): every one of the 78 rows and the 18 L64 rows
-bit-equal to the Mac's Swift runs of rounds 10 and 12 (JIT and AOT), every media array equal, the controls FAIL.
+bit-equal to the Mac's Swift runs (JIT and AOT), every media array equal, the controls FAIL.
 
-The phone, one hold (21:01:48, 405 s) and a second one for what the first could not do (21:13:51, 86 s); assets pushed
+The phone, one run of the script (405 s) and a second one for what the first could not do (86 s); assets pushed
 once (8,047,720,825 B in 254 s, 31.7 MB/s, every size equal; the md5 stage then matched every model file on the phone):
 
 | run | stages | result |
@@ -97,5 +95,4 @@ One decision, median of 20 (the forms alternating per round in one process, ther
 
 The phone's probabilities are not the Mac's bits (its GPU's arithmetic): max |dp| against the Mac 0.0040, against the
 oracle 0.0059 (ship bar PASS). The host's own arrays are: the decoded images, every crop and its four vision inputs,
-the samples, the mel and the four masks are bit-equal to the Mac's on all six media items. Numbers and per-row values:
-`~/code/coreai/_d1_omni/results/iphone_{parity_jit,parity_aot,bench,ane}.json` (local directory, not in the repository).
+the samples, the mel and the four masks are bit-equal to the Mac's on all six media items.

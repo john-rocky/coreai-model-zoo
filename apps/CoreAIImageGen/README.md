@@ -67,7 +67,7 @@ Files the earlier version downloaded stay in `~/Documents/FLUX.2-klein-4B/` (mac
 ## Measured (2026-10-10)
 
 Mac Studio (M4 Max, 128 GB), macOS 27.0 (26A428), this app's Release build, hands-off runs, one launch per
-row, all in one window with no other GPU job. Prompt *"a red bicycle leaning against a blue wooden door on a
+row, with no other GPU job running. Prompt *"a red bicycle leaning against a blue wooden door on a
 narrow cobblestone street, soft morning light, photograph"*, seed 42. **Image** = Generate pressed → image
 returned (text encoding, every step, VAE decode). **Load** = Download & Load pressed → Ready, with the files
 on disk and the Core AI cache built by an earlier launch. **Peak** = the process's peak memory footprint.

@@ -1,15 +1,14 @@
 # Spec-decode on GDN hybrids (Qwen3.5/3.6 family) — static-S verify design (2026-07-02)
 
-> Stream C, C2 (draft-model) continuation toward the **Qwen3.6-27B dense** target on
-> CoreAIChatMac. Companion to [`spec-decode-design.md`](spec-decode-design.md) /
-> [`spec-decode-c-feasibility-and-plan.md`](spec-decode-c-feasibility-and-plan.md).
+> Draft-model speculative decoding toward the **Qwen3.6-27B dense** target on
+> CoreAIChatMac. Companion to [`spec-decode-design.md`](spec-decode-design.md).
 
 ## ⚠️ Premise correction (important)
 
-The C2 target rationale said "Qwen3.6-27B dense = pure attention → rollback is a
+The draft-model target rationale said "Qwen3.6-27B dense = pure attention → rollback is a
 counter rewind". **That is wrong.** The 27B is *dense* only in the no-MoE sense — it is
 a **GDN hybrid**: 64 layers, `full_attention_interval 4` → **48 linear (GatedDeltaNet)
-+ 16 full-attention** (see `QWEN36_27B_STATE.md`). Same family as the 0.8B/2B/35B. So:
++ 16 full-attention**. Same family as the 0.8B/2B/35B. So:
 
 1. **No dynamic-query verify graph.** The GDN `GatedDeltaUpdate` while_loop does not
    lower on the GPU delegate, and JIT dynamic-query dies `ANECompile → MTL4` anyway.
@@ -64,8 +63,8 @@ Rule: **device state only ever holds a fully-committed prefix.**
 Prefill uses the same S-window (full chunks commit; the remainder is the initial tail).
 One extra probe forward bootstraps a0 when the prefill remainder leaves it unknown.
 
-Reference implementation (runs on Mac GPU today): `ondevice/_spec_mac_two_model.py`
-(NgramDrafter + ModelDrafter), gate: `ondevice/_spec_verify_runtime_gate.py`.
+Reference implementation (runs on Mac GPU today): a two-model Python driver
+(NgramDrafter + ModelDrafter) with its own runtime gate.
 
 ## Validated so far (2026-07-02, M4 Max, macOS 27)
 
@@ -94,7 +93,7 @@ Reference implementation (runs on Mac GPU today): `ondevice/_spec_mac_two_model.
    first). Proposing continuations of C (not C+[a0]) off-by-ones every draft: the
    drafter re-proposes a0 itself → acceptance 0. With the fix, a perfect drafter
    accepts ~100%. (State-NDArray replacement between forwards is safe — repro'd
-   clean in `ondevice/_spec_state_swap_repro.py`.)
+   clean.)
 
 ## Economics (27B target, engine-grade)
 
@@ -126,10 +125,9 @@ death; a straight GPU run dies after ~12 tokens, CPU specialization won't load).
   / 1.6 (rag) — snapshot-restore + exact-S re-anchor costs an extra forward on most
   rejected rounds. S=17 window + K tuning is the obvious next dial.
 - Ops note: reload-every re-specialization writes tens of GB to
-  `~/Library/Caches/coreai-cache`; the first attempt died on a FULL DISK (which also
-  took down the CLI session). Keep ≳100 GB free for 27B reload runs.
+  `~/Library/Caches/coreai-cache`; the first attempt died on a FULL DISK. Keep ≳100 GB free for 27B reload runs.
 
-## S/K SWEEP (2026-07-02 late) — window cost curve + optimal configs
+## S/K SWEEP (2026-07-02) — window cost curve + optimal configs
 
 15 runs total, S∈{9,13,17} × K∈{6,8,12,16} (S=13 at K=8 only), all **LOSSLESS 48/48
 PASS** — the snapshot/tail/exact-S re-anchor discipline is solid at every window size.
@@ -164,12 +162,12 @@ config comparison (lower = better; S=1 greedy decode proxy ≈ 135 ms/tok):
   is ~15% of a target forward in python (roofline says ~2 ms). In the Swift engine
   a ~7 ms draft would put free-form at ~73 ms/tok (**~1.85×**) with S=9 K=6 alone.
   Window tuning is done; the remaining upside is engine wiring + a better drafter
-  (EAGLE-3, C3).
+  (EAGLE-3).
 - Bundles on disk: `qwen3_6_27b_verify_s{9,13,17}_int8hu_block32_sym` +
   `qwen3_5_0_8b_verify_s{9,13,17}_int8lin`. Harness: `--ref-cache` added (greedy-ref
   is K-independent; cached per prompt+S).
 
-## DRAFT SELECTION A/B (2026-07-02 night) — 0.8B-int4 wins; no training needed to wire
+## DRAFT SELECTION A/B (2026-07-02) — 0.8B-int4 wins; no training needed to wire
 
 Question: is the 0.8B-int8 draft the best off-the-shelf choice? Constraint: the draft
 must share the target's tokenizer (vocab 248320) — Qwen3.5-0.8B is the smallest such
@@ -194,48 +192,32 @@ verify-guaranteed), so quantizing the draft can only cost acceptance, not correc
   **free ~1.9× / code ~2.1× / rag ~1.7×**. 2B also costs 2.5 GB resident next to a
   28 GB target. → 2B dropped.
 - **Training verdict: NOT needed for wiring.** Lossless never depends on the draft;
-  the only training-worthy lever is **EAGLE-3 (C3)** to lift free-form α beyond the
+  the only training-worthy lever is **EAGLE-3** to lift free-form α beyond the
   off-the-shelf ceiling (~1.5-1.8 accepted/round) — separate work, does not
   block the engine wiring. Cheaper fine-tunes (distilling 0.8B toward 27B outputs,
-  layer-truncated drafts) are dominated by EAGLE-3 and not worth a session.
+  layer-truncated drafts) are dominated by EAGLE-3 and not worth doing.
 - **Wiring config frozen: target 27B int8hu S=9 (+S=13 code-mode option) ×
   draft 0.8B int4lin** (`exports/qwen3_5_0_8b_verify_s9_int4lin`).
 
 Ops addendum: the mid-run disk-full class is TRANSIENT — in-run respecialization temp
 (mpsgraph under /var/folders) that APFS reclaims minutes after process exit; df lags
-the reclaim, so disk guards must retry (see `_spec_draft_ab3.sh` wait_disk). Persistent
+the reclaim, so disk guards must retry. Persistent
 cache = one ~28 GB entry per 27B verify graph in `~/Library/Caches/coreai-cache`
 (S=17's entry deleted with the config).
 
-## Status / next
+## Wiring in CoreAIChatMac
 
-- [x] 0.8B mini pipeline: exports + parity + runtime gates (above).
-- [x] 0.8B n-gram spec loop E2E on Mac GPU — LOSSLESS 64/64.
-- [x] 0.8B draft-mode loop — LOSSLESS 64/64, tokens/target-forward 4.00 with a
-      perfect drafter (catch-up/restore/window-room paths all exercised).
-- [x] 27B weights re-download (55.6 GB) → verify+decode int8hu `--head-sym` exports.
-- [x] 27B × 0.8B two-model run: **LOSSLESS 48/48 on all three prompts**, α and
-      economics above — table is the deliverable.
-- [x] S/K sweep: S∈{9,13,17} × K∈{6..16} — c_v cliff after S=13; configs frozen
-      (general S=9 K=6, code S=13 K=8; S=17 dropped). Table above.
-- [x] Draft A/B: 0.8B-int4 ≥ 0.8B-int8 on α at half the bytes; 2B dropped (cost eats
-      its α gain). Wiring draft = `qwen3_5_0_8b_verify_s9_int4lin`. No training
-      needed to wire; EAGLE-3 (C3) is the only training lever.
-- [x] CoreAIChatMac wiring (commit f574c75): `SpecDecodeEngine.swift` — two-model
-      WindowedModel port (S=9, K=6, snapshot/tail/exact-S re-anchor), draft
-      auto-pairs via bundle metadata `spec_draft`, ⚡Spec lossless toggle + α
-      stats in the statsbar, catalog entries for the verify pair,
-      `expectFrequentReshapes=true` on both loads (replaces the python
-      harness's reload-every crutch). Bundles symlinked into
-      `~/Library/Application Support/CoreAIChatMac/models`. UNTESTED on the
-      real app yet (build + a code-prompt ON/OFF byte-compare are the
-      acceptance gate).
-      Found & fixed on the way: the harness anchor bootstrap read a PAD row
-      whenever prompt length ≡ 0 (mod S) — rag (72 tok) was affected; lossless
-      gate couldn't see it (both sides shared the bootstrap). Harness now
-      holds the last prompt token back and peeks it (always-correct anchor);
-      stale _spec_ref_* caches deleted.
-- [ ] EAGLE-3 head (C3) to lift free-form α — window tuning is
-      exhausted, drafter quality is the remaining α lever.
-
-Conventions: GPU-SOLO `_GPU_LOCK`; coreml bundles never committed.
+- 27B exports: verify + decode int8hu with `--head-sym` (from the 55.6 GB weights).
+- CoreAIChatMac wiring (commit f574c75): `SpecDecodeEngine.swift` — two-model
+  WindowedModel port (S=9, K=6, snapshot/tail/exact-S re-anchor), draft
+  auto-pairs via bundle metadata `spec_draft`, ⚡Spec lossless toggle + α
+  stats in the statsbar, catalog entries for the verify pair,
+  `expectFrequentReshapes=true` on both loads (replaces the python
+  harness's reload-every crutch). Bundles symlinked into
+  `~/Library/Application Support/CoreAIChatMac/models`. Not tested in the
+  real app when this was written (build + a code-prompt ON/OFF byte-compare are the
+  acceptance gate).
+- Found & fixed on the way: the harness anchor bootstrap read a PAD row
+  whenever prompt length ≡ 0 (mod S) — rag (72 tok) was affected; lossless
+  gate couldn't see it (both sides shared the bootstrap). Harness now
+  holds the last prompt token back and peeks it (always-correct anchor).

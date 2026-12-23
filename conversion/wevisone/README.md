@@ -8,8 +8,7 @@ repository's Qwen3-VL exporter ([`../export_qwen3_vl_pipelined.py`](../export_qw
 `qwen3_vl_pipelined.py`), and the package's 9,511,460-parameter mask decoder (`mask_decoder.pt`) is restructured here
 into two static graphs. Card: [`../../models/wevisone-vl-2b/README.md`](../../models/wevisone-vl-2b/README.md); the
 Swift host that runs the four graphs in an app is CoreAIKit's `Examples/Cutout`. `<work>` below is the work directory
-`$ZOO_WORK_ROOT/_wevisone/` (`conversion/_paths.py`); the conversion's working records live there, outside the
-repository.
+`$ZOO_WORK_ROOT/_wevisone/` (`conversion/_paths.py`).
 
 ## The four graphs on Hugging Face
 
@@ -22,7 +21,7 @@ repository.
 
 [`strip_stage.py`](strip_stage.py) then removes the MLIR debug locations (the exporting machine's paths) and lays out
 the repository's `ios/` folder; `macos/` holds the same four compiled ahead of time for the Mac ([Stage](#stage)). Run
-on the 2026-10-24 exports (`<work>/exports/r2/`), `strip_stage.py` gives the published `main.mlirb` of all four graphs
+on the 2026-10-24 exports, `strip_stage.py` gives the published `main.mlirb` of all four graphs
 byte for byte. A new export of the same script gives the same weights and ops under other names: the exporter names
 its externalized composites and resources anew on every export (`layer_norm_<8 letters>`, `<module>.sdpa_<8 hex>`,
 `resource_<integer>`), so a re-export is compared with `coreai-build inspect` and the weights, not with a hash (the
@@ -79,9 +78,8 @@ equal, the last 12 KB of names differ, `inspect` and the op counts equal).
 
 ## Run (from the repository root)
 
-`<oracle-venv>` is the oracle's Python, `<venv>` the overlay venv's. `QW`, `QH`, `QY` and `WATCH` in the scripts' own
-usage lines are this workspace's wrappers (wait for the Mac's measurement window, hold it, yield it, watch the scratch
-space and the memory); the command after them runs as it is.
+`<oracle-venv>` is the oracle's Python, `<venv>` the overlay venv's. Leave out `QW`, `QH`, `QY` and `WATCH` where the
+scripts' own usage lines have them; the command after them runs as it is.
 
 Oracle (CPU, one thread per process; a row took about 6 s in fp32 alone and 17 s with four processes at once, and bf16
 about three times as long):

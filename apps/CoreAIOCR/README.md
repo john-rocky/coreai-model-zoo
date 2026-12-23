@@ -8,7 +8,7 @@ Drives the **stock `coreai.runtime` directly** (no engine patch): a stateless De
 vision `.aimodel` (`CoreAIKitVision.GraphModel`) + a stateful, `inputs_embeds`-driven
 decoder (`CoreAI.AIModel`, unified `prefill`/`decode` functions, KV-cache state via
 `InferenceFunction.MutableViews` — the `CoreAISequentialEngine` pattern). The pipeline is a
-1:1 transcription of the verified Python reference `_unlimited_ocr/_ocr_pipeline.py`.
+1:1 transcription of the verified Python reference [`conversion/unlimited_ocr/pipeline.py`](../../conversion/unlimited_ocr/README.md).
 
 Pipeline: `CGImage → preprocess(640, norm .5) → vision .aimodel [1,100,1280] → arrange
 (10×10 + image_newline rows + view_seperator) → scatter into embed_tokens(prompt) →
@@ -24,13 +24,13 @@ open CoreAIOCR.xcodeproj    # Xcode-beta (macOS 27 SDK); set DEVELOPMENT_TEAM, b
 
 ## Assets — stage into `~/Library/Application Support/CoreAIOCR/`
 
-Generate from the port (`_unlimited_ocr/`, run in `coreai-models/.venv`):
+Generate from the port ([`conversion/unlimited_ocr/`](../../conversion/unlimited_ocr/README.md), run in `coreai-models/.venv`):
 
 | file | produced by | size |
 |---|---|---|
-| `_vision_export.aimodel` | `_ocr_vision_export.py` | 762 MB |
-| `_dec_unified.aimodel` (functions: `prefill`, `decode`) | `_ocr_decoder_export.py --unified` | 3.2 GB |
-| `embed_tokens.f16` / `image_newline.f16` / `view_seperator.f16` / `prompt_input_ids.i32` | `_ocr_arrange_verify.py` (→ `out/_swift_assets/`) | 331 MB + tiny |
+| `_vision_export.aimodel` | `export_vision.py` | 762 MB |
+| `_dec_unified.aimodel` (functions: `prefill`, `decode`) | `export_decoder.py --unified` | 3.2 GB |
+| `embed_tokens.f16` / `image_newline.f16` / `view_seperator.f16` / `prompt_input_ids.i32` | `arrange_assets.py` (→ `out/_swift_assets/`) | 331 MB + tiny |
 | `tokenizer/tokenizer.json` | copy from `ckpt/` | — |
 
 (For shipping, download these from an HF repo instead of staging by hand — follow the

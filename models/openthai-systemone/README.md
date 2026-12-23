@@ -111,7 +111,7 @@ The benchmark's own harness
 with the ship bundle, one question per request. Accuracy per tier and the hard tier's ECE are
 JevBench's own scoring (argmax of the returned probabilities); p50 and p95 are per-request
 latency over all 231 requests, hard max the maximum over the hard tier. Latency was measured
-without an exclusive GPU window (contended), with this model's server running alone; the
+without reserving the GPU for it, with this model's server running alone; the
 graph's prefill is S=1, and at that kit commit the state was prefilled again for every
 question. JevBench's published scores (Intelligence and the rest) are chance-corrected over 534
 items, sealed ones included, and are not comparable to these accuracies.
@@ -161,7 +161,7 @@ argmax **50/50**, the 40- and 255-option rows included (the 1,449-token row fits
 raw and **0.7249** mean family balanced accuracy — the Mac's figures exactly — at **2,074 ms** median per decision.
 Cooled to thermal state "nominal" (2026-09-24, `decide-cli bench --repeat 3`, a 111-token state and eight questions):
 **1,527 ms per decision** with the state shared, 1,713 from scratch, 13.5 s for the state and its eight (0 tokens
-reused). Load 6.6 s. Records: the SemIf rows in the local record, and
+reused). Load 6.6 s. Record:
 [`gate-openthai-systemone-iphone-parity.json`](https://github.com/john-rocky/coreai-model-zoo/blob/main/models/openthai-systemone/gate-openthai-systemone-iphone-parity.json).
 
 ## Bundle

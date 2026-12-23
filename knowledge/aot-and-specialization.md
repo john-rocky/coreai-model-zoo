@@ -1,10 +1,10 @@
-# Specialization, AIModelCache & AOT compilation (the ANE-later track)
+# Specialization, AIModelCache & AOT compilation
 
-> Foundation note for the **ANE-later / first-run-latency** track. Everything here is the official
+> Foundation note on the **Neural Engine and first-run latency**. Everything here is the official
 > Core AI mechanism for getting a model from `.aimodel` to fast on-device execution, and for moving the
 > one-time cost off the interactive path.
-> Sources: WWDC **324 "Meet Core AI"** (`XJFfCVW1UZ0`), **326 "Integrate on-device AI models"** (`gl5lD2gEhb0`)
-> — verbatim in `ondevice/_wwdc{324,326}_transcript.txt`; `coreai-models/models/README.md`,
+> Sources: WWDC **324 "Meet Core AI"** (`XJFfCVW1UZ0`), **326 "Integrate on-device AI models"** (`gl5lD2gEhb0`);
+> `coreai-models/models/README.md`,
 > `swift/.../CoreAIShared/Bundle/ModelBundle.swift`, `skills/.../model-authoring/references/common_issues.md`,
 > Apple docs `developer.apple.com/core-ai/` + `/documentation/coreai/compiling-core-ai-models-ahead-of-time`.
 
@@ -19,7 +19,6 @@ amount of time for very large models… avoid having model specialization occur 
 
 This is exactly this project's **re-specialization** finding: a *dynamic*-shape core re-specializes on every new
 sequence length (~60–80× per-shape compile tax).
-(Verbatim talks in `ondevice/_wwdc{324,326}_transcript.txt`.)
 
 ## Moving the cost off the interactive path (Swift API, 324 verbatim)
 ```swift
@@ -76,8 +75,8 @@ coreai-build compile <input.aimodel> [--output <dir>] [--platform iOS|macOS|watc
     [--architecture <arch> ...] [--expect-frequent-reshapes]
 ```
 - `--preferred-compute neural-engine|gpu` — pin the target compute unit. `neural-engine` is the concrete
-  ANE-later lever (also the documented *fix* for "compiles but runs on CPU", `common_issues.md:112`); `gpu`
-  pins the GPU `.aimodel` for the GPU track.
+  ANE lever (also the documented *fix* for "compiles but runs on CPU", `common_issues.md:112`); `gpu`
+  pins the GPU `.aimodel` for the GPU path.
 - `--expect-frequent-reshapes` — the CLI twin of `SpecializationOptions.expectFrequentReshapes` (the flag
   gemma4's 3-stage pipeline already needs); hint for dynamic/bucketed cores.
 - Output: **one `.aimodelc` per device architecture**, named `base.<arch>.aimodelc`, each containing
@@ -118,7 +117,7 @@ The `--architecture` h-numbers follow the hardware **device-identifier major ver
   neural-engine archs (`h13g h14g h15g h16g h16p h17g h17p h18p h19p`). Every `ios/` subtree this zoo
   published before that date is `h18p` only.
 - **M4 Max Mac = `Mac16,x` → `h16c`.** Of all 20 macOS archs, only `h16c` loads in the Python runtime on an
-  M4 Max (`ondevice/_aimodelc_head_check.py`); h17*/h16g/h16s all raise RuntimeError.
+  M4 Max; h17*/h16g/h16s all raise RuntimeError.
 - **`coreai-build compile` EXITs 0 for ANY requested arch** — a successful compile does NOT validate the
   arch choice; only a device load does. (Earlier notes saying "h17p for iPhone 17 Pro" were name-matching,
   unvalidated — corrected here.)
@@ -132,7 +131,7 @@ intro; **download assets → kick off specialization (with AOT already done) →
 the interactive flow. Subsequent inferences use the cached specialized asset.
 
 ## Status / caveats for this project (verified vs inferred)
-- ✅ **AOT now WORKS on the beta — the toolchain-skew blocker (B2) is RESOLVED.** Verified end-to-end
+- ✅ **AOT now WORKS on the beta — the toolchain-skew blocker is RESOLVED.** Verified end-to-end
   2026-06-10 (Xcode `27A5194q`, Metal Toolchain `v27.1.5194.15` / `metal 32023.917`, macOS 27.0 26A5353q):
   `xcrun coreai-build compile tiny.aimodel --platform macOS` → **EXIT 0**, 20 per-arch `.aimodelc`
   (`h13c…h17s`); `--platform iOS --preferred-compute neural-engine` → **EXIT 0**, 8 `.aimodelc`
@@ -142,8 +141,8 @@ the interactive flow. Subsequent inferences use the cached specialized asset.
   whose on-device ANE first-run compile jetsam'd) compiled `--platform iOS --preferred-compute
   neural-engine --architecture h18p` (EXIT 0, ~4.0 GB host RSS; the `.aimodelc` embeds a pre-compiled
   MPSGraph executable) **loads on the iPhone 17 Pro with `cu=ane` in 6.5–8.1 s, NO jetsam** (avail
-  6130→~2810 MB; two independent sessions). So the chunk-forcing constraint is gone at load time.
-  **But EXECUTE is where it now dies (2nd measurement, picker session): the first inference step is
+  6130→~2810 MB; two independent runs). So the chunk-forcing constraint is gone at load time.
+  **But EXECUTE is where it now dies (2nd measurement): the first inference step is
   jetsam-SIGKILLed** — load ✅ / run ❌. The load leaves only ~2.8 GB headroom (the GPU path leaves
   ~6.0 GB for the same-size core) and the first-step working set blows through it. Open levers:
   (1) drop the co-resident GPU head-argmax kernel (that test paired the ANE core with the GPU head) —
@@ -165,11 +164,11 @@ the interactive flow. Subsequent inferences use the cached specialized asset.
   Conv2d head** (coreai-opt quant, not palettization) and/or **vocab pruning**, or split the head to the GPU.
 - **The official iOS ANE stateful decode is blocked by the SAME KV-write bug** — Apple's own
   `KVCacheHandler` (`primitives/ios/cache.py`) uses the data-tensor `in_step` write that SIGSEGV/SIGTRAPs the
-  beta (verified on GPU; device-ANE fails MLIR lowering). So ANE-later genuinely waits on the Apple fix
+  beta (verified on GPU; device-ANE fails MLIR lowering). So the ANE path genuinely waits on the Apple fix
   (FB23024751); it is not a self-inflicted pattern. Apple's own skill even prescribes the **readonly-KV-I/O**
   (host-cache) pattern as the fix for stateful-reset (`common_issues.md:145-148`) — i.e. host-cache is an
   Apple-acknowledged workaround, not a hack.
-- The ANE-later goal (~34 tok/s class) bundles three things: (1) **stateful KV** (blocked by the KV-write
+- The ANE goal (~34 tok/s class) bundles three things: (1) **stateful KV** (blocked by the KV-write
   SIGSEGV — [`coreai-beta-mpsgraph-kvwrite-bug.md`](coreai-beta-mpsgraph-kvwrite-bug.md)),
   (2) **int4 / vocab-pruned head** (resolved above + [`compression-reference.md`](compression-reference.md)),
   (3) **AOT** (now unblocked ✅).

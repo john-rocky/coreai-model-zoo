@@ -1,8 +1,8 @@
 # Ship playbook — converted `.aimodel` → CoreAIKit → device → published
 
 The repeatable flow for taking a model from "converted" to "shipped on iPhone, measured, and
-published," validated end-to-end on **Parakeet-TDT-0.6B in one session** (convert → gate → Swift
-engine → app → device 47.9× real-time → HF → zoo card → post). The per-topic docs go deep on each
+published," validated end-to-end on **Parakeet-TDT-0.6B** (convert → gate → Swift
+engine → app → device 47.9× real-time → HF → zoo card). The per-topic docs go deep on each
 stage; this is the **runbook + the cross-cutting traps** that don't live in any single one.
 
 Deep docs per stage: ML convert → [`conversion-guide.md`](conversion-guide.md); target/precision →
@@ -11,8 +11,7 @@ Deep docs per stage: ML convert → [`conversion-guide.md`](conversion-guide.md)
 on-device AOT → [`aot-and-specialization.md`](aot-and-specialization.md).
 
 ## Conventions
-- **Mac-GPU is exclusive** — `echo <tag> > ~/code/coreai/_GPU_LOCK` before any python/AOT GPU run,
-  `rm` after; run GPU work solo (the OS 27 beta driver kernel-panicked under parallel GPU load; not re-tested on the release OS).
+- **Mac-GPU is exclusive** — run GPU work solo (the OS 27 beta driver kernel-panicked under parallel GPU load; not re-tested on the release OS).
 - **Two venvs** — an *isolated* env for the HF golden (some archs need a newer `transformers` than the
   export env); the *main* `coreai-models/.venv` for export + gating. Don't cross-contaminate.
 - **Never commit** models/weights/
@@ -61,7 +60,7 @@ xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer 
 **7. Publish.** HF upload (`conversion/_<x>_hf_upload.py`: stage → `upload_folder`;
 **patch `tokenizer_class`** at stage time). `zoo/<x>.md` (pipeline, graph contracts, on-device speed,
 "lessons", convert-yourself) + a `models/README.md` row + a **root `README.md`** row (don't forget this
-one). Commit. Draft the X post with the measured RTF. A later card change to a repo whose `SHA256SUMS`
+one). Commit. A later card change to a repo whose `SHA256SUMS`
 lists `README.md` goes up with `python3 scripts/hf_card_push.py push <repo> <card> -m "..."`: the
 README.md line changes in the same commit, and `python3 scripts/hf_card_push.py check <repo>` compares
 the list with the repo (a card edited on the Hub leaves that line stale too).

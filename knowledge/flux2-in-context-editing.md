@@ -104,7 +104,7 @@ inside the graph instead of host-computed cos/sin.
 - Multi-reference compose (`transformer_edit_2ref`) has no stock counterpart. It stays on the fork's
   branch and left the app.
 - Measured on the stock path (2026-10-10, M4 Max, `macos-int8/`, 1024, 4 steps, one reference, full grid):
-  24.39 and 24.31 s per edit in the app, against 11.60 / 11.59 s for text-to-image in the same window
+  24.39 and 24.31 s per edit in the app, against 11.60 / 11.59 s for text-to-image timed alongside
   (`apps/CoreAIImageGen/README.md`).
 
 ## Where

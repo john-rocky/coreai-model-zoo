@@ -83,7 +83,7 @@ System One API never asks of it.
 **Throughput** (ship bundle, Release `llm-benchmark`, p=128 g=256, `coreai-pipelined`,
 `COREAI_CHUNK_THRESHOLD=1`, 2 launches × 3 trials): decode **193.6 tok/s** median (186.5–197.0),
 prefill 226.4 (201.6–236.6), load 1.5 s cold / 0.2 s warm. No other Core AI work was on the GPU;
-another CPU-bound job ran on the same machine during the measurement. Because
+other CPU-bound work ran on the same machine during the measurement. Because
 prefill is S=1 on this graph, a System One request costs about `rows × (state + question
 tokens) / decode rate` — ten independent questions over a 300-token state are ~3,500 steps.
 
@@ -98,7 +98,7 @@ The benchmark's own harness ([fstandhartinger/jevbench](https://github.com/fstan
 `decide-cli serve` with the ship bundle, one question per request. Accuracy per tier and the hard
 tier's ECE are JevBench's own scoring (argmax of the returned probabilities); p50 and p95 are
 per-request latency over all 231 requests, hard max the maximum over the hard tier. Latency was
-measured without an exclusive GPU window (contended), with this model's server running alone; the
+measured without exclusive use of the GPU (contended), with this model's server running alone; the
 graph's prefill is S=1, and at that kit commit the state was prefilled again for every question.
 JevBench's published scores (Intelligence and the rest) are chance-corrected over 534 items, sealed
 ones included, and are not comparable to these accuracies.

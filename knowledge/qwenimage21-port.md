@@ -154,7 +154,7 @@ studio lighting", 40 steps, no CFG): 2.37 s/forward at 256² (N 256, L 18), 8.97
 `μ` = 0.5 at N = 256 and 0.539 at 512². The exponential shift and the terminal stretch apply at both
 sizes (256²: σ₁ = 0.98436, not the linspace 0.975).
 
-**DiT** (efr bundle, `default()`, GPU lock held, load average ~10, L = 40, `bench_dit.py`):
+**DiT** (efr bundle, `default()`, no other GPU job running, load average ~10, L = 40, `bench_dit.py`):
 
 | size | N | first call | warm median ×5 | 40 steps (no CFG) |
 | --- | --- | --- | --- | --- |
@@ -275,7 +275,7 @@ it and the bundle 1.9e-5–3.6e-5, so a 1e-5-class bar copied from another input
 reference itself. Alpha is near-constant on an opaque image (0.976–1.000), and its corr falls to
 0.966–0.991 under the band: report alpha in levels.
 
-**Speed levers** (`bench_dit.py` and `ab_dit.py`, measurement window held). The ship is the bf16
+**Speed levers** (`bench_dit.py` and `ab_dit.py`, with no other GPU job running). The ship is the bf16
 dynamic efr bundle: 0.341 / 1.097 / 4.721 s per forward at 256² /
 512² / 1024² (L 40), 2.7 / 8.8 / 37.8 s for 8 steps.
 
@@ -291,15 +291,14 @@ dynamic efr bundle: 0.341 / 1.097 / 4.721 s per forward at 256² /
 
 **Traps of this port:**
 
-- The 09-25 exports directory was archived read-only. `export_dit.py` and `quant_export_dit.py`
+- `export_dit.py` and `quant_export_dit.py`
   take `--exports-sub` so another checkpoint's bundles land elsewhere (`qwenimage21_turbo`).
 - Before 2026-10-11, `quant_export_dit.py` parsed `--transformer-dir` without using it (the full
   export would have quantized the base weights), and `--torch-ref` read a hard-coded `oracle/256`.
   Both fixed (`--ref-oracle`).
 - The exporters wrote the `--transformer-dir` path into `metadata.json` verbatim, a local path; since
   2026-10-11 they write `Source: <repo id>@<rev7>` for a Hugging Face snapshot and no path otherwise.
-  `main.mlirb` carries MLIR source locations (absolute paths of the exporting machine; the 09-25 files
-  too). The published files are `strip_bundle.py` copies (coreai-torch `strip_debug_info`): no path
+  `main.mlirb` carries MLIR source locations (absolute paths of the exporting machine). The published files are `strip_bundle.py` copies (coreai-torch `strip_debug_info`): no path
   left, and all six bundles give the unstripped outputs bit for bit.
 - The first Python load of a new `.aimodelc` adds a compile-cache entry about its size, even when
   the run then aborts: 27 GB (bf16 efr), 20 GB (int8 efr), 13 GB (plain AOT). The entry is named
@@ -312,12 +311,11 @@ dynamic efr bundle: 0.341 / 1.097 / 4.721 s per forward at 256² /
   moves by more than 2 levels lie within 3 px of the alpha-128 contour, so alpha max|Δ| (227–255)
   measures the edge. The bf16 pipeline itself repeats bit for bit across processes.
 - Load and initial-call seconds vary between processes on a shared Mac (DiT load 1.9–43.3 s,
-  encoder 2.5–55.8 s); quote them from a measurement window only.
+  encoder 2.5–55.8 s); quote them only from runs with no other GPU job.
 
-## Working numbers
+## More numbers
 
-Numbers from the port's working notes that the sections above do not carry. M4 Max, macOS 27.0
-26A428.
+More numbers from the port. M4 Max, macOS 27.0 26A428.
 
 **Base port (2026-09-25).**
 
@@ -355,9 +353,9 @@ Numbers from the port's working notes that the sections above do not carry. M4 M
 - Sizes: bf16 `.aimodel` 14.23 GB, efr 28.46 GB; int8 `.aimodel` 7.56 GB, efr 21.79 GB.
 - The published repo: 34 files, 39.98 GB, of which the six bundles are 39.97 GB.
 
-## Follow-ups
+## Host and limits
 
-- **Swift host — answered 2026-10-11 (coreai-samples `CoreAIImageGenMac`).** `AIModel(contentsOf:options:)` on the `.aimodel` with `SpecializationOptions(preferredComputeUnitKind: .gpu)` and `expectFrequentReshapes = true` runs the DiT just in time; the default options or `.gpu` alone abort the process at the first DiT step (`ANERegion.mm:414 … Code=-19`, uncatchable in Swift). bf16 JIT outputs equal the efr `.aimodelc` outputs bit for bit at 256² / 512² / 1024²; the int8 DiT under JIT differs from its AOT compile (48.9 dB) and scores 42.25 dB / corr 0.999924 against the fp32 reference at 256². First JIT load 82.5 s (encoder 34.8, DiT 38.4, VAE ×3 9.1) and a 46.7 GB cache; compiled `aot/<name>/…aimodelc` bundles open with the default options.
+- **Swift host (2026-10-11, coreai-samples `CoreAIImageGenMac`).** `AIModel(contentsOf:options:)` on the `.aimodel` with `SpecializationOptions(preferredComputeUnitKind: .gpu)` and `expectFrequentReshapes = true` runs the DiT just in time; the default options or `.gpu` alone abort the process at the first DiT step (`ANERegion.mm:414 … Code=-19`, uncatchable in Swift). bf16 JIT outputs equal the efr `.aimodelc` outputs bit for bit at 256² / 512² / 1024²; the int8 DiT under JIT differs from its AOT compile (48.9 dB) and scores 42.25 dB / corr 0.999924 against the fp32 reference at 256². First JIT load 82.5 s (encoder 34.8, DiT 38.4, VAE ×3 9.1) and a 46.7 GB cache; compiled `aot/<name>/…aimodelc` bundles open with the default options.
 - **iPhone** is out of scope for this port.
 - **CFG.** The pipeline default is no CFG (`true_cfg_scale` 1.0). The graph runs one conditional
   forward per step; a negative-prompt branch has not been gated.

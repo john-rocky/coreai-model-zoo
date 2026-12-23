@@ -37,7 +37,7 @@ transformers ≥4.53 has the model class built in — no custom code.
 - **Perf (M4 Max GPU): ~150–180 ms per 16-frame clip, load 0.15 s** — real-time-ish video
   understanding; iOS AOT (h18p) compiles to ~1.3 GB.
 
-## Why this model (EDGE)
+## Why this model
 
 Video SSL encoders are a vacuum on Apple silicon — no MLX port, no Apple stock path, edge deployments
 target NVIDIA/Android. A camera-fed "what action is happening" demo is a zoo-first category

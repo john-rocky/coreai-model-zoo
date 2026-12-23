@@ -7,7 +7,6 @@
 > decode / 3336 prompt tok/s (p512 g1024 n5), cold load 42.4 s, warm 0.05 s, footprint 1.09 GB. That export
 > differs from the gist in platform and export path (iOS static-shape config + hardware constraints +
 > AOT), so the trap is narrower than the official recipe; which of the two removes it is not isolated.
-> Logs: `~/code/coreai/ondevice/_abr_ga_qwen06/_device_ga_{cold,warm}.log`, `_aot_compile.log`.
 
 On the WWDC26 betas (macOS 27 / iOS 27) the **fixed-shape / ANE decode path** — the one that writes each
 new KV column in-graph with `slice_update` at a runtime `in_step` index (Apple's documented

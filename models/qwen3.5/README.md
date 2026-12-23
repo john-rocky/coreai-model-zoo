@@ -90,10 +90,9 @@ conversation history; `streamResponse(to:)` yields tokens as they decode.
 
 ## On-device status (iOS/macOS 27 beta — measured, greedy)
 
-<!-- Mac numbers RELEASE-VERIFIED by R2 2026-06-10 (ondevice/MACOS_RELEASE_README.md);
+<!-- Mac numbers RELEASE-VERIFIED 2026-06-10;
      dynamic device numbers 2026-06-09; static fp16 numbers 2026-06-10 PM; int8-kernel +
-     chunked-prefill numbers 2026-06-10 evening (ondevice/_qwen_ios_fast_RESULTS.md
-     §Session Q — Q1/Q2). All iOS numbers are RELEASE builds. -->
+     chunked-prefill numbers 2026-06-10 evening. All iOS numbers are RELEASE builds. -->
 
 Two engines, both 100% Core AI:
 
@@ -286,8 +285,8 @@ v1.4.0, `typesafe` adapter) ran the 231 public items against coreai-kit `adbc755
 chat model was asked zero-shot under the kit's JSON decision prompt, with no calibration
 (temperature 1). Accuracy per tier and the hard tier's ECE are JevBench's own scoring
 (argmax of the returned probabilities); p50 and p95 are per-request latency over all 231
-requests, hard max the maximum over the hard tier. Latency was measured without an
-exclusive GPU window (contended), with this model's server running alone; the graph's
+requests, hard max the maximum over the hard tier. Latency was measured without
+exclusive use of the GPU (contended), with this model's server running alone; the graph's
 prefill is S=1, and at that kit commit the state was prefilled again for every question.
 JevBench's published scores (Intelligence and the rest) are chance-corrected over 534
 items, sealed ones included, and are not comparable to these accuracies.
@@ -326,7 +325,7 @@ fast path `conversion/export_qwen3_5_decode_pipelined.py [int8lin]`** (+ the Swi
 `apps/coreai-pipelined-extra-states.patch`, run with `COREAI_CHUNK_THRESHOLD=1`). HF reference
 oracle generated separately (a transformers build with `qwen3_5`).
 
-The static iOS exports (workspace scripts, to be consolidated here): host-cache monolith
+The static iOS exports: host-cache monolith
 `export_qwen3_5_hostcache.py --num-chunks 1 --max-ctx 2048 [--kind int8v3]` (fp16 or fused-kernel
 + GPU-argmax head; `--verify` = chained greedy 8/8 vs the HF oracle on the Mac GPU) and the
 prefill companion `export_qwen3_5_prefill.py --chunk 16 --max-ctx 2048 --int8 --verify`

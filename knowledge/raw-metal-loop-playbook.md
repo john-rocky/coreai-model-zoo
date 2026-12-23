@@ -1,8 +1,7 @@
 # Raw-Metal loop playbook — when leaving the engine pays, and when it doesn't
 
-Distilled from the Gemma-4-E2B raw-Metal port (2026-07, sessions 1–4 — the worked
-example is `knowledge/gemma4-raw-metal-port.md`; per-lever details in
-`GEMMA4_METAL_LOOP_STATE.md` in the coreai work tree). This doc generalizes: what
+Distilled from the Gemma-4-E2B raw-Metal port (2026-07; the worked
+example is `knowledge/gemma4-raw-metal-port.md`). This doc generalizes: what
 actually made the loop fast, which models the approach transfers to, and the physics
 that bound prefill and losslessness. Read this BEFORE proposing a raw loop for a new
 model.
@@ -52,13 +51,13 @@ problem; reach for a raw loop when the problem is **between** the ops.
 
 When NOT:
 - **Plain dense int4/int8** — the engine is already at the byte floor
-  (`reference: dense = Core AI ≥ MLX`); expected gain +0–10%, not worth permanent
+  (for dense models, Core AI ≥ MLX); expected gain +0–10%, not worth permanent
   kernel ownership. EXCEPTION: audit first — see the measured 3B iPhone gap in §5.
 - **MLA latent attention** — measured non-win (staged cross-head kernel: 0.93× at
   ≤2K ctx, 1.12× only at 4K). Do not re-propose outside a long-context niche.
 - Anything compute-bound.
 
-**Audit before proposing** (the never-blame-the-model rule): effective GB/s =
+**Audit before proposing**: effective GB/s =
 bytes-per-token ÷ measured tok/s on device, compared against what clean streams
 achieve on the same silicon (A19: mixed/gemma workloads ~44; clean int8 dense has
 measured into the 60s). If the engine is already near the ceiling, there is no glue

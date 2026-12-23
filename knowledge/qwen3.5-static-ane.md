@@ -22,7 +22,7 @@ phi3 / smollm3); none is a hybrid.
 The overlay's `models/ios/qwen3_5_ios.py` (June 2026, the source of the `ios-gpu/` static bundles on
 [mlboydaisuke/qwen3.5-0.8B-CoreAI](https://huggingface.co/mlboydaisuke/qwen3.5-0.8B-CoreAI)) is a
 **single `main` graph, query length 1 only**: `forward(input_ids, position_ids, in_step, causal_mask,
-key_cache, value_cache, conv_state, rec_state) → logits`, exported by `ondevice/export_qwen3_5_ios_fast.py`
+key_cache, value_cache, conv_state, rec_state) → logits`, exported by a separate script
 (not the CLI). It has no `load_embeddings` / `gather_embeddings` / `extend` / `prompt_opt` split, no
 query buckets {8, 16, 64}, no `export_static_shape_configs` / `export_hardware_constraints`, and Apple's
 `StaticShapeEngine` binds exactly two states (`key_cache`, `value_cache`) — the SSM `conv_state` /
@@ -68,8 +68,8 @@ Reading, one variable at a time:
 - Apple's dense static graphs are fp16 end to end (`primitives/ios/rms_norm.py` casts to fp32 only
   under `USE_HF_IMPL`), which is why they land 31/31 regions palettized.
 
-This is the compiler-side face of the June 2026 device result (`ondevice/_qwen_ios_fast_RESULTS.md`,
-beta OS, on-device JIT): an fp16-only gated-delta recurrence produced multilingual garbage on the ANE
+This is the compiler-side face of the June 2026 device result (beta OS,
+on-device JIT): an fp16-only gated-delta recurrence produced multilingual garbage on the ANE
 while the same chunk answered " Paris." on the GPU, and the fp32 version could not be compiled for the
 ANE. The release toolchain confirms the second half from the other side: fp32 is not an ANE element type.
 
@@ -91,7 +91,3 @@ second blocker of arm D. Until the fp16-recurrence question is answered (cheapes
 GPU, fp32 vs fp16 recurrence under the 24/24 oracle gate — no device needed), the family stays on the
 GPU paths in `pipelined-engine.md` (iPhone 17 Pro 69.7–74.0 tok/s decode-only pipelined, 42.5–45.4
 static fused-int8).
-
-Evidence: `~/code/coreai/coreai-models/exports/qwen3_5_0_8b_ios_fast_ct042/` (`RESULTS.md`, probe
-script, `aot_*.log`), `…/exports/qwen3_0_6b_ios_fp16_control/`,
-`2026-09-15-ane-s3-qwen35-static.md` (local, not published).

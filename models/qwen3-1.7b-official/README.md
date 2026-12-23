@@ -13,8 +13,8 @@ bundle needs a recipe entry and a transcript like any other. The measurements be
 | subtree | what | size | status |
 |---|---|---:|---|
 | `ios-gpu/` | dynamic int4 linear, pre-AOT'd h18p `.aimodelc` (2026-06-18, coreai-build 3600.67.5.8.1, beta toolchain) | 1.0 GB | **does not load on iOS 27.0 GA with the current Apple main engine** (`invalidState("Failed to find an extend function with the max context length of 40960")`, 2026-09-15) — needs a re-export; the same `4bit` preset exported with today's toolchain (dynamic IR, 934 MB) loads and decodes |
-| `ios/` (staged, not uploaded yet) | **iOS static IR**, Apple's registry iOS preset for `qwen3-1.7b` = `models/qwen3/qwen3_1_7b_6bit.yaml` (k-means **6-bit**, per-grouped-channel group 8; embeddings int8; `--max-context-length 4096`) | 1.3 GB | export 2026-09-15, coreai-torch 0.4.2 |
-| `ios-ane-h18p/` (staged, not uploaded yet) | **the same IR, AOT-compiled for the Neural Engine** (`xcrun coreai-build compile --platform iOS --preferred-compute neural-engine --architecture h18p`), 31/31 ANE regions | 1.7 GB | **device gate PASS 3/3** (below) |
+| `ios/` (not in the HF repo) | **iOS static IR**, Apple's registry iOS preset for `qwen3-1.7b` = `models/qwen3/qwen3_1_7b_6bit.yaml` (k-means **6-bit**, per-grouped-channel group 8; embeddings int8; `--max-context-length 4096`) | 1.3 GB | export 2026-09-15, coreai-torch 0.4.2 |
+| `ios-ane-h18p/` (not in the HF repo) | **the same IR, AOT-compiled for the Neural Engine** (`xcrun coreai-build compile --platform iOS --preferred-compute neural-engine --architecture h18p`), 31/31 ANE regions | 1.7 GB | **device check PASS 3/3** (below) |
 
 Apple's iOS *default* (`4bit_weight_palettized_group32`) was exported and gated too, and **fails**: raw-text
 prompts are token-exact, but the chat-templated turn (the only prompt carrying `<|im_start|>` / `<|im_end|>` /
@@ -22,7 +22,7 @@ prompts are token-exact, but the chat-templated turn (the only prompt carrying `
 [`gate-qwen3-1.7b-ane-4bit-FAIL.json`](gate-qwen3-1.7b-ane-4bit-FAIL.json). Apple's registry answer for
 this size is 6-bit, and 6-bit is clean.
 
-## Device gate (iPhone 17 Pro, iOS 27.0 24A437, `ondevice/_ane_gate`)
+## Device check (iPhone 17 Pro, iOS 27.0 24A437)
 
 fp32 `transformers` oracle, teacher-forced single-step sweep + free-run greedy incl. the stop, floor 0.1
 (rules: [`../../knowledge/minicpm5-1b.md`](../../knowledge/minicpm5-1b.md) §2026-09-15). Prompts: alphabet
@@ -47,7 +47,7 @@ Decode / prefill tok/s, round 1 / round 2 (A-B-C-A-B-C, 20 s between launches, 2
 | published `ios-gpu/` (June-beta AOT) | did not load | did not load | see Bundles |
 
 At equal byte width the GPU decodes faster on this model (the opposite sign of MiniCPM5-1B's 8-bit pair).
-The 6-bit ANE bundle that passes the gate was **not** speed-measured in this session.
+The 6-bit ANE bundle that passes the gate was **not** speed-measured in this run.
 
 ## Rebuild
 

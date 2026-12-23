@@ -1,20 +1,19 @@
-# Gemma-4 E2B mobile mixed-bit QAT weights — extraction + Core AI transplant (P4+P5c device, P5d Mac DONE)
+# Gemma-4 E2B mobile mixed-bit QAT weights — extraction + Core AI transplant (device and Mac results)
 
-## P6 DONE (2026-07-17) — OFFICIAL checkpoint replaces the .litertlm reverse-engineering (bit-exact)
+## OFFICIAL checkpoint (2026-07-17) replaces the .litertlm reverse-engineering (bit-exact)
 
 Google published the mobile mixed-bit QAT weights as a plain HF transformers checkpoint,
 `google/gemma-4-E2B-it-qat-mobile-transformers` (Apache-2.0, `quant_method: "gemma"`, wNa8o8),
 so the whole `litertlm_peek` reverse-engineering below is no longer needed as the SOURCE.
-**Proven bit-exact equivalent to our .litertlm extract**, so the swap is safe and the published
-conversion recipe stops reverse-engineering Google's binary.
+**Proven bit-exact equivalent to our .litertlm extract**, so the swap is safe.
 
-- **Equivalence test** (`litertlm-convert/scripts/gemma4_official_vs_litertlm_equiv.py`): all 13
+- **Equivalence test**: all 13
   weight families dequantize to `max|Δ|=0.0`, `code-exact=1.0`, `cos=+1.0` vs the validated
   extract. Official packing = UNSIGNED code minus midpoint (int4 −8, int2 −2); our extract stores
   two's-complement — different BYTES, identical VALUES. int8 (PLE gate/proj) genuinely signed.
   Per-row `weight_scale` bit-identical. `embed_tokens_per_layer.embedding_quantized [V,4480]` =
   35 layer-major 128-byte int4 blocks + `embedding_scale [V,35]`.
-- **Converter** (`scripts/gemma4_official_to_mixedbit_extract.py`): official checkpoint → the SAME
+- **Converter**: official checkpoint → the SAME
   four artifacts the export consumes (`gemma4e2b_mixedbit_weights.safetensors` + `.scale`,
   manifest, `gemma4e2b_fp32_norms.safetensors`, `final_norm.f32.npy`) by unpack→repack into our
   kernel layout. Output vs the litertlm extract: **312/313 packed tensors byte-identical**; the
@@ -22,7 +21,7 @@ conversion recipe stops reverse-engineering Google's binary.
   export requantizes it to int8 per-block-32 anyway). All 261 norm keys present, `skip_scale` =
   official `layer_scalar`. **Norms use official bf16, shift=0** (direct assignment; test:
   `|Δdirect| << |Δ(off+1)|`) — this ELIMINATES the fragile fp32-norm graph-attribution extract.
-- **Norm gate** (`scripts/gemma4_official_norm_gate.sh`): fp16 MLX oracle, official bf16 norms vs
+- **Norm gate**: fp16 MLX oracle, official bf16 norms vs
   litertlm fp32 norms, 3 canonical prompts → **FULL greedy match 40/40, 8/8, 35/35** (not even a
   near-tie fork). The 0.4% bf16 norm rounding is greedy-lossless. The official oracle's sky
   continuation reproduces the shipped `oracle_refs.json` fp16 EXACTLY.
@@ -30,30 +29,28 @@ conversion recipe stops reverse-engineering Google's binary.
   official extract, `--fused-ffn`) exports clean; llm-benchmark p128 g128 = decode **79.4** /
   prefill 80.7 vs the shipped litertlm bundle's 79.8 / 81.0 (parity, same graph/kernels).
   ⚠️ llm-runner `--raw-tokens` greedy crashes `NDArrayDescriptor.swift:139 Shape … 256 … source
-  shape 1` on BOTH bundles identically — the known Mac dynamic-query JIT limit (`coreai-env`;
+  shape 1` on BOTH bundles identically — the known Mac dynamic-query JIT limit (the
   static-S=1 llm-benchmark path is fine), NOT an official-swap regression.
 - **Repro**: `HF_HUB_DISABLE_XET=1` snapshot (or curl-resume the resolve URL — the metadata API
   504s intermittently and `snapshot_download` then falsely returns the local dir) →
-  `scripts/gemma4_official_to_mixedbit_extract.py --official <dir> --out out/gemma4e2b_extract_official`
+  convert the official checkpoint to the four artifacts above
   → export `--extract-dir out/gemma4e2b_extract_official --out-dir exports_official`.
-- **Not adopted/pushed yet**: switching the shipped export default source +
-  publishing the official-sourced recipe. E4B (`gemma-4-E4B-it-qat-mobile-transformers`) is a
-  NEW config (all-layer int4 MLP, int2 PLE) but 2258 MB/token ⇒ ~13-19 tok/s on A19 (byte floor) —
+- E4B (`gemma-4-E4B-it-qat-mobile-transformers`) is a NEW config
+  (all-layer int4 MLP, int2 PLE) but 2258 MB/token ⇒ ~13-19 tok/s on A19 (byte floor) —
   too heavy to ship. MTP drafters now public too: `gemma-4-*-it-assistant` (the Section-11 drafter,
-  non-quantized; `pre_projection [256,3072]` confirms our seam), incl. 12B/26B-A4B/31B for Stream C.
+  non-quantized; `pre_projection [256,3072]` confirms our seam), incl. 12B/26B-A4B/31B.
 
-> **META (2026-07-03, post-hoc):** the whole "why is Core AI slower than LiteRT/MLX, can fusion/MTP
-> fix it" investigation below re-derived what `coreai-vs-mlx-speed.md` already maps: dense CA≥MLX,
+> **Summary (2026-07-03):** the whole "why is Core AI slower than LiteRT/MLX, can fusion/MTP
+> fix it" investigation below agrees with what `coreai-vs-mlx-speed.md` already maps: dense CA≥MLX,
 > MoE at MLX parity via the `gather_qmm` kernel, ceiling = MLX parity = byte floor (no beat). gemma4
 > is the op-heavy-dense outlier LiteRT hand-fused; kernel tuning (already BW-bound 43.5 GB/s) and MTP
-> (ALU-bound A19 ⇒ wash) both have no upside. **Read `coreai-vs-mlx-speed.md` before any future
-> Core-AI-speed investigation.** The shippable win here is the +20% decode; 57 needs a gemma-specific
-> fused loop that only ties LiteRT.
+> (ALU-bound A19 ⇒ wash) both have no upside. The shippable win here is the +20% decode; 57 needs a
+> gemma-specific fused loop that only ties LiteRT.
 
-## P5d DONE (2026-07-15) — Mac MTP measured: ENGINE PARITY, not 150-185; the ceiling is the host encode tax
+## Mac MTP measured (2026-07-15): ENGINE PARITY, not 150-185; the ceiling is the host encode tax
 
-The P5c loop rehosted on the Mac (`coreai/_mtp_mac/`, standalone SwiftPM CLI on the bare CoreAI
-framework; C1 discipline: owned MTLBuffers + `AsyncValue` zero-copy binds + `fn.encode(to:
+The device MTP loop rehosted on the Mac (standalone SwiftPM CLI on the bare CoreAI
+framework; owned MTLBuffers + `AsyncValue` zero-copy binds + `fn.encode(to:
 ComputeStream)` + fp16 row-argmax straight off the logits buffer — no [1,S,vocab] flatten).
 M4 Max, GEN=256, greedy, full-length BASE warm pass so per-position-length specialization is
 outside the timed runs. **LOSSLESS 256/256 vs the verify-graph baseline on all three prompts.**
@@ -74,13 +71,13 @@ outside the timed runs. **LOSSLESS 256/256 vs the verify-graph baseline on all t
   2.19 tokens / 25 ms = 84 tok/s = exactly engine parity, because the pipelined engine's own
   12.1 ms/token is the SAME encode tax hidden by overlapping encode(N+1) with GPU(N).
 - **Conclusion: the 84→150-185 envelope is refuted for a host-driven loop** — it assumed verify
-  rides the engine's per-token cost. See P5e below: the engine-integration ceiling itself is
+  rides the engine's per-token cost. See the GPU-chained round below: the engine-integration ceiling itself is
   lower than that projection, and we reached it WITHOUT engine surgery.
 
-## P5e DONE (2026-07-15, same session) — GPU-CHAINED round: 96.3 tok/s (1.16× engine), and the S=4 ceiling is now fully mapped
+## GPU-CHAINED round (2026-07-15): 96.3 tok/s (1.16× engine), and the S=4 ceiling is now fully mapped
 
 The encode tax can't be removed, but everything else can be folded under ONE drain per round.
-Mechanism (all in `coreai/_mtp_mac/`, no engine patch):
+Mechanism (no engine patch):
 - **drafter re-export adds an in-graph `amax` output** (`torch.argmax(logits).int()` — export
   script + `gemma4_mtp_drafter.py`, 2026-07-15). Draft tokens never round-trip to the host.
 - **buffer aliasing via `AsyncValue(unsafeBuffer:byteOffset:)`**: draft i's `amax` output binds
@@ -88,7 +85,7 @@ Mechanism (all in `coreai/_mtp_mac/`, no engine patch):
   the same slot; draft i+1's `hidden` binds draft i's `proj_hidden` buffer directly.
   byteOffset=4 (int32 element) binds are ACCEPTED by the runtime, and in-flight encodes on one
   ComputeStream execute in encode order with inputs referenced at EXECUTION time (probe:
-  PROBE=1, argmax + proj cos 1.000000 vs the CPU-synced reference).
+  argmax + proj cos 1.000000 vs the CPU-synced reference).
 - Round = encode d1,d2,d3,verify back-to-back (CPU), one drain, then CPU acceptance/argmaxes.
 
 | prompt (GEN=256, greedy) | engine | classic MTP | **chained** | tokens/round | vs engine |
@@ -107,36 +104,33 @@ Byte-lossless vs BASE 256/256 on both. Round = 22.7 ms = drafts-encode ~3 + veri
    same ~22.7 ms round. **The earlier "engine integration ⇒ 130-150" projection is refuted;
    the true S=4 engine-integration ceiling is ~96-100 sky-class, and the chained harness
    already delivers it.**
-3. **S=8 is refuted by the α-oracle at depth 7** (`gemma4_mtp_alpha_oracle.py`, now
-   `G_STEPS=7` env-selectable): aggregate tokens/step 3.31, but the gain is all in
+3. **S=8 is refuted by the α-oracle at depth 7**: aggregate tokens/step 3.31, but the gain is all in
    structured tasks (primes 5.29, tea 4.11); chat-class barely moves (sky 2.56, photo 2.14,
    creative 1.58). With ~+1 ms encode per extra draft and ~28 ms rounds, sky-class S=8 ≈ 91
    tok/s < S=4's 96.3. S=8 would pay ONLY on structured/extractive workloads (tea ~147) —
    a task-adaptive S is the only way it earns its keep.
 
-Ladder after this session (Mac, same arch): stock engine 82.9 < **chained MTP 96.3** <
+Ladder (Mac, same arch): stock engine 82.9 < **chained MTP 96.3** <
 LiteRT-LM 113 < MLX 151. Remaining honest levers: task-adaptive S (structured workloads),
 or nothing — the runtime encode floor bounds everything else.
 ⚠️ note for the device loop: the re-exported drafter now has THREE outputs (logits,
 proj_hidden, amax); PipelinedBench's MtpDecoder binds two — bind amax to a scratch buffer
-(or ignore-if-supported) before any device rerun.
-- ⚠️ Session prerequisite: ALL beta1-era `.aimodel` exports abort on the beta3 runtime
-  (26A5378j) with `LLVM ERROR: cannot unwrap empty odiec_module_t` — the known leaderboard-P0
-  churn. The mixedbit family (decode_ffnfused / verify_s4 / mtp_drafter) was re-exported with
+(or ignore-if-supported).
+- ⚠️ ALL beta1-era `.aimodel` exports abort on the beta3 runtime
+  (26A5378j) with `LLVM ERROR: cannot unwrap empty odiec_module_t`. The mixedbit family (decode_ffnfused / verify_s4 / mtp_drafter) was re-exported with
   the b2 toolchain (same scripts, no recipe change): loads clean, speed parity (82.9 vs 84.2),
-  quality lossless. beta1 originals parked as `exports/<name>.beta1`.
+  quality lossless.
 
-## P5c DONE (2026-07-03) — MTP spec-decode runs on device; refutes "verify is free" on ALU-bound A19
+## MTP spec-decode runs on device (2026-07-03); refutes "verify is free" on ALU-bound A19
 
-Full MTP loop shipped and measured on the iPhone (PB_MTP=1, `ondevice/PipelinedBench/Sources/
-MtpDecoder.swift`; two host-driven AOT/JIT bundles). **The drafter transplant WORKS: 2.40
+Full MTP loop shipped and measured on the iPhone (two host-driven AOT/JIT bundles). **The drafter transplant WORKS: 2.40
 tokens/verify-step on device, matching the α-oracle's 2.5** (the drafter drafts as Google trained
 it). Warm speedup over the verify-graph-as-decoder baseline = **1.79×** (14.3 → 25.7 tok/s, draft
 19 ms/round warm).
 
-**But MTP does NOT beat the plain mixed-bit decode bundle (P4b fresh 36.5 tok/s > MTP 25.7), and
+**But MTP does NOT beat the plain mixed-bit decode bundle (fresh 36.5 tok/s > MTP 25.7), and
 that is the real finding:** the envelope in the "MTP drafter — RESOLVED" section assumed a 4-token
-verify ≈ one decode step (true only when decode is BANDWIDTH-bound). P4b already measured this
+verify ≈ one decode step (true only when decode is BANDWIDTH-bound). The iPhone decode run below already measured this
 graph is **ALU/dispatch-bound on the A19** (prefill ≈ decode, 43 GB/s ⇒ compute-bound not
 byte-bound). So the S=4 verify costs ~2.6× a decode step (70 ms/round vs the decode bundle's 27
 ms/token — the 262144-row head + FFN run 4× the FLOPs), and at 2.4 accepted tokens/round the
@@ -145,30 +139,30 @@ lever; on the compute-bound A19 mixed-bit graph it's a wash-to-loss.** It WOULD 
 bandwidth-bound device/runtime (the Mac dispatch-bound path, or a future weight-bound A-series
 kernel), or (b) if the verify head is shrunk so S=4 isn't 4× the head cost (vocab-prune / two-stage
 head), or (c) paired with the decode graph as the base instead of a full S=4 verify (draft-cheap,
-verify-cheap asymmetry). Numbers/tokens: `ondevice/_pipelined_dev_mtp_r{3,4}.log`.
+verify-cheap asymmetry).
 
 Losslessness: MTP greedy matches the baseline for a 4-token prefix then forks and RE-CONVERGES
 (e.g. `...496, [1822 vs 14853], 2934, 236888, ...`) — the documented fp16 near-tie fork class
 (batched S=4 attention reduces in a different order than S=1; argmax flips at ties, greedy heals),
 NOT a logic bug. A bitwise-lossless claim needs a weight-bound verify == decode numerics path.
 
-Artifacts (all uncommitted): `models/macos/gemma4_mtp_drafter.py` (Section-11 transplant torch
+Artifacts: `models/macos/gemma4_mtp_drafter.py` (Section-11 transplant torch
 module + static int8 activation fake-quant at the 18 QAT boundaries — fp16-only drafting drops α),
 `gemma4_mixedbit_verify.py` (S=4 companion, extra `activations` + slot-11/14 kv-row outputs),
 `gemma4_metal_mlp_m4.py` (M=4 verify kernels: weights read once for 4 rows, float4 across M),
-exports `export_gemma4_mtp_drafter.py` / `export_gemma4_mixedbit_verify_pipelined.py`, gates
+exports `conversion/export_gemma4_mtp_drafter.py` / `conversion/export_gemma4_mixedbit_verify_pipelined.py`, gates
 `_smoke/check_gemma4_mtp_drafter_parity_real.py` (torch 2.043 tok/step vs tflite 2.000) +
 `gate_gemma4_mixedbit_verify_s4.py` (France 8/8 exact drafts) + `gate_gemma4_mtp_drafter_bundle.py`
 (GPU-runtime argmax 5/5). Drafter AOT h18p FAILS (ANE f32/f16 verify in the post_proj RMSNorm) →
 loads as JIT `.aimodel` (small static graph, specializes once); verify uses AOT `.aimodelc`.
-**Extraction extras** (litertlm-convert): `scripts/extract_gemma4_drafter_extras.py` (norms /
-q-norms / skip-scales / rope freqs / post_proj int8 / softcap 30) + `gemma4_drafter_act_quant.json`
-(18 activation scales) + `gemma4_drafter_real_cases.py` (MLX→tflite parity cases).
+**Extraction extras:** norms /
+q-norms / skip-scales / rope freqs / post_proj int8 / softcap 30, 18 activation scales, and
+MLX→tflite parity cases.
 
-## P4 DONE (2026-07-03) — iPhone 17 Pro: fresh decode 36.5 / prefill 51.7 (+20%/+28% over ship)
+## iPhone 17 Pro (2026-07-03): fresh decode 36.5 / prefill 51.7 (+20%/+28% over ship)
 
-PipelinedBench (stock engine, AOT h18p `.aimodelc`, `PB_MODEL=gemma4_e2b_mixedbit_device`,
-p128 g256 ×2, logs `ondevice/_pipelined_dev_mixedbit_r{1,2,3}.log`):
+PipelinedBench (stock engine, AOT h18p `.aimodelc`,
+p128 g256 ×2):
 
 | run | trial1 decode | trial2 decode | prefill | state |
 |---|---|---|---|---|
@@ -187,15 +181,11 @@ p128 g256 ×2, logs `ondevice/_pipelined_dev_mixedbit_r{1,2,3}.log`):
   token 2 "appears"→"is", France "**Paris**."→" Paris."), coherent correct answers — the
   documented engine-vs-delegate fp16 class; quality anchor stays the python-delegate 3/3 id-exact.
 - Loads: cold 6.6 s / warm 2.5-2.8 s (AOT, no on-device specialization).
-- **Paths to 57**: (a) A19 kernel tuning session (vectorized unpack, fp16 accumulate, R/SGY sweep,
-  or TensorOps int8 quantized-matmul path per WWDC330); (b) **P5c MTP** — measured tokens/step
-  2.506 ⇒ 36.5 × ~2.2 ≈ **~80 fresh** (verify S=4 amortizes the unpack, so the multiplier holds
-  on an ALU-bound graph too). MTP alone clears 57 even at today's kernels.
 
 ### Kernel-probe CORRECTION (2026-07-03, same day) — the kernels were never the problem
 
 A19 kernel sweep (`conversion/export_gemma4_kprobe_int2.py` → 4 tiny bundles, 6×int2-FFN +
-262144-row head = 185 MB/run, PB_MM harness, logs `ondevice/_pipelined_dev_kp_*.log`):
+262144-row head = 185 MB/run):
 
 | variant | warm_med ms | warm_min |
 |---|---|---|
@@ -210,26 +200,25 @@ no better). Revised token accounting: prefill 51.7 tok/s = 19.3 ms ≈ pure BW a
 GRAPH is at the BW limit already; decode 27.4 ms = prefill + **~8 ms/token serialized sampler
 roundtrip** (same class as the int4lin tbl bundle's measured +13 ms sampler tax; the earlier
 "custom kernels underperform on A19" diagnosis was WRONG — an artifact of r1's invalid
-just-installed numbers). ⇒ Kernel tuning is closed (no re-export); the decode levers are
+just-installed numbers). ⇒ Kernel tuning gives no gain (no re-export); the decode levers are
 **(1) MTP verify amortization (1 sampler roundtrip per ~2.5 accepted tokens → ~90 fresh
-projected) and (2) engine sampler/command-buffer fusion** (the G-TBL lever, engine surgery).
-- Device traps (new): **just-installed runs measure ~60% low** after a 2 GB push (r1 13.8 vs 36.5
+projected) and (2) engine sampler/command-buffer fusion** (engine surgery).
+- Device traps: **just-installed runs measure ~60% low** after a 2 GB push (r1 13.8 vs 36.5
   settled — far beyond the −15% precedent; wait minutes + rerun); back-to-back runs droop trial2
   by 16-29% (thermal) — fresh = trial1 of a settled run.
 
 **Goal:** match/beat LiteRT-LM's Gemma-4 iPhone decode (30.8 tok/s sustained, 0.146 J/tok,
-4,074 tok/1% — the ONLY model where LiteRT beats Core AI on iPhone; see
-`litertlm-convert/reports/litert-community-vs-mlx-coreai.md`) by transplanting Google's mobile
+4,074 tok/1% — the ONLY model where LiteRT beats Core AI on iPhone) by transplanting Google's mobile
 QAT mixed 2/4/8-bit weights into the Core AI gemma4 runtime. Core AI today: E2B VL 25.5 tok/s
 (int4linsym, 2.0 GB). The gap driver is bytes/token, not kernels — LiteRT loses on every generic
 model on Apple GPU (WebGPU delegate), it wins Gemma only via the recipe below.
 
-## Phase 0 result (2026-07-02): recipe fully decoded, weights extractable
+## Recipe fully decoded, weights extractable (2026-07-02)
 
 **Artifact:** `litert-community/gemma-4-E2B-it-litert-lm` / `gemma-4-E2B-it.litertlm` (2.59 GB)
-→ `litertlm-convert/src_models/gemma-4-E2B-it-litert-lm/`.
+→ `src_models/gemma-4-E2B-it-litert-lm/`.
 **Extraction:** `litert_lm_builder.litertlm_peek.peek_litertlm_file(path, dump_dir, stream)`
-(in `litertlm-convert/.venv`) dumps all 12 sections → `litertlm-convert/out/gemma4e2b_extract/`.
+dumps all 12 sections → `out/gemma4e2b_extract/`.
 Per-tensor map (name/type/shape/bytes/nscale/nzp): `out/gemma4e2b_extract/decode_weight_map.json`
 (parse = `ai_edge_litert.schema_py_generated`, mmap the .tflite, walk Model→Subgraph(0)→Tensors,
 buffer size via `Buffers(t.Buffer()).DataLength()`).
@@ -268,8 +257,8 @@ buffer size via `Buffers(t.Buffer()).DataLength()`).
   is LiteRT's Gemma win, quantified).
 - PLE tables: 35 × [262144,256] INT4 (1.17 GB, mmap/gather-only). Drafter: 22 tensors INT4/INT8.
 
-### P1 DONE — portable extraction
-`litertlm-convert/scripts/extract_gemma4_mixedbit.py` → `out/gemma4e2b_extract/
+### Portable extraction
+Output: `out/gemma4e2b_extract/
 gemma4e2b_mixedbit_weights.safetensors` (335 tensors, 2.09 GB packed: embed 1 / ple_table 35 /
 decode 277 / drafter 22) + `gemma4e2b_mixedbit_manifest.json` (per-tensor shape/bits/qdim/zp0).
 Keys: `decode.layer_NN.{attn.{q,k,v,o}, mlp.{gating1,gating2,down}, ple.{gate,proj}}`,
@@ -299,23 +288,15 @@ BW-bound iPhone a 4-token verify costs ≈ one decode step, so expected tokens/s
 is ~1+α+α²+α³ (α .7 → ~2.2×, α .8 → ~2.5×). Envelope: Mac 84 → ~150-185 (would pass LiteRT 113
 and MLX 151); iPhone 45 → ~80-100 fresh vs LiteRT's 57.
 
-**P5 plan:** (b) MLX α-oracle — implement the drafter in mlx cross-attending the main cache,
-measure α on real prompts = the go/no-go gate; (c) Core AI integration — drafter as a tiny extra
-graph (packed-embed gather + int8/int4 transplant machinery all exists), verify companion graph
-S=4 (matvec kernels need M>1 or verify rides MPSGraph int4lin), Stream C spec-decode loop (C2
-draft-model slot).
+### α measured (2026-07-03) with the REAL drafter tflite: tokens/step 2.51
 
-### P5b DONE (2026-07-03) — α measured with the REAL drafter tflite: tokens/step 2.51
-
-**Method (better than the planned MLX reimplementation):** Section 11 runs directly on the
+**Method:** Section 11 runs directly on the
 ai_edge_litert CPU interpreter (XNNPACK executes the composite decompositions bundled as
 subgraphs 1-29; **0.02 s/invoke**) — Google's quantized drafter bit-exact, zero transplant risk.
 The MLX fp16 main model (the delegate-id-exact oracle host) supplies greedy targets + the
-cross-runtime seam buffers. `litertlm-convert/scripts/gemma4_mtp_alpha_oracle.py`
-(results `_gemma4mb_mtp_alpha.{log,json}` in coreai/).
+cross-runtime seam buffers.
 
-**Seam contract (all verified against `llm_litert_mtp_drafter.cc` + graph dumps
-`_gemma4mb_drafter_dump.txt`):**
+**Seam contract (all verified against `llm_litert_mtp_drafter.cc` + graph dumps):**
 - `Draft(position=p, token_id=seq[p])`: drafter `input_pos = p-1` (the hidden's position),
   `param_tensor[1,1,1,7] = [p-1, p, p, 0,0,0,0]` (int32; = LlmRuntimeParams: cache write window
   + bmm end-channel ⇒ in an oracle, just the valid-cache length), `mask` = **bool** causal
@@ -349,13 +330,13 @@ cross-runtime seam buffers. `litertlm-convert/scripts/gemma4_mtp_alpha_oracle.py
 projected-activations chaining works). Accept hist (0..3): [134, 82, 45, 148] — 36% of steps
 accept the full 3 drafts.
 
-**Gate verdict: α1 0.672 = gray zone by the letter (0.5–0.7), but GO by the metric that sets
-speed:** measured 2.506 tokens/verify-step ≥ the ~2.2 the "α=0.7 GO" envelope promised (the α1
+**Gate verdict: α1 0.672 = gray zone by the letter (0.5–0.7), but it passes by the metric that sets
+speed:** measured 2.506 tokens/verify-step ≥ the ~2.2 of the α=0.7 estimate (the α1
 gate under-counts because chain conditionals exceed α1). Net of ~13.5% draft cost (3 × 4.5%):
 **~2.2× expected — Mac 84 → ~185, iPhone 45-proj → ~99 fresh; worst case (creative) 1.37× →
 iPhone ~62, still > LiteRT 57.** Caveats: α measured vs the fp16 oracle as target (device engine
 near-tie forks may shave a few points); chat-style usage skews to the explanatory/structured
-rows. P5c recommendation: GO.
+rows.
 
 ## Why transplant works (vs re-QAT)
 These are Google's QAT weights FOR this exact config — transplanting the quantized values bit-exact
@@ -363,29 +344,28 @@ and dequantizing identically (per-channel affine) reproduces LiteRT's numerics b
 No training, no quality risk beyond runtime numerics. (The `q4_0-unquantized` HF release is a
 DIFFERENT QAT run for uniform 4-bit — do not mix.)
 
-## P2 progress (2026-07-02, same session)
+## Weight families and architecture (2026-07-02)
 - **All weight families verified vs MLX oracle** (`mlx-community/gemma-4-e2b-it-4bit` dequant),
   layer-0 cos: q .910 / k .944 / v .948 / o .915 / gate .926 / up .931 / down .943 / ple.gate .952
   / ple.proj .963 — cross-terms ≈0 ⇒ **gating1=gate_proj, gating2=up_proj** resolved.
-- **Architecture = the public E2B arch exactly** (my initial "mobile differs" read was wrong):
+- **Architecture = the public E2B arch exactly**:
   L4/9/14/19/24/29/34 = global-attn, head_dim **512** (q [4096,1536], kv [512,1536]); sliding
   layers head_dim 256 (q [2048,1536], kv [256,1536]); L15–34 FFN 12288 = `use_double_wide_mlp`.
   All of this is config-driven in `mlx_lm/models/gemma4_text.py` (global_head_dim / 
   num_kv_shared_layers / use_double_wide_mlp) → perfect reference implementation + oracle host.
 - **fp32 norms extracted** → `gemma4e2b_fp32_norms.safetensors` (261 tensors,
-  `scripts/extract_gemma4_norms.py`, consumer-scope attribution buffer-level across all 976
+  consumer-scope attribution buffer-level across all 976
   subgraphs — names are anonymized `jax2tf_arg_N`/deduped `arith.constantN`):
   - 5 residual norms × 35 layers = real learned vectors (values ~0.05–75 ⇒ stored EFFECTIVE
     scale; HF/(1+w) convention ⇒ subtract 1 when mapping — verify in oracle).
   - **q_norm/k_norm = per-layer SCALARS** (nuniq=1, e.g. L00 q=0.9846 k=0.1269; L04 k=0.0648)
     = attention temperature per layer; k_norm absent L15+ by construction (no K computed).
-  - **skip_scale = per-layer learned scalar** (`_maybe_apply_skip_scale`, e.g. L10=0.4438) —
-    find its application point + MLX equivalent before the oracle run.
-  - TODO: final_norm regex missed (the 1×(1536,) consumed by `StatefulPartitionedCall:N`) — grab it.
+  - **skip_scale = per-layer learned scalar** (`_maybe_apply_skip_scale`, e.g. L10=0.4438).
+  - final_norm is the 1×(1536,) consumed by `StatefulPartitionedCall:N`; a name regex misses it.
   - ple_projection_norm = real vector (256,).
 
-## P2 DONE — transplant verified end-to-end (2026-07-02)
-`scripts/gemma4_mixedbit_oracle.py` dequantizes everything and injects into
+## Transplant verified end-to-end (2026-07-02)
+An MLX oracle dequantizes everything and injects into
 `mlx_lm.models.gemma4_text.Model` (540 params, `load_weights(strict=True)`), greedy-decodes.
 Conventions settled by direct comparison with the MLX checkpoint (all cos ≥0.9987):
 - norms = direct assignment (MLX `nn.RMSNorm` consumes effective scales — NO (1+w) shift);
@@ -395,7 +375,7 @@ Conventions settled by direct comparison with the MLX checkpoint (all cos ≥0.9
 - embed ≡ lm_head bit-identical (tied) — `tie_word_embeddings=True` correct;
 - PLE = 35 × [262144,256] tables concat axis=1 → embed_tokens_per_layer [262144,8960].
 
-**Greedy match vs `litert-mac-verify --greedy` (same prompt, "Why is the sky blue?"):**
+**Greedy match vs LiteRT-LM greedy (same prompt, "Why is the sky blue?"):**
 14-token EXACT prefix ("The sky appears blue due to a phenomenon called **Rayleigh
 scattering**. Here"), then a synonym fork ("Here's a breakdown" vs "Here is a detailed
 breakdown") that MOVES with oracle dtype (bf16 "of the process" → fp16 "of why" = LiteRT's
@@ -406,21 +386,13 @@ Bonus datapoint: LiteRT-LM Gemma4-E2B on Mac M4 Max (WebGPU): **decode 113.2 / p
 tok/s** — their Mac decode BEATS our current E2B int4linsym engine (82.4 tbl) purely on bytes
 (777MB vs 2.0GB), while their prefill is 20–80× slower than ours. Byte-parity thesis reconfirmed.
 
-## Plan
-1. ~~P1 extract~~ ✅  2. ~~P2 oracle~~ ✅  3. ~~P3 Core AI receiving end (Mac)~~ ✅ (below)
-4. **P4 — device**: iPhone PipelinedBench (A19), AOT h18p required (large graph). **Goalposts
-   REVISED (2026-07-03): LiteRT Gemma4 iPhone = 57 tok/s FRESH** (the 30.8 in
-   `litert-community-vs-mlx-coreai.md` is the SUSTAINED/energy-protocol number — do not mix
-   conditions). Fresh-vs-fresh today: our int4lin tbl 30.3 (~1.15 GB/tok → ~35 GB/s effective)
-   vs LiteRT 57 (777 MB → ~44 GB/s effective) — their lead = 1.48× bytes × ~1.27× kernel
-   efficiency. Mixed-bit at our current effective BW projects **~45 tok/s fresh** (35/0.783);
-   beating 57 fresh needs (a) LiteRT-class effective BW (44 GB/s) and/or (b) the extracted MTP
-   drafter as spec-decode (~1.3–2× on greedy; 22 tensors already in the extraction — natural P5,
-   rides Stream C machinery). Sustained target stays ≥30.8 at byte parity (similar DRAM energy).
-   Success gates: fresh ≥45 confirms the byte thesis; fresh ≥57 wins outright; quality =
-   greedy-match vs the python-delegate ids; prefill lead intact.
+## LiteRT iPhone baseline: fresh vs sustained (2026-07-03)
+**LiteRT Gemma4 iPhone = 57 tok/s FRESH**; the 30.8 tok/s figure is the SUSTAINED/energy-protocol
+number, so do not mix conditions. Fresh-vs-fresh before the transplant: our int4lin tbl 30.3
+(~1.15 GB/tok → ~35 GB/s effective) vs LiteRT 57 (777 MB → ~44 GB/s effective): their lead = 1.48×
+bytes × ~1.27× kernel efficiency.
 
-## P3 DONE (2026-07-02) — the transplant runs on Core AI, quality gate PASS
+## The transplant runs on Core AI (2026-07-02), quality check PASS
 
 **Bundle:** `coreai-models/exports/gemma4_e2b_mixedbit_decode/` (1.9 GB, `--max-ctx 4096`) via
 `conversion/export_gemma4_mixedbit_decode_pipelined.py`. Per-token read audit: INT2 383.8 +
@@ -445,13 +417,13 @@ INT4 328.5 + INT8 39.4 + fp16 k/v 28.3 + scales ≈ **783 MB/token** (shipped in
 - Kernel GPU parity on real extract tensors (int2 FFN L20 / int4 FFN L00 / attn.q / full lm_head):
   rel_l2 3–7e-4 (fp16 I/O class), cos 1.000000, head argmax exact.
 
-### Quality gate (python GPU delegate, id-exact vs the P2 MLX oracle) — 3/3 PASS
+### Quality check (python GPU delegate, id-exact vs the MLX oracle) — 3/3 PASS
 Same raw ids (BOS + spm template), S=1 steps, host argmax:
 - "Why is the sky blue?" — **== fp16 oracle EXACT 32/32** (forks from the bf16 oracle exactly at
   the known dtype-fork position 20);
 - "What is the capital of France?" — **8/8 EXACT** (both dtypes, incl. the `**Paris**.` tokens);
 - "Explain photosynthesis in one sentence." — **32/32 EXACT** (both dtypes).
-Stronger than the P2 pass standard (14-token prefix + margin fork); exercises 35 layers, both
+Stronger than the MLX-oracle pass standard (14-token prefix + margin fork); exercises 35 layers, both
 attn types, KV sharing, PLE, packed-table gathers, both kernels, softcap head over ~120 engine
 steps. Oracle refs live in the bundle dir (`oracle_refs.json`).
 - ⚠️ python-runtime harness notes: every new position_ids length triggers a delegate
@@ -463,32 +435,31 @@ steps. Oracle refs live in the bundle dir (`oracle_refs.json`).
   at token 2 ("appears"→"is"), France at 6 ("**Paris**."→"Paris."), answers correct and fluent;
   NOT warmup/KV pollution (same with `--warmup off`). Same engine-vs-delegate fp16-numerics class
   as the shipped bundles' "Mac-engine determinism fork" (granite precedent: judge by the gate).
-  Device gate in P4 should anchor on the python-delegate ids + in-app behavior.
+  A device check should anchor on the python-delegate ids + in-app behavior.
 
 ### Speed (M4 Max, llm-benchmark Release, chunk=1, p128 g256, n=3)
 Base bundle **decode 78.1 / prefill 80.1 tok/s** — parity with the shipped int4lin `--tbl`
 (77.0–78.9) despite 2.6× fewer bytes/token: at 783 MB/token this is only ~61 GB/s effective —
 **the Mac is dispatch/ALU-bound on this graph, not bandwidth-bound**. Runtime ladder measured on
 this Mac, same arch: Core AI pipelined 78 / LiteRT-LM 113.2 / **MLX 151**
-(`litertlm-convert/scripts/gemma4_mlx_decode_bench.py`, ~166 GB/s effective) — the gap to
+(~166 GB/s effective) — the gap to
 113–151 is RUNTIME-class (fused loop vs per-op delegate), not arch- or byte-bound.
 
-**`--fused-ffn` (+8%): decode 84.2 / prefill 86.1.** The one dispatch lever NOT killed by the
-2026-06-10 Lever-B closure (glue fusion = wash because MPSGraph already fuses elementwise; SDPA
+**`--fused-ffn` (+8%): decode 84.2 / prefill 86.1.** The one dispatch lever that was not ruled out on
+2026-06-10 (glue fusion = wash because MPSGraph already fuses elementwise; SDPA
 fold = occupancy regression): merge the two REAL gate/up matvecs + gelu + mul into ONE kernel
 dispatch (`build_gateup_int2sym_kernel` / `build_gateup_int4aff_kernel`, fp32 precise-tanh gelu
 in the epilogue; France gate stays 8/8 id-exact). FFN goes ~5 dispatches → 2 per layer. This is
-the P4 default too (fewer launches + activation read once also help the device). Remaining Mac
+the device default too (fewer launches + activation read once also help the device). Remaining Mac
 ideas are each ≤~2-3%: pre-FFN-norm folded into the gateup prologue (rides the same dispatch),
 PLE-block fusion (6 tiny int8 ops → 1-2 kernels); MLX-class 151 is unreachable inside the
-per-op delegate (measured precedent), so Mac stops here unless the engine itself changes.
-The byte win is aimed at the **bandwidth-bound A19** (P4).
+per-op delegate (measured precedent), so the Mac is at its limit unless the engine itself changes.
+The byte win is aimed at the **bandwidth-bound A19**.
 
 ## Repro commands
 ```bash
-cd ~/code/litertlm-convert
-HF_HUB_DISABLE_XET=1 .venv/bin/python -c "from huggingface_hub import snapshot_download as d; d('litert-community/gemma-4-E2B-it-litert-lm', local_dir='src_models/gemma-4-E2B-it-litert-lm')"
-.venv/bin/python -c "
+HF_HUB_DISABLE_XET=1 python -c "from huggingface_hub import snapshot_download as d; d('litert-community/gemma-4-E2B-it-litert-lm', local_dir='src_models/gemma-4-E2B-it-litert-lm')"
+python -c "
 import sys
 from litert_lm_builder import litertlm_peek as peek
 peek.peek_litertlm_file('src_models/gemma-4-E2B-it-litert-lm/gemma-4-E2B-it.litertlm','out/gemma4e2b_extract',sys.stdout)"

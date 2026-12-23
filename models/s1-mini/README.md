@@ -214,7 +214,7 @@ producing nothing.
 ## Reproduce
 
 ```bash
-cd ~/code/coreai/coreai-models && .venv/bin/python \
+cd <work>/coreai-models && .venv/bin/python \
   ../coreai-models-community/conversion/export_s1_mini_decode_pipelined.py int8lin
 
 python3 ../coreai-models-community/conversion/coreai_gate.py \

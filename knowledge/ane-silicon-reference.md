@@ -132,6 +132,6 @@ table, not a property of the op.
   the paper's verdict table reinforces it with measurements.
 - ANEForge is a Mac-side research instrument at most — unentitled private API, version-fragile, not
   App Store material.
-- Adjacent literature if a tokens/joule lane opens: the paper cites concurrent ANE LLM work
+- Adjacent literature: the paper cites concurrent ANE LLM work
   ("Orion", 2026), on-device LLM roofline benchmarking (Bi 2026), and sustained mobile NPU-vs-GPU
   LLM studies (Tummalapalli 2026).

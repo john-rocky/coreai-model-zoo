@@ -39,7 +39,7 @@ GPU sampler encode, against a bogus first token sampled from a not-yet-written l
 (observed under the composite sampler after the 0.2.0 merge). Upstream #121 (aff0bb2) later
 gave the composite sampler a per-call `MPSGraphExecutableExecutionDescriptor` — the shared one
 corrupted scratch across in-flight steps, the same class of symptom. Re-measured with #121 in
-the tree (macOS, qwen3-0.6b 4-bit dynamic, release, drain vs. none interleaved, GPU lock held):
+the tree (macOS, qwen3-0.6b 4-bit dynamic, release, drain vs. none interleaved):
 single turn N=20/arm, 200 tokens — greedy **354.5 → 538.5 tok/s (+52%)**, temperature 0.7
 **336.6 → 481.0 (+43%)**, greedy output token-identical across all 40 runs, zero repeated
 words / doubled punctuation in the sampled runs; multi-turn (generate → partial `reset(to:)` →
@@ -48,8 +48,6 @@ streams identical, sampled runs clean. Removed in zoo-0.4 (`8c6f804`). What the 
 model step and the sampler share one `MTLCommandQueue`, and upstream's own constrained path
 (#169/#170) commits the sampler straight after `function.encode(to:)` with no drain. Residual:
 **not measured on iOS**; the other `currentWorkCompleted()` sites (reset/teardown) stay.
-Harness: `~/code/coreai/_zoo04_harness/` (`forkturns` = fork by path, `hybrid2turn` = kit by
-path).
 
 ## What a model needs to ride the engine
 

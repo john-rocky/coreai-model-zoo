@@ -109,7 +109,7 @@ failed`). But the **static-shape encoder compiles and runs on the Neural Engine*
 **byte-identical text** for all three contents. So **0.99 cos was good enough downstream; no
 precision mitigation (palettize / high-precision softmax) was needed** — verify the end-to-end
 *text*, not just the cos. Fixed shape is the prerequisite for ANE; the remaining lever is the
-decoder's own static-shape ANE rework (the energy/mJ-per-token gate is the thesis proof).
+decoder's own static-shape ANE rework.
 
 ## Runtime traps (the python loop — all gone on the real engine)
 

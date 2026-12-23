@@ -120,19 +120,19 @@ property, and on the GPU-pipelined path the LUT dequant is *slower* than linear 
 
 ### ANE: right architecture class, wrong size — re-tested 2026-09-15 with Apple's stock static export
 
-The 2026-08 reasoning above ("overruns the ANE working set") was never measured; the Neural Engine
-rollout of 2026-09-15 did the measurement. `conversion/export_ane_stock.py Nanbeige/Nanbeige4.1-3B`
+The 2026-08 reasoning ("overruns the ANE working set") was not measured until
+2026-09-15. `conversion/export_ane_stock.py Nanbeige/Nanbeige4.1-3B`
 (Apple's stock `coreai.llm.export --platform iOS --compression 4bit_weight_palettized_group32
 --max-context-length 4096` through the overlay's `llama → mistral` remap; 213 s) gives a **2.20 GB static IR**
 (k-means 4-bit g32 body + untied 166144-vocab head, embeddings int8, graphs `prompt_opt`/`extend` ×
 {256..4096} × {8, 16, 64}), and `xcrun coreai-build compile … --preferred-compute neural-engine
 --architecture h18p` (240 s) places **31/31 regions on the ANE** — 2.34 GB `.aimodelc`. So the size
 does not stop the compiler. What the int4 section above predicts is the *quality* cliff: the on-device
-fp32-oracle gate (`ondevice/_ane_gate`, fixture = alphabet 24 steps / chat "Reply with only the word yes."
+fp32-oracle gate ([`apps/AneGate`](../../apps/AneGate), fixture = alphabet 24 steps / chat "Reply with only the word yes."
 behind an empty `<think>` block, 4 steps incl. the stop, min margin 0.737 / 396-id count 16 steps;
-red twin first) is **pending** — the device slot comes after other device work. 8-bit palettization (the
+the poisoned fixture must fail first) is **pending**. 8-bit palettization (the
 MiniCPM5-1B rescue) would be ~4 GB here and is out of the iPhone envelope, so a 4-bit FAIL means
-**no ANE bundle ships** and this section keeps the transcript. The chat template has no
+**no ANE bundle ships**. The chat template has no
 `enable_thinking` switch: every plain turn opens a `<think>` trace and none reaches EOS within 40
 tokens, which is why the fixture pre-fills `<think>\n\n</think>\n\n` (`make_fixture.py --assistant-prefix`).
 
@@ -143,7 +143,7 @@ tokens, which is why the fixture pre-fills `<think>\n\n</think>\n\n` (`make_fixt
 - Engine gate: raw-token greedy on the int8hu bundle reproduces the fp32 oracle's first token ("Paris");
   reasoning output coherent and correct.
 - Device gate: iPhone greedy sequences **24/24 token-identical** to the Mac reference on both fixed
-  prompts (`_smoke/gen_nanbeige_device_ref_tokens.py`). Reasoning models drift on a bare prompt after the
+  prompts. Reasoning models drift on a bare prompt after the
   answer — the **first token is the anchor** (Paris 9965 / Tokyo 20150) and the full 24 still matched here.
 
 ## Convert it yourself
@@ -151,7 +151,7 @@ tokens, which is why the fixture pre-fills `<think>\n\n</think>\n\n` (`make_fixt
 ```bash
 cd coreai-models   # with the plain-Llama overlay (models/macos/llama.py) in place
 # device ship (REQUIRED static [1,1] for fast iPhone decode):
-.venv/bin/python ../coreai-models-community/conversion/export_nanbeige41_decode_pipelined.py \
+.venv/bin/python <coreai-model-zoo>/conversion/export_nanbeige41_decode_pipelined.py \
     int8hu --head-sym --static-ids
 COREAI_CHUNK_THRESHOLD=1 ./.build/out/Products/Release/llm-benchmark \
     --model exports/nanbeige4_1_3b_decode_int8hu_block32_sym_s1 -p 128 -g 256 -n 3

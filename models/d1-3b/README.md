@@ -79,7 +79,7 @@ checkpoint) with the checkpoint's tokenizer:
 `conversion/d1/oracle_d1.py` runs the provider's code unchanged (`AutoModel` with `trust_remote_code`, fp32, CPU, one
 thread) and records the reference: [`fixtures-d1-3b.json`](fixtures-d1-3b.json). The fixture is 361 records and 394
 questions, 393 of them answerable (one question has no instructions, so the provider refuses its request). 356 records
-come from the fixture of a LiteRT port of Kev: 60 MMLU rows of the Kev suite's transfer-v4 file, 20 rows from each of
+come from the fixture of another port of Kev: 60 MMLU rows of the Kev suite's transfer-v4 file, 20 rows from each of
 six other sources, 20 score rows, the 144 SemIf authored144 items and 12 records written for that port. Three are the
 model card's example requests, and two are long JSON states written for this port (1,464 and 3,419 tokens of state).
 One question has an oracle top-2 margin of 0.02 or less (a near-tie) and is scored apart. The held-out set is 120 later
@@ -192,7 +192,7 @@ held-out set (120 rows), the pictures (24 rows and 40 tower crops for each decod
 
 ### Time per decision on the Mac
 
-Swift, Release CLI, inside the machine-wide GPU lock (2026-10-09, 08:04–08:08 JST): the shipped (stripped) Mac
+Swift, Release CLI, (2026-10-09, 08:04–08:08 JST): the shipped (stripped) Mac
 decoder's `.aimodel` specialized by the `d1` process (the shipped path: GPU preferred, `expectFrequentReshapes`; the
 tower's `.aimodel` the same way), and the same bundle's AOT asset as a control. Two processes per form and request, counted only when no other
 GPU job ran and the one-minute load average stayed at or below 12; each made 20 decisions after one warm-up, and the
@@ -208,7 +208,7 @@ the readout; building the rows and decoding the picture are not in it.
 | one question on a 384 × 384 picture (1 crop, 144 image tokens) | 186 | 3 | 202.3 | 201.8–203.2 | 201.7 |
 
 The specialized graph gives the AOT asset's hidden rows and p bit for bit on every timed question, so the AOT gates
-above hold for it. Specializing it took 9.52 s (`AIModel`) + 0.69 s (function) in the window's opening process and
+above hold for it. Specializing it took 9.52 s (`AIModel`) + 0.69 s (function) in the first process and
 wrote 10,368,248 KiB of runtime cache; the tower's took 2.05 s and 845,612 KiB. The tower's crop is 100.2 ms of the
 picture decision. At 64 tokens a call the three questions share no whole call, so shared and direct run the same calls.
 Transcript: [`gate-d1-3b-timing-mac.json`](gate-d1-3b-timing-mac.json).
@@ -226,7 +226,7 @@ on all 417 questions, the same red-arm rows and the same tower output on all 40 
 - **Load.** The `.aimodel` specialized on the phone (GPU preferred, `expectFrequentReshapes`), the tower's `.aimodel`
   the same way: 31.8 s cold, 27.0 s of it in `AIModel(contentsOf:)`, with +4,779 MB of runtime cache and a peak
   footprint of 265 MB during the load. With the cache warm a load took 3.7 s.
-- **Gate** (run `r12c-085445`):
+- **Gate**:
 
 | set | questions | argmax (margin > 0.02) | near-ties agreeing | max \|Δp\| | mean of row means | bar |
 |---|---:|---:|---:|---:|---:|---|
@@ -364,7 +364,7 @@ xcrun coreai-build compile d1_3b_decode_fp16_pf64_s.aimodel --output aot --prefe
 
 ## Use it
 
-In [CoreAIKit](https://github.com/john-rocky/coreai-kit/blob/main/docs/SYSTEM_ONE.md#pictures-and-text-one-row-per-question-d1-3b) the model is catalog id `d1-3b` (`KitD1Decider`; `systemone serve --model d1-3b` takes `images`); the kit downloads the platform's decoder and, for a request with a picture, the tower. [`apps/D1Demo`](../../apps/D1Demo/) is the iPhone demo app (the support-inbox clip).
+In [CoreAIKit](https://github.com/john-rocky/coreai-kit/blob/main/docs/SYSTEM_ONE.md#pictures-and-text-one-row-per-question-d1-3b) the model is catalog id `d1-3b` (`KitD1Decider`; `systemone serve --model d1-3b` takes `images`); the kit downloads the platform's decoder and, for a request with a picture, the tower. [`apps/D1Demo`](../../apps/D1Demo/) is the iPhone demo app.
 
 Swift, with the [`D1`](../../apps/D1/) package (macOS 27 / iOS 27; the system CoreAI framework, Accelerate and
 swift-transformers' tokenizer), on a download of the repository:
@@ -441,7 +441,7 @@ python readout_gate.py run $S/d1_3b_decode_int8mlp_pf64_s --oracle $K/oracle/hel
     --tag heldout_int8mlp_pf64_s --transcript <held-out gate>.json
 python decide.py run --bundle $S/d1_3b_decode_fp16_pf64_s --tower $S/d1_3b_vision_fp16w32_s \
     --request <picture record request>.json --out <response>.json --trace <trace>.json
-# the Mac timing window: the shipped .aimodel's JIT against its AOT asset (the Release CLI takes the GPU lock itself)
+# Mac timing: the shipped .aimodel's JIT against its AOT asset
 D1_TOWER=$S/d1_3b_vision_fp16w32_s \
 D1_FORMS="fp16_pf64_s=$S/d1_3b_decode_fp16_pf64_s jit_fp16_pf64_s=$S/d1_3b_decode_fp16_pf64_s@jit" ../../apps/D1/_time_mac.sh
 ```
@@ -463,7 +463,7 @@ the details. The provider's code runs only in the oracle, at gate time; it is no
 
 The fixture file carries its own terms. Its 144 SemIf authored144 items are MIT (github.com/TheoLeeCJ/SemIf at
 `ca3ba65f`), with their copyright and permission notice. The transfer-v4 records are references to the Kev suite's file
-(line and row hashes), not its text; the held-out set the same. The 12 records written for the LiteRT Kev port keep
+(line and row hashes), not its text; the held-out set the same. The 12 records written for that other Kev port keep
 only their ids and numbers: they name invented people and companies that were never checked against real ones. The
 model card's three example requests and the two long states written for this port carry their text. The 12 pictures
 are CC0-1.0 and are not stored here: `conversion/d1/make_fixture_images.py` redraws them (their sha256 are in the file).

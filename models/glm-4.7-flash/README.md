@@ -14,8 +14,7 @@ Mixture-of-Experts FFN** (DeepSeek-V3 style):
   caches are projected up to per-head q/k/v, decoupled RoPE is applied to the
   64-dim rope slice, and the full per-head `[20, 256]` Q/K/V run through Apple's
   standard `SDPA` composite (scale `256**-0.5`). The KV cache stores the
-  materialized per-head K/V (full-MHA size). *The absorbed-MLA form that keeps
-  only the `[512]` latent in cache is a follow-up.*
+  materialized per-head K/V (full-MHA size).
 - **MoE FFN** (layers 1–46; layer 0 is a dense `MLP(10240)`,
   `first_k_dense_replace=1`): 64 routed experts, top-4, plus **one non-gated
   shared expert**. Routing is `noaux_tc` which — at `n_group == topk_group == 1`
@@ -124,7 +123,7 @@ cache on all 47 layers** (per-token: q_a→q_b `768→5120`, kv_a→kv_b `512→
 up-projections + a 20-head × 256-dim SDPA), whereas Qwen3.6 is a 3:1 hybrid that runs
 cheap GatedDeltaNet linear-attention on ¾ of its layers. The **absorbed-MLA** form
 (cache only the `[512]` latent, fold the up-projection into Q) is the remaining
-decode/​KV-memory lever — the planned follow-up now that the expert-gather is solved.
+decode/​KV-memory lever.
 
 ## Numerics
 
@@ -171,7 +170,7 @@ quality.
 - The MoE expert-gather speed caveat is the same as the
   [Qwen3.6-35B-A3B card](../qwen3.6/README.md): Apple's `GatherMM` over-reads the dense
   expert tensor, so int8 decode sits well below the per-token-active-bytes ideal;
-  the deferred fix is a custom Metal `gather_qmm` kernel. int4 is not the free 2×
+  the fix is a custom Metal `gather_qmm` kernel. int4 is not the free 2×
   it looks (non-QAT int4 flips structural tokens on these LLM mixers); int8 is the
   ship floor.
 
@@ -185,10 +184,10 @@ name, so the shipped head configuration is not recoverable from the artifact.
 ```bash
 cd coreai-models   # with the glm4_moe_lite model overlay (see ../conversion)
 # convert the SHIPPED bundle (gather kernel; ~60 GB fp16 load, mmap quantize; ~30 GB bundle)
-.venv/bin/python ../coreai-models-community/conversion/export_glm47_moe_metal_decode_pipelined.py \
+.venv/bin/python <coreai-model-zoo>/conversion/export_glm47_moe_metal_decode_pipelined.py \
     sym8
 # the pre-gather-kernel build, kept for the comparison table above (NOT what is published):
-.venv/bin/python ../coreai-models-community/conversion/export_glm47_decode_pipelined.py \
+.venv/bin/python <coreai-model-zoo>/conversion/export_glm47_decode_pipelined.py \
     int8hu --head-sym
 # bench (pipelined engine + COREAI_CHUNK_THRESHOLD=1)
 COREAI_CHUNK_THRESHOLD=1 .build/release/llm-benchmark \

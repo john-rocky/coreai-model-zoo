@@ -107,14 +107,14 @@ The bundle lands in `<work>/exports/bundles/<name>/`, the AOT asset in `<work>/e
 reference of the chunk-width comparison is `export_decoder.py fp16 --prefill-chunk 16 --aot` and `readout_gate.py
 run $B/clef_flash_decode_fp16_pf16 --red`. Each gate process takes at most 40 runs plus a re-run of its first,
 which must reproduce its hidden rows bit for bit (the Python runtime leaks one IOSurface per call). The GPU is
-not locked, so the recorded times are contended. Loading an AOT asset in the Python runtime leaves an entry the
+not held for exclusive use, so the recorded times are contended. Loading an AOT asset in the Python runtime leaves an entry the
 size of the asset in `~/Library/Caches/coreai-cache/<build>/python/<sha256 of main-h16c.mlirb>`; delete it after
 the gate. Transcripts: `gate-clef-flash-readout-fp16_pf64.json`, `-readout-fp16_pf16.json`.
 
 ## 5. int8, and how the fp16 layers were chosen
 
 ```bash
-$PY export_decoder.py int8lin --prefill-chunk 64 --aot --record $G/r4_export_int8lin_pf64.json
+$PY export_decoder.py int8lin --prefill-chunk 64 --aot --record $G/export_int8lin_pf64.json
 $PY readout_gate.py run $B/clef_flash_decode_int8lin_pf64 --red --compare-with $R/readout_fp16_pf64_full.json \
     --transcript $R/readout_int8lin_pf64.json                      # FAILS the bar (max |dp| 0.0748)
 $PY int8_bisect_torch.py dump
@@ -125,7 +125,7 @@ $PY int8_bisect_torch.py run --part <work>/bisect/parts/part_b.json --informativ
     --sets "0,1,2,3,4,5,6,7,8;0,1,2,3,4,5,6,7,8,9;0,1,2,3,4,5,6,7,8,9,10"
 $PY int8_bisect_torch.py merge --out $R/int8_bisect.json
 $PY export_decoder.py int8mix --fp16-layers 0,1,2,3,4,5,6,7,8,9,10,11 --prefill-chunk 64 --aot \
-    --record $G/r4_export_int8mix_pf64.json
+    --record $G/export_int8mix_pf64.json
 $PY readout_gate.py run $B/clef_flash_decode_int8mix_pf64 --red --compare-with $R/readout_fp16_pf64_full.json \
     --transcript $R/readout_int8mix_pf64.json
 ```
@@ -135,7 +135,7 @@ six fp16 layers, the smallest set. It chose none; layers 0–11 come from the in
 outside the rule), the smallest contiguous fp16 prefix meeting the first two conditions. The held-out set (step 7)
 is its test. Two diagnostics ran the same way: `export_decoder.py fp16 --variant fp16attn32 --prefill-chunk 64
 --aot` (fp32 attention) and `export_decoder.py fp16 --prefill-chunk 128 --aot`, each through `readout_gate.py run
---subset list --runs-file $R/r4_runs_<…>.json --compare-with $R/readout_fp16_pf64_full.json`. Transcripts:
+--subset list --runs-file $R/runs_<…>.json --compare-with $R/readout_fp16_pf64_full.json`. Transcripts:
 `gate-clef-flash-readout-int8lin_pf64.json`, `-readout-int8mix_pf64.json`, `-int8-bisect.json`, `-variants.json`.
 
 ## 6. The head and the lm_head table
@@ -143,7 +143,7 @@ is its test. Two diagnostics ran the same way: `export_decoder.py fp16 --variant
 ```bash
 $PY export_lm_head_table.py                                        # -> <work>/exports/host/lm_head_fp16.bin + .json
 $PY gate_head.py h0 --out $R/head_h0.json
-$PY export_head.py --shape bucket --weights fp16w32 --aot --record $G/r5_export_head_bucket.json
+$PY export_head.py --shape bucket --weights fp16w32 --aot --record $G/export_head_bucket.json
 $PY gate_head.py h1 --head $H --out $R/head_h1.json
 $PY gate_head.py h2 --head $H --readout $R/readout_fp16_pf64_full.json --red --out $R/head_h2_fixture.json
 $PY decide.py check --runs own_t01:text,own_t03:text,own_t15:text,semif_a3f18f3a63d45345942b:text,own_j01:text,\

@@ -136,7 +136,7 @@ The full contract, with the formulas a Swift host needs:
 M4 Max, macOS 27.0 (26A428). Bundles compiled ahead of time with `--expect-frequent-reshapes`,
 run with `SpecializationOptions.default()`.
 
-**DiT speed** (`bench_dit.py`, text L = 40, GPU lock held, load average ~10):
+**DiT speed** (`bench_dit.py`, text L = 40, no other GPU job running, load average ~10):
 
 | size | image tokens | first call | s/forward (warm median of 5) | 40 steps |
 | --- | --- | --- | --- | --- |

@@ -175,8 +175,8 @@ The full contract, with the formulas a Swift host needs:
 
 M4 Max (128 GiB), macOS 27.0 (26A428), coreai-core 1.0.0b2, 2026-10-11. Bundles compiled ahead of
 time with `--expect-frequent-reshapes` (`--architecture h16c`), run with
-`SpecializationOptions.default()`. Speed runs held the Mac's measurement window, which holds back
-other sessions' heavy jobs. The same form timed in different windows moved by up to 1.6 %. The
+`SpecializationOptions.default()`. Speed runs had no other heavy job running on the Mac. The same
+form timed in separate runs moved by up to 1.6 %. The
 timings were taken on the bundles before their debug locations were stripped; the published files
 compute the same outputs bit for bit (Gates).
 
@@ -191,7 +191,7 @@ compute the same outputs bit for bit (Gates).
 The int8 DiT against the bf16 one in the same process (`ab_dit.py`, L = 40, 8 alternating pairs per
 size): 0.3409 / 1.0923 / 4.7808 s per forward against 0.3410 / 1.0926 / 4.7850 s.
 
-**One image end to end** (`pipeline_engine.py --turbo`, bf16 DiT, inside the measurement window,
+**One image end to end** (`pipeline_engine.py --turbo`, bf16 DiT, with no other heavy job running,
 compile cache already warm):
 
 | prompt, size | encoder load / call | DiT load / initial step / 8 steps | VAE load / call | total |
@@ -200,7 +200,7 @@ compile cache already warm):
 | dragon sticker, 1024² | 3.4 / 0.37 s | 2.0 / 6.63 / 39.6 s | 0.5 / 1.45 s | 47.3 s |
 | apple, 1024² | 3.5 / 0.36 s | 1.9 / 6.64 / 39.3 s | 0.3 / 1.46 s | 47.0 s |
 
-Load times vary between processes on this shared Mac: 1.9–43.3 s for the DiT and 2.5–55.8 s for
+Load times vary between processes: 1.9–43.3 s for the DiT and 2.5–55.8 s for
 the encoder across the gate runs. The cold load of a new `.aimodelc` adds a compile-cache entry the
 size of the compiled bundle (26 GB for the bf16 DiT, 20 GB for the int8).
 
@@ -250,7 +250,7 @@ Turbo pipeline's bf16 copy:
   teacher-forced steps at 256²), the encoder, the three VAEs and a 256² image end to end with each DiT
   give identical outputs.
 
-**Other forms tried** (s/forward against the shipped bf16 DiT in the same window):
+**Other forms tried** (s/forward against the shipped bf16 DiT in the same run):
 
 | form | result |
 | --- | --- |

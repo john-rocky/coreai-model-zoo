@@ -17,8 +17,7 @@ working tree.
   GLM-4.7 / LFM2.5 / LLaDA / BitCPM / RWKV-7 / Zaya / MiniCPM / omni / VL towers, …) plus the
   Metal-kernel variants. Research variants ride along (`gemma4_metal_mlp_fp4.py`, `*_int2.py`,
   `gemma4_mtp_drafter.py`) — the cards say which export is the shipping one.
-- `files/` — package files that are still untracked in the source checkout. Most of what used
-  to live here is now committed there, so it comes through the patch instead; regen.sh sorts
+- `files/` — package files that are added whole instead of through the patch; regen.sh sorts
   that out automatically. `files/python/src/coreai_models/models/ios/lfm2.py` (2026-09-17) is the
   LFM2 / LFM2.5 builder for Apple's **static iOS (Neural Engine) path** — the conv layers keep their
   history inside the key/value cache rows so the unmodified Apple runner can drive the bundle. It is
@@ -27,7 +26,7 @@ working tree.
 
   `files/python/src/coreai_models/models/macos/lfm3.py` and `models/ios/lfm3.py` (2026-10-30) are the LFM3
   decoder modules (LFM3-1.7B, and the language model of the LFM3-VL / -Omni / -Audio ports). They were copied in
-  by hand, not by `regen.sh`, which would also have taken the source checkout's other work in progress. The macOS
+  by hand, not by `regen.sh`. The macOS
   module is the decoder for the pipelined GPU engine: it imports `Lfm2ShortConv`, `_rotate_half`,
   `DECODE_STATE_NAMES` and `_MLP_KEY_MAP` from `models/macos/lfm2.py` (in the patch) and reads the safetensors
   itself, since transformers 4.57 has no lfm3; `conversion/export_lfm3_decode_pipelined.py` drives it. The iOS
@@ -59,8 +58,7 @@ Python package only (`python/src/coreai_models/**`). The Swift engine changes th
 apps need are **not** captured here — they live as commits on the public fork
 [john-rocky/coreai-models](https://github.com/john-rocky/coreai-models) (e.g. `trimKVCache`,
 pipelined-engine stop fix) and as per-app patches like
-[`../../apps/coreai-pipelined-extra-states.patch`](../../apps/coreai-pipelined-extra-states.patch);
-in-flight engine experiments are tracked by their stream state docs, not frozen here.
+[`../../apps/coreai-pipelined-extra-states.patch`](../../apps/coreai-pipelined-extra-states.patch).
 
 ## License
 

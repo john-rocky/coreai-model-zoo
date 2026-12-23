@@ -5,8 +5,6 @@
 The [card](../models/apus-decision-v1-4b/README.md),
 [recipe](../models/apus-decision-v1-4b/recipe.toml) and
 [gate summary](../models/apus-decision-v1-4b/gate-apus-decision-v1-4b.json) are the zoo record.
-Run evidence paths below are relative to
-`<work>/2026-09-23/apus-openjev-4b-coreai/`.
 
 ## HF-id swap
 
@@ -24,8 +22,6 @@ is fork `397b337`. Exporter SHA-256 is
 single-step enabled on all 24 linear layers. The whole LanguageBundle is 5,770,814,417 bytes;
 `main.mlirb` is 5,742,220,411 bytes with SHA-256
 `7b719b75f6782d60ff0e082230e464f041927ef7bbd3ffb5cfbd2a9352e32f23`.
-Evidence: `results/export_int8hu.json`, `results/export_resolution.json`,
-`results/copied_scripts.json`. No re-export was required in round 2.
 
 ## Author oracle and prompt
 
@@ -35,7 +31,6 @@ file hashes match `evaluation/runtime-smoke.json`. The author asserts transforme
 **0.8.0**, huggingface_hub **1.32.0**, tokenizers **0.23.2**, numpy **2.3.5** and Python
 **3.11.13**. The export/runtime environment separately retains transformers **4.57.6**,
 coreai-core **1.0.0b2**, coreai-torch **0.4.1** and coreai-opt **0.2.1**.
-Evidence: `results/env.json`, `results/oracle_env.json`, `results/oracle_vendor.json`.
 
 `jev.dynamic.prompt.v2` puts `Shared state:` and the string state before a sorted JSON object
 containing criteria descriptions with labels, instructions and primitive, then
@@ -63,9 +58,9 @@ States are short: **34–66 tokens**. Compiled rows span **124–1,672 tokens**;
 1,024 are `zoo_only`, lengthened through instructions. Minimum top-2 oracle margin is
 **0.948419**, so there are **no near ties**. Every API probability equals its recorded
 row probability, 48/48. This set tests numerical/readout parity, not accuracy on difficult
-or ambiguous decisions. Evidence: `results/fixtures.json` and its summary.
+or ambiguous decisions.
 
-The accepted round-one GPU readout has **48/48** option argmax agreement, max |Δp|
+The GPU readout has **48/48** option argmax agreement, max |Δp|
 **0.005301987752318382**, mean of row means **0.000126608183026633**, max absolute label-logit
 error **0.2360076904296875**, and **48/48** full-vocabulary argmaxes inside the label set.
 The first row's logits reproduce bit-identically after reset. Each row has fresh zero
@@ -73,19 +68,18 @@ states and S=1 calls over the complete compiled ids. The Python runtime loads an
 **h16c GPU** asset with `SpecializationOptions.default()`; processes evaluate at most
 15 prompts including resets, with each wide row separate. This follows the decider
 record's Python GPU JIT failure and IOSurface leak on **26A428**; those failure experiments
-were not repeated. Evidence: `results/readout_int8hu.json` and the
+were not repeated. Transcript: the
 [zoo-layout readout transcript](../models/apus-decision-v1-4b/gate-apus-decision-v1-4b-readout.json).
 
 Release `llm-runner` gets raw fixture ids, warmup off, one greedy token and
 `COREAI_CHUNK_THRESHOLD=1`. Both engines match the Python full-vocabulary argmax's decoded
 text **48/48** each (**96/96**); the same calls also match the oracle letter 96/96.
-The parser preserves output whitespace. Evidence: `results/engine_argmax_int8hu.json` and
-the [zoo-layout engine transcript](../models/apus-decision-v1-4b/gate-apus-decision-v1-4b-engine.json).
+The parser preserves output whitespace. Transcript: the
+[zoo-layout engine transcript](../models/apus-decision-v1-4b/gate-apus-decision-v1-4b-engine.json).
 The [alphabet gate](../models/apus-decision-v1-4b/gate-apus-decision-v1-4b-alphabet.json)
 passed 16/16 tokens against the CPU fp32 overlay oracle on the raw alphabet prompt. Its unchanged
 generic tool writes `weights_pinned: false`; this run's offline `refs/main` resolves to the
-pinned source and all three restored LFS hashes match. Effective-pin evidence is
-`results/round2/alphabet-download.json` and `results/round2/alphabet-execution.json`.
+pinned source and all three restored LFS hashes match.
 
 ## Swift and coreai-kit
 
@@ -114,13 +108,10 @@ the command was fixed, and every figure above printed
 ## Measurement notes
 
 Apple M4 Max GPU, macOS **27.0 (26A428)**, Xcode **27.0 (27A266a)**, Release tools from fork
-**0.2.4-zoo / f7a75ec**. Round-one correctness supplies no throughput claim. Round-two A
-ran before all other round-two GPU work, with no other engine workload in the mandated
-before/after process snapshots, `contended: false`; the GPU lock was read and never changed.
+**0.2.4-zoo / f7a75ec**. The correctness runs supply no throughput claim. The benchmark
+ran with no other engine workload in the before/after process snapshots, `contended: false`.
 A source copy adds only the benchmark engine-variant option and forwards it to
-`EngineOptions`. The patch matches the sibling's byte for byte. Evidence:
-`results/round2/benchmark-build.json`, `results/round2/benchmark-engine-option.patch`,
-`results/ps-before.txt`, `results/ps-after.txt`.
+`EngineOptions`.
 
 | Engine | S=1 prefill median (range), tok/s | decode median (range), tok/s | load per launch, s |
 |---|---:|---:|---:|

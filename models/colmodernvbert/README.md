@@ -99,9 +99,9 @@ pad to 512×512, ×1/255, normalize mean/std = 0.5, and supply `pixel_attention_
 pad). 89 tokens < 128 → again full attention.
 
 > **Single-tile v1.** Lightweight and iPhone-friendly, and accurate on typical pages. The model's
-> full high-resolution mode (split the page into several 512px tiles + the global image, 800+ doc
-> tokens, which engages real sliding-window attention) is a planned follow-up for dense
-> small-print documents.
+> full high-resolution mode for dense small-print documents (split the page into several 512px
+> tiles + the global image, 800+ doc tokens, which engages real sliding-window attention) is not
+> included.
 
 ## Parity (Core AI engine vs. PyTorch `colpali_engine`, M4 Max GPU)
 

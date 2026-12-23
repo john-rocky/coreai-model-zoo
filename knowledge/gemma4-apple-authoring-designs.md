@@ -26,7 +26,7 @@ status line is not — re-check `models/` on apple/coreai-models main before act
 | quant | uint4 asymmetric per-block-32 `qformulation: minval` on the plain `-it` checkpoint; SDPA/RoPE/RMSNorm/router excluded; no quality gate in the branch | QAT q4_0 checkpoints + absmax symmetric int4 (`--lin-sym`), fp32-oracle gates |
 | MoE | 26B-A4B via stock `SwitchGLU` + `MoERouter` (dense MLP + MoE summed) | no 26B-A4B port (community `visible-cx` bundle is self-declared unqualified) |
 | VLM | `embed.aimodel` + `vision.aimodel` + `main(inputs_embeds)`, host scatter-merge like Qwen3-VL; static pooling matmul in `Gemma4StaticVisionEncoder` | extension-id splice, `image_embeds` static input; PLE rows for image positions use the **pad** row — issue #83 reports Apple's staged path used `image_token_id` instead (wrong vs HF) |
-| iOS/ANE | Joglekar: sliding **ring** of depth `S = round_up(window + max_q − 1, max_q)` (chunk writes never wrap), flat global cache + `BlockedSDPA` flash in 8192-key blocks, ctx ladder 256..131072 (`extend_{ctx}_{q}`, q ∈ {8,16,64}), runtime right-sizes and re-lays-out the global cache per bucket; RoPE cos/sin as runner inputs | 6-chunk host-cache at ctx 64 (`ios/gemma4_ane_chunks.py`); RoPE cos/sin inputs for a different reason (MPSGraph constant-folding SIGSEGV) |
+| iOS/ANE | sliding **ring** of depth `S = round_up(window + max_q − 1, max_q)` (chunk writes never wrap), flat global cache + `BlockedSDPA` flash in 8192-key blocks, ctx ladder 256..131072 (`extend_{ctx}_{q}`, q ∈ {8,16,64}), runtime right-sizes and re-lays-out the global cache per bucket; RoPE cos/sin as runner inputs | 6-chunk host-cache at ctx 64 (`ios/gemma4_ane_chunks.py`); RoPE cos/sin inputs for a different reason (MPSGraph constant-folding SIGSEGV) |
 
 Fused `qk_norm` (q_norm + k_norm as one per-head RMSNorm, as in `gemma3_text.py`) is used by both Apple
 modules and not by the zoo; untested lever (dispatch count), A/B before claiming anything.
@@ -46,8 +46,7 @@ modules and not by the zoo; untested lever (dispatch count), A/B before claiming
   index: the squeeze lowers to a rank-1 `(ctx,)` tensor that exceeds the per-dimension limit at 131k.
 - Above ctx 65536 a `[C,W]` transpose of the value cache is hoisted to full width; form `(v @ pᵀ)ᵀ`.
 
-## What this changed for the zoo (decisions live in `~/code/coreai/NEWMODELS_STATE.md`)
+## What this changed for the zoo
 
-Gemma 4 on the stock static/ANE engine waits for Apple main (PLE needs their loader; two internal
-variants unconverged). The stock static path itself runs on the release iPhone for plain dense models —
+Gemma 4 on the stock static/ANE engine needs a PLE loader from Apple main. The stock static path itself runs on the release iPhone for plain dense models —
 see `coreai-beta-mpsgraph-kvwrite-bug.md` (2026-09-15 status).

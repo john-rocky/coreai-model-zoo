@@ -92,7 +92,7 @@ First launch **downloads ~5 GB** from
 (`ios/` AOT decoder on iPhone, `gpu-pipelined/` on macOS, shared encoder). **Load model** →
 **Record** / **Choose…** / **Demo** → **Ask**.
 
-Audio understanding here is GPU-pipelined (an ANE static-shape rework for lower power is a follow-up).
+Audio understanding here is GPU-pipelined.
 Any clip is decoded to 16 kHz mono.
 
 The app does not download the Diarize bundle. On macOS, `Sources/N3DAssets` is a git-ignored symlink to

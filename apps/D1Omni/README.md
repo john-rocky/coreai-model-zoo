@@ -3,9 +3,9 @@
 A Swift package that answers a SystemOne request — a state and typed questions (`noul`, `choice`, `score`) — with the
 probabilities of [LiquidAI/d1-omni-600M](https://huggingface.co/LiquidAI/d1-omni-600M) on Core AI, on the system
 CoreAI framework, Accelerate, ImageIO and swift-transformers' tokenizer only (pinned to 1.3.3, the version the gate ran). The
-package declares macOS 27 and iOS 27; everything below was built and run on a Mac, and the iPhone build is the device
-round's gate app ([`apps/D1OmniGate`](../D1OmniGate/)). The executable `d1omni` is the Mac CLI. The bundles are staged
-for the Hugging Face repository `mlboydaisuke/d1-omni-600M-CoreAI` (not uploaded yet); the card is
+package declares macOS 27 and iOS 27; everything below was built and run on a Mac, and the iPhone build is the gate
+app ([`apps/D1OmniGate`](../D1OmniGate/)). The executable `d1omni` is the Mac CLI. The bundles are
+in the Hugging Face repository `mlboydaisuke/d1-omni-600M-CoreAI`; the card is
 [`models/d1-omni-600m/`](../../models/d1-omni-600m/), the transcript of these gates `gate-d1-omni-600m-swift.json` there.
 `conversion/d1_omni/host.py` is the specification every file here copies, and `conversion/d1_omni/gate_swift.py`
 checks the copy against the publisher's model and against the Python reference on the same graphs. Text, image and
@@ -46,7 +46,7 @@ the same way (`"vision"`, `"audio-<sec>"`).
 | `Prompt.swift` | `as_question` with the publisher's messages, `serialize`, `_criterion`, `render_options` (per mode: the noul default, the audio `option_000:` form), `encode` (budget, per, room, the cut), the per-mode `max_len`, `request_rows`, `temperature_key`; the image and audio prefix lengths (vision.py `layout`, the audio subsampling) |
 | `DecisionGraph.swift` | `graph_inputs` (the six inputs at the bucket's L), `bucket_for`, the `main` function's contract checked at load |
 | `Readout.swift` | `probabilities_from_logits`: ÷ T on a text row, the float32 softmax with NumPy's pairwise sum, the noul flipped to [yes, no]; `answer()` and `response()` |
-| `D1Omni.swift` | the glue, in host.py's order; the buckets' metadata read and checked against each other; `systemOne(…images:)` / `(…audio:)` (round 9) |
+| `D1Omni.swift` | the glue, in host.py's order; the buckets' metadata read and checked against each other; `systemOne(…images:)` / `(…audio:)` |
 | `ImagePreprocess.swift` | the image path of host.py §5 in its NumPy form: the decode as PIL's `convert("RGB")` reads the file (ImageIO's decoded bytes: no EXIF rotation, no ICC profile applied, alpha dropped), vision.py's crops (`layout`: a tiled image's grid resize cut into 512 px tiles, then the thumbnail), torchvision's `resize(uint8, BILINEAR, antialias=True)` as it runs on a CPU without AVX2 (`host.resize_uint8_antialias_numpy`: float32, torch's separable antialias kernel — width pass, then height, each tap a fused multiply-add — rounded half to even), `patchify` ((x − 127.5) / 127.5, [py][px][c] in a patch), the position table resized by the same kernel (`host.position_embeddings_numpy`), `unshuffle_index` |
 | `JPEGBaseline.swift` | a baseline JPEG as PIL's libjpeg-turbo decodes it (jidctint.c's integer IDCT, jdcolor.c's fixed-point YCbCr → RGB), for the JPEGs whose components share one sampling factor; other JPEGs (chroma subsampling, progressive) go to ImageIO, which was up to 3 levels off PIL on a 4:4:4 photo and was not compared on these |
 | `AudioPreprocess.swift` | the audio path of host.py §6 / `mel_host.mel_numpy`: a 16-bit PCM mono 16 kHz WAV read as int16, `waveform()` (30 s cut, / 32768, 0.5 s pad), the log-mel in float64 (preemphasis, the centred Hann(400) frames, vDSP's double real FFT, the bundle's Slaney filterbank by `cblas_dgemm` as NumPy's matmul calls it, `log(x + 2^-24)`, the per-row mean and std with NumPy's pairwise sums) cast to float32, the clip bucket and the four ConvSubsampling masks |
@@ -54,29 +54,29 @@ the same way (`"vision"`, `"audio-<sec>"`).
 
 ## What the gate checked (Mac M4 Max, macOS 27.0 26A428, 2026-10-08)
 
-| check | result | transcript (`$ZOO_WORK_ROOT/_d1_omni/`) |
-|---|---|---|
-| rows: every fixture row's ids, markers, the cuts, bucket and the five graph inputs (sha256) against the publisher's `prompt.encode` and host.py | 479 / 551 / 623 rows (fixture v1 / v2 / v3), every field equal; a one-word change in one question flags that row only | `results/swift_rows_gate.json` |
-| readout: the publisher's raw marker logits through the Swift readout, the responses through `answer()` | p bit-equal to host.py on 470 + 90 + 72 rows; 402 + 30 + 24 responses byte-equal to `json.dumps` of the publisher's | `results/swift_rows_gate.json` |
-| tokenizer: 79 edge strings (whitespace, combining marks, emoji, `<\|…\|>`, the five special tokens that are not `<\|…\|>`) | plain and escaped ids equal to the `tokenizers` library | `results/swift_rows_gate.json` |
-| parity: the 470 oracle rows (459 text + 11 with the oracle's media prefix) on the fp16 graphs, AOT and JIT | ship bar PASS both (argmax 470/470, max \|Δp\| 0.0067, mean 0.00098); marker logits and p bit-equal to the Python runtime on every row; JIT = AOT on every row; the wrong-pairing control FAILs | `results/swift_parity_gate.json` |
-| L1024 (no fixture row has 513–1024 positions): one request with three rows of 961–1,009 positions | AOT, JIT cold and JIT warm responses byte-equal to the Python runtime's | `results/swift_l1024_probe.json` |
-| images (round 9): the 16 fixture images (15 PNG, among them four with an ICC profile and four with EXIF; one baseline 4:4:4 JPEG), 62 crops, against the Python host's dump (`host_dump_media.py`) on the ship form (vision fp16, decision fp16) | the decoded RGB 16/16, the crops 62/62, `pixel_values` / `pos_embed` / `patch_mask` / `unshuffle_index` 62/62 and the prefix 16/16 bit-equal; the 46 image rows' marker logits and p bit-equal to the Python runtime; ship bar PASS (argmax 46/46, max \|Δp\| 0.0062, mean 0.0011); the next image's prefix as a control FAILs; JIT = AOT | `results/swift_media_image.json` |
-| audio (round 9): the 16 fixture clips (15 WAV; one measured-only FLAC, which the Python dump reads with soundfile and hands over as samples), against the same dump's NumPy-mel path | the samples, the four masks and the prefix 16/16 bit-equal; the mel bit-equal but for 1 of 3,522,048 values (1 ulp, 4.5e-13: the FFT is vDSP's, NumPy's is pocketfft); the 46 audio rows bit-equal to the Python runtime; ship bar PASS (46/46, 0.0032, 0.00077); the next clip's prefix FAILs; JIT = AOT | `results/swift_media_audio.json` |
-| resize (round 9): `host.resize_uint8_antialias_numpy` against torchvision on the 62 crops | 62/62 bit-equal (42 of them resized); a float64 filter differs on 40, PIL's BILINEAR on 42, rounding half up on 17 | `results/resize_numpy_gate.json` |
-| stripped bundles (round 10): the 562 rows above (text 470, image 46, audio 46) on the bundles without debug locations, AOT and JIT | bit-equal to the Python runtime on every row, and to the unstripped run | `results/ship_swift_parity.json` |
-| small buckets (round 12): the 342 text rows of 128 positions or fewer at L64 (64 rows) and L128 (278), AOT and JIT | bit-equal to the Python runtime on every row; ship bar PASS (argmax 342/342, max \|Δp\| 0.0117, mean 0.0011); JIT = AOT. The 9 audio rows of 128 positions or fewer were run at L64 / L128 by the Python runtime only | `results/swift_parity_L64_128.json` |
+| check | result |
+|---|---|
+| rows: every fixture row's ids, markers, the cuts, bucket and the five graph inputs (sha256) against the publisher's `prompt.encode` and host.py | 479 / 551 / 623 rows (fixture v1 / v2 / v3), every field equal; a one-word change in one question flags that row only |
+| readout: the publisher's raw marker logits through the Swift readout, the responses through `answer()` | p bit-equal to host.py on 470 + 90 + 72 rows; 402 + 30 + 24 responses byte-equal to `json.dumps` of the publisher's |
+| tokenizer: 79 edge strings (whitespace, combining marks, emoji, `<\|…\|>`, the five special tokens that are not `<\|…\|>`) | plain and escaped ids equal to the `tokenizers` library |
+| parity: the 470 oracle rows (459 text + 11 with the oracle's media prefix) on the fp16 graphs, AOT and JIT | ship bar PASS both (argmax 470/470, max \|Δp\| 0.0067, mean 0.00098); marker logits and p bit-equal to the Python runtime on every row; JIT = AOT on every row; the wrong-pairing control FAILs |
+| L1024 (no fixture row has 513–1024 positions): one request with three rows of 961–1,009 positions | AOT, JIT cold and JIT warm responses byte-equal to the Python runtime's |
+| images: the 16 fixture images (15 PNG, among them four with an ICC profile and four with EXIF; one baseline 4:4:4 JPEG), 62 crops, against the Python host's dump (`host_dump_media.py`) on the ship form (vision fp16, decision fp16) | the decoded RGB 16/16, the crops 62/62, `pixel_values` / `pos_embed` / `patch_mask` / `unshuffle_index` 62/62 and the prefix 16/16 bit-equal; the 46 image rows' marker logits and p bit-equal to the Python runtime; ship bar PASS (argmax 46/46, max \|Δp\| 0.0062, mean 0.0011); the next image's prefix as a control FAILs; JIT = AOT |
+| audio: the 16 fixture clips (15 WAV; one measured-only FLAC, which the Python dump reads with soundfile and hands over as samples), against the same dump's NumPy-mel path | the samples, the four masks and the prefix 16/16 bit-equal; the mel bit-equal but for 1 of 3,522,048 values (1 ulp, 4.5e-13: the FFT is vDSP's, NumPy's is pocketfft); the 46 audio rows bit-equal to the Python runtime; ship bar PASS (46/46, 0.0032, 0.00077); the next clip's prefix FAILs; JIT = AOT |
+| resize: `host.resize_uint8_antialias_numpy` against torchvision on the 62 crops | 62/62 bit-equal (42 of them resized); a float64 filter differs on 40, PIL's BILINEAR on 42, rounding half up on 17 |
+| stripped bundles: the 562 rows above (text 470, image 46, audio 46) on the bundles without debug locations, AOT and JIT | bit-equal to the Python runtime on every row, and to the unstripped run |
+| small buckets: the 342 text rows of 128 positions or fewer at L64 (64 rows) and L128 (278), AOT and JIT | bit-equal to the Python runtime on every row; ship bar PASS (argmax 342/342, max \|Δp\| 0.0117, mean 0.0011); JIT = AOT. The 9 audio rows of 128 positions or fewer were run at L64 / L128 by the Python runtime only |
 
 The ship bar of every reduced-precision gate here: the argmax equal to the oracle's (the publisher's model in
 fp32 on the CPU) on every row whose oracle top-2 margin is above 0.02 (near ties reported apart), max |Δp| ≤ 0.02, and
 the mean of the rows' max |Δp| ≤ 0.002.
 
-## Speed (two measurement windows, the rule fixed first: `results/timing/ranking_rule_r8.md`)
+## Speed
 
 One decision = the graph inputs → `InferenceFunction.run` → the scores copied → marker gather + temperature +
-softmax, the mean of the two windows' medians (30 decisions each); tokenizing is timed apart.
+softmax, the mean of the medians of two runs (30 decisions each); tokenizing is timed apart.
 
-| workload | JIT | AOT | Python runtime, same AOT, same windows | tokenize (Swift) |
+| workload | JIT | AOT | Python runtime, same AOT, same runs | tokenize (Swift) |
 |---|---:|---:|---:|---:|
 | W1 one question (47 positions, L256) | 16.14 ms | 16.16 ms | 16.67 ms | 3.4 ms |
 | W2 three questions (3 calls, L256) | 48.46 ms | 48.59 ms | 49.55 ms | 3.3 ms |
@@ -86,13 +86,13 @@ The JIT and AOT outputs were bit-equal on every timed call. Load (`AIModel` + `l
 (no cache entry) AOT 2.00 / 2.43 s, JIT 1.93 / 2.39 s; a second launch AOT 1.04 / 1.11 s, JIT 1.64 / 0.99 s; a second
 load in the same process 0.14–0.35 s. On the Mac the `.aimodel` alone is enough. The tokenizer loads in 0.18 s; its
 BPE takes 0.4 s on a 3.4k-token state (the Python `tokenizers` library: 2.0 ms), longer than the decision itself —
-not addressed yet. The Swift host was not timed at L64 / L128 (the Python runtime was, in round 12: 7.35 ms for the
-one question at L64; `gate-d1-omni-600m-timing-mac.json`). The iPhone is measured in the device round.
+not addressed yet. The Swift host was not timed at L64 / L128 (the Python runtime was: 7.35 ms for the
+one question at L64; `gate-d1-omni-600m-timing-mac.json`).
 
-The media workloads (round 9, one measurement window, the rule fixed first: `results/timing/ranking_rule_r9.md`): one
+The media workloads (one run): one
 decision = the media graph on inputs prepared beforehand → its P rows → the decision graph → softmax; the median of 30.
 
-| workload | JIT | AOT | Python runtime, same AOTs, same window | media graph / decision graph (AOT) | preprocessing (Swift) |
+| workload | JIT | AOT | Python runtime, same AOTs, same run | media graph / decision graph (AOT) | preprocessing (Swift) |
 |---|---:|---:|---:|---:|---|
 | W4 a 384 px image (img_01, 1 crop, 144 + 39 positions, L256) | 37.37 ms | 37.47 ms | 37.98 ms | 21.21 / 16.23 ms | PNG decode 1.91, crops 0.08, patches + positions 0.73, tokenize 0.35 ms |
 | W5 9.6 s of audio (aud_01, 10 s bucket, 121 + 63 positions, L256) | 24.48 ms | 24.78 ms | 25.49 ms | 8.60 / 16.16 ms | WAV 0.30, mel + masks 1.80, tokenize 3.58 ms |
@@ -113,8 +113,8 @@ $B ask --bundle-dir <macos> --audio note.wav --question '{"type": "noul", "instr
 ```
 
 `d1omni rows | tokenize | parity | parity-media | ask | time` — the header of `Sources/d1omni-cli/main.swift` lists
-their arguments; `conversion/d1_omni/gate_swift.py` runs them (`rows`, `pyref`, `parity`, `window` under
-`quiet_hold.py`, `timing`; round 9: `resize`, `media`, `media-window` under `quiet_hold.py`, `media-timing`).
+their arguments; `conversion/d1_omni/gate_swift.py` runs them (`rows`, `pyref`, `parity`, `window`,
+`timing`, `resize`, `media`, `media-window`, `media-timing`).
 
 What the media path does not read: a JPEG with chroma subsampling or progressive coding is decoded by ImageIO (on a
 4:4:4 baseline photo ImageIO was up to 3 levels off PIL's libjpeg-turbo on 19 % of the bytes; no subsampled or

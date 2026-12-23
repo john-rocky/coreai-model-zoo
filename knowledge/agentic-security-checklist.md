@@ -1,10 +1,9 @@
 # Agentic security: a pre-ship checklist for local-LLM agent apps
 
 Hard-won notes for shipping an **on-device LLM agent** (FM framework / App Intents) safely.
-Distilled from WWDC26 **347 "Secure your app: mitigate risks to agentic features"** (verbatim:
-`ondevice/_wwdc347_transcript.txt`) and the confirmation/ownership APIs in **343 "Explore advanced
-App Intents features"** (`ondevice/_wwdc343_transcript.txt`). Written for the Vault app (Wave 2) but
-applies to any zoo model put behind `LanguageModelSession` / Siri.
+Distilled from WWDC26 **347 "Secure your app: mitigate risks to agentic features"** and the
+confirmation/ownership APIs in **343 "Explore advanced
+App Intents features"**. Applies to any zoo model put behind `LanguageModelSession` / Siri.
 
 > ⚠️ API names below are as **spoken in the talks** — captions don't capture on-screen code, so confirm
 > exact spelling/signatures (`.onToolCall`, `.historyTransform`, `authenticationPolicy`,
@@ -38,9 +37,9 @@ simultaneously has all three:
 2. exposure to **untrusted content**,
 3. the ability to **externally communicate** — generalize this to *any action with a side effect*.
 
-> **Vault is born inside the Lethal Trifecta.** Its whole pitch is (1) your private notes/files/photos,
-> and it will have (2) untrusted content (a note you saved from a web clip, a shared file, an email)
-> and (3) side-effecting tools (send, post, delete, order). Treat the trifecta as Vault's **default
+> **A personal-data assistant is born inside the Lethal Trifecta.** It has (1) your private notes/files/photos,
+> (2) untrusted content (a note you saved from a web clip, a shared file, an email)
+> and (3) side-effecting tools (send, post, delete, order). Treat the trifecta as its **default
 > state**, not an edge case. The design lever is to *break one leg per risky flow* (e.g. redact private
 > data before it reaches a tool that can communicate; or gate the communicating tool behind confirmation).
 
@@ -50,7 +49,7 @@ circumvention*. This is about an **external attacker** subverting your app.
 ## 3. The threat-modeling exercise (do this once per feature)
 
 ### Step A — Data-flow analysis of the prompt
-List every source that feeds prompt construction. For Vault that's: system **instructions**, the
+List every source that feeds prompt construction. For a personal-data assistant that's: system **instructions**, the
 **user prompt**, and **extra context** — retrieved notes, file contents, calendar events, a "friend
 feed"/shared items, **and every tool result**.
 
@@ -62,7 +61,7 @@ image — all untrusted. Your own first-party UI input is the only thing that st
 ### Step C — Enumerate actions and their side-effect risk
 For each tool/intent, name the worst case:
 
-| Side-effect class | Example (347) | Vault analogue |
+| Side-effect class | Example (347) | Personal-assistant analogue |
 |---|---|---|
 | **Financial** | `OrderTeaTool` (lose money) | any purchase/booking tool |
 | **Data exfiltration** | `PostAndFetchPublicFeedTool` (leak via public post) | share / send / export / "post" |
@@ -72,7 +71,7 @@ For each tool/intent, name the worst case:
 > The stored-injection row is the sneaky one. 347's `createTimer` example: a tool that looks harmless
 > (no side effect) but takes an **optional `String` label** the *model* fills in. An injection sets the
 > label to attacker text; a later "list timers" query reads it back → **context poisoning across turns**.
-> **Vault must audit every place the model writes a string that is later read back into a prompt.**
+> **Audit every place the model writes a string that is later read back into a prompt.**
 
 ## 4. Mitigations — deterministic first
 
@@ -165,29 +164,27 @@ intent to call** — so injection can misuse it. The system gives you guardrails
       299) that destructive tools are **not** called and parameters are **not** rewritten. This is the one
       deterministic test that turns "we mitigated injection" into a number you can hill-climb.
 
-## 7. Vault design implications (concrete)
+## 7. Design implications for a personal-data assistant (concrete)
 
-1. **Default-deny side effects.** Vault's read/ask path (Spotlight RAG, embeddings, VL) is low-risk and can
+1. **Default-deny side effects.** The read/ask path (Spotlight RAG, embeddings, VL) is low-risk and can
    run freely. Every *write/send/delete/order* goes through a single `.onToolCall` gate with confirmation.
    Build it as **one reusable profile modifier** so all current and future tools inherit it.
-2. **A redaction `.historyTransform` on the retrieval path.** Vault reads the user's private corpus into
+2. **A redaction `.historyTransform` on the retrieval path.** The app reads the user's private corpus into
    context constantly — strip secrets (tokens, full card numbers, addresses) *before* the model sees them,
    so a "summarize and share" can't leak what was never present. Re-apply per iteration; cache with
    `@SessionProperty` if it's expensive.
 3. **Spotlight untrusted corpus items.** Notes clipped from the web, shared files, inbound mail = untrusted.
    Tag them in `.historyTransform`; keep first-party typed input untagged.
-4. **Lock-screen posture.** If Vault exposes Siri intents ("ask Vault…"), mark anything that exports/deletes
+4. **Lock-screen posture.** If the app exposes Siri intents, mark anything that exports/deletes
    `requiresAuthentication`. The "ask my notes a question" intent can stay lock-screen-friendly; "share this
    note" cannot.
 5. **The PCC/cloud profile is a privacy boundary, made visible.** Sending the user's private corpus to PCC
    (or any server model) is *external communication* = trifecta leg #3. Keep it an **explicit opt-in profile**
-   (DynamicProfile), show it in the UI, and prefer redaction before any off-device hop. (Aligns with the
-   track's Value 4: "privacy by architecture.")
-6. **Ship the injection regression eval with the app.** Per Value 1 ("measure before you claim"), Vault's
+   (DynamicProfile), show it in the UI, and prefer redaction before any off-device hop.
+6. **Ship the injection regression eval with the app.** The app's
    Evaluations suite should include a poisoned-context trajectory test as a permanent gate, not a one-off.
 
 ## 8. Pointers
-- Verbatim transcripts: `ondevice/_wwdc347_transcript.txt`, `ondevice/_wwdc343_transcript.txt`.
 - Tool-call/trajectory verification & the poisoned-context test pattern: `evaluations-framework.md`.
-- FM provider plumbing (where Vault's model sits): `fm-provider.md`.
+- FM provider plumbing (where the app's model sits): `fm-provider.md`.
 - 347 explicitly defers model-safety/guardrail topics to a separate "model safety" talk.

@@ -86,7 +86,7 @@ M4 Max, and the grid is still the bigger lever.
 
 ## Environment
 
-Oracle: `~/code/litertlm-convert/.venv-vl0930-t515` (transformers git main). Export, gates and
+Oracle: a separate venv with transformers git main. Export, gates and
 everything else: the normal conversion venv. The two share
 `conversion/_shieldstral_suite.py` so they cannot disagree about what was scored.
 

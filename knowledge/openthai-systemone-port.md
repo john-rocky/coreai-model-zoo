@@ -5,12 +5,7 @@
 > single-question probability readout. int8lin ships; fp16 is the reference. Card:
 > [`models/openthai-systemone/README.md`](../models/openthai-systemone/README.md).
 
-The conversion run is
-`<work>/2026-09-23/openthai-systemone-coreai/`; `results/`, `logs/` and
-`scripts/` paths below are relative to that run. Fixture and gate links point to files staged
-for this zoo. Source revision and license are recorded in `results/download.json`; checkpoint
-configuration and model structure are in `results/hf-config-premise.json`,
-`results/oracle_model.json` and `results/loader_int8lin.json`.
+Fixture and gate links point to files in this zoo.
 
 ## What the checkpoint is
 
@@ -20,33 +15,30 @@ The source is `iapp/OpenThai-SystemOne` at
 24 layers: 18 linear-attention and 6 full-attention layers. Its hidden size is 1,024, its
 embedding is `[248339, 1024]`, and the head tensors are `slot_head.weight [256, 1024]` plus
 `slot_head.bias [256]`. There is no `lm_head` tensor. The graph emits `[1, 1, 256]` logits,
-uses decode-only S=1 calls and has a 4,096-token context. Evidence:
-`results/hf-config-premise.json`, `results/loader_{fp16,int8lin}.json`,
-`results/export_{fp16,int8lin}.json` and `results/export-review.md`.
+uses decode-only S=1 calls and has a 4,096-token context.
 
 This is a decision readout: Choice, Score and Noul use slot indices at `<|ts_answer|>`.
 The tokenizer's answer id is 248082; the abstain slot is 255. The input vocabulary has
 248,339 entries, including 295 added tokens. `language.vocab_size = 256` in bundle metadata
 is deliberately the **output width**: the sequential engine sizes its logits buffer from
-that field. Tokenizer ids remain in the full input range. Evidence: both export manifests,
-their embedded metadata, and
+that field. Tokenizer ids remain in the full input range. Evidence: the bundles'
+embedded metadata and
 [`fixtures-openthai-systemone.json`](../models/openthai-systemone/fixtures-openthai-systemone.json).
 
 ## The three exporter differences
 
-The baseline was zoo `082fe55`'s `conversion/export_qwen3_5_decode_pipelined.py`; the frozen
-authoring tree was fork commit `397b337`. Both original and adapted hashes, and the exact
-diff, are in `results/env.json` and `results/exporter.diff`. The zoo exporter is
+The baseline was zoo `082fe55`'s `conversion/export_qwen3_5_decode_pipelined.py`; the
+authoring tree was fork commit `397b337`. The zoo exporter is
 [`conversion/export_openthai_systemone_decode_pipelined.py`](../conversion/export_openthai_systemone_decode_pipelined.py).
 
 1. **Weight prefix.** The checkpoint keys start with `model.*`, not
    `model.language_model.*`. The exporter builds a config from the snapshot's `text_config`
    object, avoiding the root remote `AutoConfig`. Its local safetensors loop retains the
-   frozen loader's construction and key mapping, with the changed prefix.
+   baseline loader's construction and key mapping, with the changed prefix.
 2. **Embedding rows.** Preserve `vocab_size = 248339` and `tie_word_embeddings = false` in
    the text config. The saved tokenizer retains all 295 added tokens. Random trace input
    ids are bounded by the input config, not the metadata's output width.
-3. **Biased head.** The missing `lm_head.weight` is expected; the frozen loader's final
+3. **Biased head.** The missing `lm_head.weight` is expected; the baseline loader's final
    meta-parameter check would otherwise reject the checkpoint. The exporter installs
    `nn.Linear(1024, 256, bias=True)` before that check and copies the slot tensors into it.
    int8lin uses the existing block-32 linear quantizer; its `.*lm_head$` exclusion keeps
@@ -54,21 +46,18 @@ diff, are in `results/env.json` and `results/exporter.diff`. The zoo exporter is
    uses the same graph. Temperature and masking are host readout operations.
 
 The graph's layer, state and loop-free decode code is unchanged. Both exports logged
-“loop-free single-step enabled on 18 linear layers.” Evidence: `results/export-review.md`,
-`results/loader_{fp16,int8lin}.json`, `logs/export-fp16.log` and `logs/export-int8lin.log`.
-The separate zoo exporter downloads the pinned source itself and incorporates the run's
+“loop-free single-step enabled on 18 linear layers.”
+The zoo exporter downloads the pinned source itself and includes the
 loader wrapper. Its int8lin re-export completed in **47.482 s** on CPU, with peak child RSS
 **4,484,366,336 bytes**. The new `main.mlirb` is **1,039,655,086 bytes**, SHA-256
 `4169ffc381318694e15c03d7d8c1db080d11af8034c9f7eb6db82f64a50f7fa5`, versus the original
 **1,039,655,099 bytes**, SHA-256
 `0e58d55b8740710eee7bea8117aa8625a1061c142a63e03a1a79d47bf71ed9eb`. The **13-byte**
-difference is within the round's permitted IR serialization variation; byte identity was
+difference is IR serialization variation; byte identity was
 not expected. Metadata differs only in `compilation.date`: the original records
 `2026-09-22T18:37:15.022124+00:00`, and the re-export records
 `2026-09-22T19:31:22.977388+00:00`. All other fields are equal. The unchanged zoo `_bundle.py`
-writes the current compilation time, so literal metadata equality is not met; both raw
-files remain intact. Evidence: `results/round2/reexport.json` and
-`logs/reexport-int8lin-round2.log`.
+writes the current compilation time, so the two metadata files are not equal.
 
 ## Temperatures and the author's API
 
@@ -76,7 +65,7 @@ The checkpoint tensor, evaluated as fp32 `exp(log_temperature)`, is ordered Choi
 Noul. Its values are **1.058534, 1.043141, 1.006767**, respectively. The source card's v0.3
 line quotes **Choice 1.055, Score 1.008, Noul 1.047**. The exporter and the fixture use the
 tensor values, with full fp32 precision retained in metadata and row temperatures. Evidence:
-`results/oracle_model.json`, `results/oracle_contract_notes.md`, the fixture's
+the fixture's
 `temperature_exact_by_type`, and pinned source `README.md:207`.
 
 For `k` options, the author's model divides its 256 raw slot logits by the question type's
@@ -85,8 +74,8 @@ normalizes the first `k` probabilities; its Choice/Score `_decode_named` path pe
 second fp32 normalization. There is **no rounding** in the pinned client. Confidence is one
 minus entropy normalized by `log(k)`. Only Choice exposes abstain; Score exposes probabilities
 and confidence, and Noul exposes only the probability of yes. Evidence:
-`results/oracle_contract_notes.md`, the fixture's `api_contract_note`, and the unchanged
-author client at GitHub revision `5d04bcc` (`results/oracle_sources.json` records its hash).
+the fixture's `api_contract_note` and the unchanged
+author client at GitHub revision `5d04bcc`.
 
 The fixture contains **18 requests and 50 independent rows**: **48 kit rows** (24 Choice,
 14 Noul, 10 Score) plus Choice rows with **40 and 255 options**. All use `permutations=1`.
@@ -112,14 +101,13 @@ tokenizers **0.23.2**, and pydantic **2.13.5**. The original request for safeten
 and huggingface_hub **0.36.2** could not resolve with transformers **5.17.0**, which requires
 safetensors **≥0.8.0** and huggingface_hub **≥1.5.0,<2**. Only the oracle environment changed;
 no flash-linear-attention or causal-conv1d package was installed. Evidence:
-`results/env.json`, `results/oracle_env.json`, `logs/oracle-resolver-original-pins.log` and
 [`conversion/slot/oracle_slot.py`](../conversion/slot/oracle_slot.py).
 
 The export/runtime environment remains coreai-core **1.0.0b2**, coreai-torch **0.4.1**,
 coreai-opt **0.2.1**, torch **2.9.0**, transformers **4.57.6**, safetensors **0.7.0**,
 huggingface_hub **0.36.2**, numpy **2.3.5**, tokenizers **0.22.2**, and accelerate **1.15.0**.
-The `coreai_models` import resolves inside the run's frozen `src/python` tree, from fork
-commit `397b337`; no shared working tree was imported. Evidence: `results/env.json`.
+The `coreai_models` import resolves inside the `src/python` tree of fork
+commit `397b337`.
 
 ## Probability and engine gates
 
@@ -146,7 +134,7 @@ oracle margin is **≥0.02** and exact reset behavior; it records probability an
 errors. The only near-tie row is `r18-slot`, margin **0.0097392052**; both bundles agree on
 it. The worst int8lin probability row, `r05-dry`, is a two-option Noul row with margin
 **0.0616810024**, outside that near-tie category. Evidence: both readout transcripts and the
-fixture. The accepted round-one records are `results/readout_{fp16,int8lin}.json`.
+fixture.
 
 The Release Swift engine check uses the same input ids and takes one greedy token from all
 **256 raw slot logits**. Its expected string is the saved tokenizer's decode of the same
@@ -155,17 +143,15 @@ engines match **50/50 per bundle**, **200/200 calls** total. Some raw slot indic
 a replacement character or whitespace; the parser preserves the string rather than stripping
 it. Evidence: the
 [`fp16 engine transcript`](../models/openthai-systemone/gate-openthai-systemone-engine-fp16.json),
-[`int8lin engine transcript`](../models/openthai-systemone/gate-openthai-systemone-engine-int8lin.json)
-and `results/engine_argmax_{fp16,int8lin}.json`. Tools were built Release from tag
-**0.2.4-zoo**, commit `f7a75ec`, with Xcode **27.0 (27A266a)**; evidence:
-`results/swift-build.json`.
+[`int8lin engine transcript`](../models/openthai-systemone/gate-openthai-systemone-engine-int8lin.json).
+Tools were built Release from tag
+**0.2.4-zoo**, commit `f7a75ec`, with Xcode **27.0 (27A266a)**.
 
 The [decider runtime record](decider-0.8b-port.md#python-runtime-traps-on-macos-270-26a428)
 documents the Python JIT failure on **26A428** (`MTL4CommandQueueErrorDomain error 1`, zero
 logits) and an IOSurface leak near **25,000 calls per process**. This port used AOT from the
 start and did not repeat that JIT experiment. Read-only MPSGraph scratch measurements were
-**0 B before and after all 10 round-one runtime sessions**; nothing outside the run was
-deleted. Evidence: `results/readout_{fp16,int8lin}.json` session records.
+**0 B before and after all 10 runtime sessions**.
 
 ## Swift side
 
@@ -177,20 +163,17 @@ The kit now cuts each text segment with the same regex through ICU on UTF-16, th
 each piece. Both bundles then match tokens **50/50**, slots **50/50** and option argmax
 **50/50**, including the **40- and 255-option rows**. This is a kit/swift-transformers change;
 the bundle tokenizer was unchanged. Evidence:
-[`measurements-coreai-kit.json`](../models/openthai-systemone/measurements-coreai-kit.json),
-not re-derived in this run.
+[`measurements-coreai-kit.json`](../models/openthai-systemone/measurements-coreai-kit.json).
 
 ## Measurement notes
 
 Device and build: **Apple M4 Max GPU**, macOS **27.0 (26A428)**, Xcode **27.0 (27A266a)**.
-Round-one correctness work shared the GPU and supplies no throughput claim. The separate
-int8lin benchmark ran with no other Core AI, Python or Swift engine job in the mandated
+The correctness runs shared the GPU with other work and supply no throughput claim. The separate
+int8lin benchmark ran with no other Core AI, Python or Swift engine job in the
 before/after process snapshots (`contended: false`). It used p=**128**, g=**256**,
-**two launches × three trials per engine**, `COREAI_CHUNK_THRESHOLD=1`. The frozen benchmark
+**two launches × three trials per engine**, `COREAI_CHUNK_THRESHOLD=1`. The benchmark tool
 did not accept `--inference-engine-variant`; a copy of its source was patched only to expose
-the option and pass `EngineOptions.variant`, then built Release. The original binaries were
-left intact. Evidence: `results/round2/benchmark-engine-option.patch`,
-`results/round2/benchmark-build.json`, `results/ps-before.txt`, `results/ps-after.txt`, and
+the option and pass `EngineOptions.variant`, then built Release. Evidence:
 [`llm-benchmark.json`](../models/openthai-systemone/llm-benchmark.json).
 
 | int8lin engine | prefill proxy median (range), tok/s | decode median (range), tok/s | load per launch, seconds |
@@ -218,7 +201,7 @@ SemIf authored144, measured through coreai-kit on the Mac GPU with int8lin, gave
 raw and **0.7249 mean family balanced accuracy**. The **144 English rows**, **three options**
 each, use SemIf's gold labels and unchanged `benchmarks/evaluate.py`. The kit README's values
 on the same rows and evaluator are MiniCPM5-2B int8 **0.681** and Qwen3.5-4B int8 **0.821**.
-Evidence: `measurements-coreai-kit.json`; these kit measurements were not repeated.
+Evidence: `measurements-coreai-kit.json`.
 There is no phone gate for this port.
 
 ## Bundle provenance
@@ -228,10 +211,10 @@ int8lin `main.mlirb` is **1,039,655,099 bytes**, SHA-256
 **1,506,078,533 bytes**, SHA-256
 `f811a29cb5c2e6ff5ab5834e4ad288d04aa22c06791b4efcd1abb9c629a18e08`.
 Whole LanguageBundles are **1,068,353,811** and **1,534,777,239 bytes**, respectively.
-Evidence: `results/export_{int8lin,fp16}.json` and
+Evidence:
 [`recipe.toml`](../models/openthai-systemone/recipe.toml).
 
-Hub staging retains the source `config.json` verbatim and the two original bundles. The
-source snapshot has no license file; the staged `LICENSE` is the canonical Apache-2.0 text
-from `https://www.apache.org/licenses/LICENSE-2.0.txt`, not the frozen Swift tree's BSD
+The upload folder retains the source `config.json` verbatim and the two original bundles. The
+source snapshot has no license file; its `LICENSE` is the canonical Apache-2.0 text
+from `https://www.apache.org/licenses/LICENSE-2.0.txt`, not the Swift tree's BSD
 license.

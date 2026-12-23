@@ -5,8 +5,7 @@
 > schema head from the backbone's final hidden states. The port is a 9B ids-input decoder that returns
 > hidden rows, a fixed-grid tower from shipped code, the head re-written as a graph, and the untied
 > `lm_head.weight` as a host table. Card: [`models/clef-flash/README.md`](../models/clef-flash/README.md).
-> Transcripts below are in `models/clef-flash/`; records outside the repo are marked "local" and live
-> under `$ZOO_WORK_ROOT/_clefflash/`. Mac M4 Max, macOS 27.0 26A428, Xcode 27.0 RC.
+> Transcripts below are in `models/clef-flash/`. Mac M4 Max, macOS 27.0 26A428, Xcode 27.0 RC.
 
 ## What was reused and what is new
 
@@ -101,7 +100,7 @@ head averages rows over spans and the image rows enter through memory attention.
 
 What was measured about the cause:
 
-- The fp16 module in torch on MPS (round 3, S = 16, 4 runs) finds the same rows hardest but keeps them
+- The fp16 module in torch on MPS (S = 16, 4 runs) finds the same rows hardest but keeps them
   higher: 0.877 at that position against the graph's 0.413; graph vs fp16 torch 0.321 there
   (`gate-clef-flash-variants.json` `fp16_torch_crosscheck`).
 - The full-attention linears and SDPA in fp32 (variant `fp16attn32`, 38 runs) do not lift it: lowest
@@ -121,7 +120,7 @@ cosine 0.99 against fp16's 50 (`gate-clef-flash-readout-int8lin_pf64.json`).
 `conversion/clef_flash/int8_bisect_torch.py` evaluates configurations in fp32 torch with the
 exporter's own int8 weights, read back through the finalized module's dequantization, on the six runs
 int8lin misses worst. It reproduces the graph (int8lin 0.0842 on the worst run, the graph 0.0748;
-all exact 0.0000). The rule was written to `bisect/rule.json` before any result (sha256 `2879ed1e…`):
+all exact 0.0000). The rule was fixed before any result:
 worst run ≤ 0.010, no run worse than its int8lin value, at most six fp16 layers, the smallest set
 (`gate-clef-flash-int8-bisect.json`):
 
@@ -240,7 +239,7 @@ head, over every oracle run (`gate-clef-flash-variants.json` `lm_head_table_effe
 
 ## Numbers of record
 
-Swift, Release CLI, AOT, the machine-wide GPU lock taken with the GPU at 0 %, two passes per bundle
+Swift, Release CLI, AOT, with no other GPU job running, two passes per bundle
 (`gate-clef-flash-timing.json`):
 
 - A decision: 0.41 s at 185 tokens, 0.95 s at 436, 2.17 s at 967, 5.29 s at 2,494, 5.56 s at 2,603;

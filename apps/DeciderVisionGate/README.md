@@ -1,7 +1,7 @@
 # DeciderVisionGate: the device gate for decider-2b-vision
 
 A headless app that runs the decider-2b-vision port ([`conversion/decider_vision`](../../conversion/decider_vision))
-through the Swift read-out [`apps/DeciderVision`](../DeciderVision) on sideloaded JIT `.aimodel` assets, over the round-1
+through the Swift read-out [`apps/DeciderVision`](../DeciderVision) on sideloaded JIT `.aimodel` assets, over the
 fixture the port was gated on (35 image rows at g256 and g448, 6 text rows: 76 runs, 108 answer slots), on the iPhone or
 on the Mac. It links the library by path, so the decision path is exactly the one an app gets from `VisionDecider`:
 ImageIO decode, Pillow-order bicubic resize, the fp16w32 vision tower, the author's prompt with swift-transformers'
@@ -16,7 +16,7 @@ What it loads (staged by `_stage.sh`, the shipped set):
 |---|---|
 | `decoder/` | the decoder LanguageBundle: `metadata.json`, `decider_2b_vision_decode_int8mix_pf16.aimodel` (functions `main` S=1 and `prefill` S=16, int8 per-block-32 linears with layers 0 / 2 / 5 fp16), `tokenizer/` |
 | `towers/decider_2b_vision_{g256,g448}_vision_fp16w32.aimodel/` | the fixed-grid vision towers, fp16 weights and fp32 compute: patches f32 `[4 G², 1536]` -> image_embeds f32 `[G², 2048]`, G = 8 / 14 |
-| `fixtures/` | `rows.json`, `meta.json`, `images/`, `oracle_slim.json` (the author's fp32 oracle per run: ids, slots, probabilities, argmax), `mac_ref.json` (the Mac's Swift JIT read-out of the same assets, round 8, with the sha256 of each run's slot logits) |
+| `fixtures/` | `rows.json`, `meta.json`, `images/`, `oracle_slim.json` (the author's fp32 oracle per run: ids, slots, probabilities, argmax), `mac_ref.json` (the Mac's Swift JIT read-out of the same assets, with the sha256 of each run's slot logits) |
 
 All three graphs are JIT `.aimodel` bundles: the phone specializes them at the first load and caches the result
 (`Library/Caches/coreai-cache/<OS build>/…`: 6.71 GB for the three graphs on the iPhone 18 Pro, run `20260929-080203`).
@@ -43,8 +43,8 @@ dropped first: the peak is the decoder plus one tower.
 | `load_aot` | not in the default list: `DV_DECODER_AOT` (an iPhone AOT `.aimodelc` staged under `aot/`) with `SpecializationOptions.default`, then one text decision |
 
 The decoder is specialized GPU-preferred with frequent reshapes (its position ramp and the prefill width change per call),
-the towers GPU-preferred: the Mac CLI's `--asset jit` options. The app passes when every stage passes; the bar itself (the
-round-4 bar on all 108 slots) is scored on the Mac by
+the towers GPU-preferred: the Mac CLI's `--asset jit` options. The app passes when every stage passes; the bar itself (over
+all 108 slots) is scored on the Mac by
 [`conversion/decider_vision/gate_iphone.py`](../../conversion/decider_vision/gate_iphone.py), which recomputes every
 probability from the fp16 letter logits and compares the dumps with the Mac's.
 
@@ -75,19 +75,16 @@ the decoder's cold specialization took 21.6 s with a peak footprint of 417 MB, a
    Release). The `.app` paths go to `_work/app_path.txt` and `_work/app_path_mac.txt`. The script puts `../DeciderVision/Package.resolved` back if the
    package resolution rewrote it.
 2. `./_stage.sh` gathers the assets into `_work/device_stage/DeciderVisionAssets/` (3.7 GB, APFS clones) and writes
-   `MD5SUMS`. `DV_LANE` (default `~/code/coreai/_decider2bv`) is the port's working directory.
-3. The Mac: `./_run_mac.sh` runs the macOS build on the stage directory under the machine-wide GPU lock
-   (`~/code/coreai/_GPU_LOCK`). Results land in `_work/mac_runs/<run id>/`.
-4. The phone: `DV_SESSION=<name> DV_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid>` takes the device hold
-   (`~/code/coreai/ondevice/.device_hold`; while another session holds it, waits up to 60 min; a JSON hold is never removed
-   while its keeper pid lives), installs the app, pushes `DeciderVisionAssets/` to `Library/Application Support/`, pulls it
-   back and re-pushes any file whose md5 differs, launches the app with no console, polls `result.json` until it is done,
-   pulls `dump/`, and releases the hold on any exit. `DV_ALLOWED_DEVICES` is required: the scripts refuse any other phone.
+   `MD5SUMS`. `DV_LANE` (default `<work>/_decider2bv`) is the port's working directory.
+3. The Mac: `./_run_mac.sh` runs the macOS build on the stage directory. Results land in `_work/mac_runs/<run id>/`.
+4. The phone: `DV_SESSION=<name> DV_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid>` installs the app, pushes
+   `DeciderVisionAssets/` to `Library/Application Support/`, pulls it back and re-pushes any file whose md5 differs, launches the app with no console, polls `result.json` until it is done,
+   and pulls `dump/`. `DV_ALLOWED_DEVICES` is required: the scripts refuse any other phone.
 5. A cold first load: `DV_FRESH=1 ./_gate.sh <udid>` uninstalls first (the data container goes with the app, and the
    container's Core AI cache with it). A warm rerun on what is installed: `DV_SKIP_INSTALL=1 ./_gate.sh <udid>`. Knobs go
    in as JSON members, e.g. `./_gate.sh <udid> '"DV_STAGES":"assets,load1"'` (all of them are listed at the top of
    `Sources/GateRunner.swift`). The poll cap is `DV_CAP` polls of 10 s (default 270).
-6. Exit codes: 0 = the gate passed, 3 = a stage failed, 1 = no result, 2 = the device is busy, held or refused. A run that
+6. Exit codes: 0 = the gate passed, 3 = a stage failed, 1 = no result, 2 = the device is busy or refused. A run that
    does not end `done` leaves the phone's crash-log listing, and copies of today's DeciderVisionGate / jetsam reports, in
    the run directory. Reprint a result: `./_run.sh --summary <result.json>`.
 

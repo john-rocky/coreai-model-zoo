@@ -26,7 +26,7 @@ stage — see `knowledge/gemma4-raw-metal-port.md` for the full story and
 | P1 | `p1_chain.py --gate` | python RawLoop (dispatches the EXACT Swift kernel sequence via `torch.mps.compile_shader`) greedy ids == oracle fp16/bf16, 3/3 |
 | P2 | `p2_export_pack.py` | dump kernel-layout tensors → `pack/gemma4_pack.(bin|json)` |
 | P2b | `p2b_interleave_pack.py` | `pack/` → `pack_il/`: 4-row-interleave the QP words for the A19 uint4-load kernels (values/dot order unchanged ⇒ bit-exactness carries) |
-| P3 | `p3_verify.py` / `p3_mtp.py` | S=4 verify lane + MTP drafter parity (bench app only — the chat engine is S=1) |
+| P3 | `p3_verify.py` / `p3_mtp.py` | S=4 verify path + MTP drafter parity (bench app only — the chat engine is S=1) |
 
 `msl/` holds the canonical kernel sources. The app bundles copies as
 `Resources/g4msl/*.metal.txt` (Xcode must NOT compile them — the engine compiles at
@@ -54,4 +54,4 @@ weights). Tokenizer = the stock gemma tokenizer already bundled by the apps.
 
 Engine 36.5 → raw loop 55–56.2 tok/s, lossless (token gate 3/3 at every step);
 same-afternoon interleaved A/B vs LiteRT-LM's own benchmark: raw median 53.7 vs
-LiteRT 50.5 (2026-07-15). Mac M4 Max: S=1 124.1; MTP 181.9 (bench lane only).
+LiteRT 50.5 (2026-07-15). Mac M4 Max: S=1 124.1; MTP 181.9 (bench app only).

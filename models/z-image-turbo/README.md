@@ -78,10 +78,8 @@ run — the table above is speed and fidelity-to-reference, not taste.
 ## Port notes
 
 Full write-up, gates and every dead end: [`knowledge/zimage-port.md`](../../knowledge/zimage-port.md).
-Working state: `conversion/zimage/ZIMAGE_STATE.md`.
 
-Three details each cost a wrong image, and all three were named first by the
-**device-proven LiteRT/Android port** of this model:
+Three details each cost a wrong image:
 
 1. the DiT conditions on the encoder's **penultimate** hidden state (`hidden_states[-2]`);
 2. the CFG is **negated** — `noise_pred = -(pos + g·(pos − neg))`;

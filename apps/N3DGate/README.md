@@ -24,12 +24,11 @@ runs are also compared with the Mac GPU's logits for the same bundle, and the AN
 2. In `conversion/nemotron3_diar`, the AOT bundles: `aot_compile.py` and `aot_compile.py --bundle _work/artifacts/n3d_offline_float16.aimodel --tag offline --targets ios_gpu`.
 3. `./_stage.sh`: gathers the sideload set into `_work/device_stage/N3DAssets/` (578 MB) and writes `MD5SUMS`.
 4. Unlock the iPhone and connect it by USB. Get its id from `xcrun devicectl list devices`.
-5. If another session holds the phone (`~/code/coreai/ondevice/.device_hold`), wait.
-6. `./_gate.sh <udid>` runs steps 7 and 8.
-7. `./_install.sh <udid>` installs the app and pushes `N3DAssets/` to `Library/Application Support/`. It pulls the files back and re-pushes any whose md5 differs.
-8. `./_run.sh <udid>` launches with no console and polls `result.json` until it is done. Results land in `_work/device_runs/<run id>/`.
-9. Exit codes: 0 = every stage passed, 3 = a stage failed, 1 = no result, 2 = the device is busy or held.
-10. Reruns: `./_run.sh <udid> '"N3D_STAGES":"gpu"'` (knobs are in `Sources/GateRunner.swift`). Reprint a result: `./_run.sh --summary <result.json>`.
+5. `./_gate.sh <udid>` runs steps 6 and 7.
+6. `./_install.sh <udid>` installs the app and pushes `N3DAssets/` to `Library/Application Support/`. It pulls the files back and re-pushes any whose md5 differs.
+7. `./_run.sh <udid>` launches with no console and polls `result.json` until it is done. Results land in `_work/device_runs/<run id>/`.
+8. Exit codes: 0 = every stage passed, 3 = a stage failed, 1 = no result, 2 = the device is busy or held.
+9. Reruns: `./_run.sh <udid> '"N3D_STAGES":"gpu"'` (knobs are in `Sources/GateRunner.swift`). Reprint a result: `./_run.sh --summary <result.json>`.
 
 `_work` is `conversion/nemotron3_diar/_work` (git-ignored). Never load an `.h18p` bundle on a Mac: the host
 refuses one by name.

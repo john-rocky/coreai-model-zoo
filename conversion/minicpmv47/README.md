@@ -23,11 +23,11 @@ in-graph.
 | `export_decoder.py` | the decoder to a Core AI bundle: S=1 `main`, `fp16` or `int8hu` (body int8 per-block-32 + the untied head int8 per-block-32 absmax), `metadata.json` with the host contract, the tokenizer files verbatim |
 | `export_vision.py` | the tower to a Core AI bundle in three forms: `fp16`, `fp16w32` (fp16 storage, fp32 math and I/O), `int8lin` (nn.Linear int8 per-block-16) |
 | `aot_compile.py` | `coreai-build compile … --platform macOS --preferred-compute gpu --architecture h16c` (+ `--expect-frequent-reshapes` for the decoder) and a record: bytes, wall, ANE regions, `main.hash` |
-| `gate_common.py` | the engine-gate pieces: S=1 decoder driver on fresh states, first-divergence rule, GPU-utilization sampler, window record |
+| `gate_common.py` | the engine-gate pieces: S=1 decoder driver on fresh states, first-divergence rule, GPU-utilization sampler, run record |
 | `gate_decoder.py` | G1 (P0 teacher-forced 48 positions + free-run) and G2 (P1–P4 free-run) on one decoder `.aimodelc`; red arms (amount+1, image rows zeroed, 1-D planes); reset re-run |
-| `gate_vision.py` | G3: one tower form against the oracle's rows on P1–P4 (per-token cos), cold / warm ms — run inside a quiet window |
+| `gate_vision.py` | G3: one tower form against the oracle's rows on P1–P4 (per-token cos), cold / warm ms; run it with no other GPU job running |
 | `gate_e2e.py` | G4: image file → tower → decoder → answer on P1–P4, judged like G2 |
-| `timing_decoder.py` | decoder ms per call (one process per bundle, or `--interleave` in one process) and the towers interleaved, with the window record |
+| `timing_decoder.py` | decoder ms per call (one process per bundle, or `--interleave` in one process) and the towers interleaved, with the run record |
 | `strip_stage.py` | run before staging the upload: rebuilds each ship bundle's `.aimodel` with `strip_debug_info` (coreai-torch writes the exporting machine's source paths into `main.mlirb`), checks op counts, `coreai-build inspect` and a byte scan for local paths, and writes `<work>/stage_hf/gpu-pipelined/<bundle>/` + `<work>/r6/strip_<bundle>.json` |
 
 ## Environment

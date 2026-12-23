@@ -21,7 +21,7 @@ extraction can be replaced by a normal `safe_open` read of an official checkpoin
 ## What we proved before switching (so the swap carries zero risk)
 
 The official checkpoint is **bit-exact identical** to our validated `.litertlm` extract. Evidence
-(scripts under `litertlm-convert/scripts/`, full log in the transplant doc's "P6 DONE" section):
+(full log in the transplant doc's "P6 DONE" section):
 
 | check | result |
 |---|---|
@@ -49,21 +49,17 @@ plain bf16 tensors — this also **eliminates the fragile fp32-norm graph-attrib
 old path reverse-derived norms by consumer-scope attribution across 976 anonymized subgraphs).
 
 New/changed files:
-- `litertlm-convert/scripts/gemma4_official_to_mixedbit_extract.py` — the converter (canonical),
-  also copied to `conversion/gemma4_raw_metal/official_extract.py`.
-- `litertlm-convert/scripts/gemma4_official_vs_litertlm_equiv.py` — the equivalence test
-  (copy: `conversion/gemma4_raw_metal/official_equiv_check.py`).
-- `litertlm-convert/scripts/gemma4_official_norm_gate.sh` — the norm greedy gate.
+- `conversion/gemma4_raw_metal/official_extract.py`: the converter.
+- `conversion/gemma4_raw_metal/official_equiv_check.py`: the equivalence test.
 - `conversion/gemma4_raw_metal/p0_sdpa_parity.py` — `EXTRACT` is now `GEMMA4_EXTRACT`-overridable
   (default still the litertlm dir). Set `GEMMA4_EXTRACT=…/gemma4e2b_extract_official` to source
   the whole pack pipeline (P0/P1/P2) from official.
-- Built extract: `litertlm-convert/out/gemma4e2b_extract_official` (2.0 GB).
+- The extract built from the official checkpoint is 2.0 GB.
 
 Reproduce the ship-engine gate from official:
 ```
-cd coreai-models-community/conversion/gemma4_raw_metal
-GEMMA4_EXTRACT=/Users/USER/code/litertlm-convert/out/gemma4e2b_extract_official \
-  /Users/USER/code/litertlm-convert/.venv/bin/python p1_chain.py --gate
+cd conversion/gemma4_raw_metal
+GEMMA4_EXTRACT=<work>/gemma4e2b_extract_official python p1_chain.py --gate
 ```
 
 ## One-line summary

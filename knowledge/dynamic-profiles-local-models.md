@@ -108,7 +108,7 @@ over-generation pump (see #4 below), so it's also free of the consecutive-turn K
   same `KitLanguageModel` corrupt the KV state (the second resets the engine under the first).
   A per-turn fresh classifier session is the classic way to trip this — reuse one router
   session instead.
-- **Consecutive same-model plain-respond turns can crash** (D1 over-generation leaves post-EOS
+- **Consecutive same-model plain-respond turns can crash** (over-generation leaves post-EOS
   tokens in the cache; the next same-model turn's KV fast-path meets garbage). Avoid by
   alternating models, changing the instructions each turn (e.g. inject a summary → the prefix
   changes → clean reset), or using guided gen.

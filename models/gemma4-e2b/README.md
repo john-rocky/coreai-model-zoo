@@ -85,10 +85,8 @@ conversation history; `streamResponse(to:)` yields tokens as they decode.
 
 ## On-device status (iOS/macOS 27 beta — measured, greedy, 8/8 top-1 vs HF)
 
-<!-- Mac numbers RELEASE-VERIFIED by R2 2026-06-10 (ondevice/MACOS_RELEASE_README.md);
-     iOS numbers re-measured 2026-06-10 hands-on in the RELEASE chat app: GPU 22 tok/s
-     (int4km monolith; instrumented 22.5, core 39ms / head 2ms — the earlier 17.7 was the
-     AOT-harness number) + ANE 6 tok/s. The Release-confirm TODO is resolved. -->
+<!-- iOS GPU: 22 tok/s in the Release chat app (int4km monolith; instrumented 22.5, core 39ms /
+     head 2ms; the earlier 17.7 was the AOT-harness number). -->
 
 | | macOS GPU (M4 Max) | iOS GPU (iPhone 17 Pro) | iOS ANE (iPhone 17 Pro) |
 |---|---|---|---|
@@ -99,10 +97,10 @@ conversation history; `streamResponse(to:)` yields tokens as they decode.
 - "What is the capital of France?" → "The capital of France is **Paris**." on every cell.
 - macOS ANE is intentionally out of scope (GPU dominates on a Mac; the runtime auto-prefers GPU
   for this structure).
-- The ANE number is **energy-play honest**: it is capped by the 262144-vocab head (→ int4/pruned
+- The ANE number is capped by the 262144-vocab head (→ int4/pruned
   head, separate lever) and the host-cache KV re-feed (→ the beta KV-write bug,
   [`../knowledge/coreai-beta-mpsgraph-kvwrite-bug.md`](../../knowledge/coreai-beta-mpsgraph-kvwrite-bug.md);
-  an in-graph escape — write-mask-as-input blend — is Mac-GPU-proven, device test pending) — see
+  an in-graph escape — write-mask-as-input blend — is Mac-GPU-proven, not tested on a device) — see
   [`../knowledge/performance-ceiling.md`](../../knowledge/performance-ceiling.md).
 
 ### Pipelined-engine fast path (2026-06-11 — the post-kernel configs)
@@ -150,7 +148,7 @@ on the model winning the int4-tolerance lottery (qwen3.5 ✗ / LFM2.5 ✗ / gemm
   is the quality guarantee**, not throughput. All four bundles gate 8/8 (python GPU +
   engine path); on device the 8 HF-anchored oracle tokens are exact (the 24-token
   Mac-engine determinism check forks once at a post-`<end_of_turn>` filler position —
-  fp16 noise territory, granite precedent: judge by the gate).
+  fp16 noise territory).
 - A `--lin-sym` probe (plain absmax, the literal q4_0 grid) also gates 8/8 at identical
   speed (72.5 / 90.6) — clipping vs absmax doesn't matter on gemma4 QAT weights; the
   proven clipping recipe stays the default.

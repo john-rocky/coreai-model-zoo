@@ -56,7 +56,7 @@ An asset that differs fails at load, not in a probability:
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer   # CoreAI.framework is in the Xcode 27 SDK
-# $ZOO_WORK_ROOT: the lane work root, by default the parent directory of this repository (conversion/_paths.py)
+# $ZOO_WORK_ROOT: the work root, by default the parent directory of this repository (conversion/_paths.py)
 swift build -c release --package-path apps/ClefFlash --scratch-path $ZOO_WORK_ROOT/_clefflash/swift/.build
 BIN=$ZOO_WORK_ROOT/_clefflash/swift/.build/release/clef-flash
 EX=$ZOO_WORK_ROOT/_clefflash/exports
@@ -75,7 +75,7 @@ gates do. `--decoder-asset jit` specializes the `.aimodel` files here: the decod
 (`--decoder`, `--decoder-path`, `--head`, `--head-path`, `--table`, `--tower-g256`, `--tower-g448`).
 
 `conversion/clef_flash/gate_swift.py` scores the CLI's JSON against the author's fp32 oracle and the Python reference of
-the same assets; `_time_mac.sh` times a fixed set of decisions under the machine-wide GPU lock.
+the same assets; `_time_mac.sh` times a fixed set of decisions.
 
 ## Measured (M4 Max, macOS 27.0 26A428, Xcode 27.0 RC, Release)
 
@@ -85,11 +85,9 @@ the same assets; `_time_mac.sh` times a fixed set of decisions under the machine
 - Against the Python reference of the same assets: on identical inputs the hidden rows and the logits are bit-equal
   (every text run, every run fed the oracle's image rows), the tower rows are bit-equal (48/48), and the responses
   equal `decide.py`'s (24/24). ids and spans equal the oracle's on all 254 runs, from the raw request.
-- A decision (AOT, the GPU lock held): 0.41 s at 185 tokens, 0.95 s at 436, 2.17 s at 967, 5.56 s at 2,603; an image at
+- A decision (AOT): 0.41 s at 185 tokens, 0.95 s at 436, 2.17 s at 967, 5.56 s at 2,603; an image at
   g256 1.14–1.27 s, at g448 1.46–1.59 s. The decoder takes 134 ms per 64 tokens; load 2.9–3.3 s from the runtime's
   cache; the first decision of a process 3.4–3.6 s.
-
-Transcripts: `$ZOO_WORK_ROOT/_clefflash/results/swift_gate_{fp16,int8mix}_{aot,jit}.json`, `swift_timing.json`.
 
 ## Notes
 

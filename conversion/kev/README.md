@@ -16,20 +16,20 @@ a call and runs each linear-attention layer's recurrence in the overlay's fp32 M
 
 | file | what it does |
 |---|---|
-| `make_fixtures.py` | the fixture: transfer-v4 development (tag `kev-1.0`) first 60 lines, the first 20 records of each of its seven other sources, its first 20 `score` records; SemIf authored144 as 144 `choice` questions (MIT notice in `LICENSE-SemIf`); 20 records written for the port. `--heldout`: the next 130 transfer-v4 records The 20 own records come from `own_records_public.json` (11 with text, 9 as stubs: an invented name in each turned up in use on the web); the 9 full records are a private file outside the repository, so a fresh clone builds 375 records. |
+| `make_fixtures.py` | the fixture: transfer-v4 development (tag `kev-1.0`) first 60 lines, the first 20 records of each of its seven other sources, its first 20 `score` records; SemIf authored144 as 144 `choice` questions (MIT notice in `LICENSE-SemIf`); 20 records written for the port. `--heldout`: the next 130 transfer-v4 records. The 20 own records come from `own_records_public.json` (11 with text, 9 as stubs without their text: an invented name in each turned up in use on the web), so a fresh clone builds 375 records. |
 | `oracle_kev.py` | the author's package unchanged: `Checkpoint.load("cpu", fp32)`, `kev.model.admit` + the row-form `forward` per record, with asserts on the readout; `--phase nomerge` the unmerged adapter on a subset; `--checkpoint` / `--base` for Kev-4B, `--fixtures` / `--out-dir` / `--results-dir` for other files |
 | `export_head.py` | the pointer head as `head.safetensors` (q / k weight and bias, fp32) + `kev_head.json` (scale, temperature, delimiter ids, provenance); `--model kev-4b` |
 | `parity_merged_torch.py` | the author's merged checkpoint through the author's loader against the oracle on every question (`--phase answers`), and `W + (B @ A) · α / r` on three tensors (`--phase formula`) |
 | `qwen3_5_kev_decoder.py` | the decoder module: the overlay's stateful Qwen3.5 text decoder on the merged weights, `lm_head` = identity, the final-norm hidden state at every position of a static-S chunk; `from_hf` reads the author's full-weight checkpoint and reports every key (`load_report`) |
 | `parity_decoder_torch.py` | that module in fp32 torch (CPU) driven like the graph, through the pointer head, against the oracle: `probe` (threads, conv form), `p1` every question, `p2` the overlay's plain `forward_stateful` bit for bit, `p3` chunk widths, `merge` |
-| `export_decoder.py` | the bundle: `fp16`, `int8lin`, `int8mix --fp16-layers`; one function `main` at a static `--prefill-chunk` S; `--model kev-4b`; `--fp16-kinds`, `--quant-block`, `--quant-scheme`, `--embed-int8`; `--gdn-scan unroll\|chunk\|metal` (round 11), `--dynamic-query` (round 14: the query length 2..cap); `--query-call-max` / `--query-multiple` (round 15: the host's call lengths in `metadata.json`), `--metadata-only` / `--from-aimodel` / `--bundle-dir` (round 15: a bundle around an existing, gated `.aimodel`); `--aot` the h16c `.aimodelc`; `--record` a JSON log. Checks the merged weights' sha256 first |
+| `export_decoder.py` | the bundle: `fp16`, `int8lin`, `int8mix --fp16-layers`; one function `main` at a static `--prefill-chunk` S; `--model kev-4b`; `--fp16-kinds`, `--quant-block`, `--quant-scheme`, `--embed-int8`; `--gdn-scan unroll\|chunk\|metal`, `--dynamic-query` (the query length 2..cap); `--query-call-max` / `--query-multiple` (the host's call lengths in `metadata.json`), `--metadata-only` / `--from-aimodel` / `--bundle-dir` (a bundle around an existing, gated `.aimodel`); `--aot` the h16c `.aimodelc`; `--record` a JSON log. Checks the merged weights' sha256 first |
 | `readout_gate.py` | the AOT graph on the Mac GPU (Python runtime, never the JIT), its fp16 hidden rows through the fp32 pointer head, against the oracle: `run` (`--red`, `--oracle`, `--rows`, `--aimodelc`, `--compare-with`; a dynamic-S bundle: `--shared`, `--records`, the call plan from its metadata, `--host-q` / `--call-max` to override), `red` (a fixed rows file), `merge` |
 | `int8_bisect_torch.py` | which linears carry the int8 error, in fp32 torch with the exporter's own int8 weights: `rule` (written before any result), `dump`, `run`, `plan`, `merge`; `--model kev-4b` |
 | `host.py` | the host specification (NumPy, `tokenizers`, json): the request checks, `render` / `option_text` / the keys, `user_tokens`, the rows and their readout indices, the call plan (`graph_shape`, `plan`, `call_lengths`), the graph's row limit, the shared-prefix plan, the float64 head, `to_answers` and the response |
 | `test_host.py` | `host.py` against every oracle record of both checkpoints with two tokenizers, a table of valid and invalid requests, two negative controls; the call plan for every row length and the plan settings, against `readout_gate.py`'s own |
 | `decide.py` | the Python reference read-out on the AOT graph: `run` (a request → a response, `--shared`, `--warm`), `check` (every record from its raw request against the readout gate and the oracle; `--shared-gate-transcript` for a dynamic-S bundle); `--call-max` / `--multiple` override the bundle's call plan |
-| `timing.py` | decision latency in one `_GPU_LOCK` window (Python runtime) |
-| `gate_swift.py` | scores the Swift CLI (`apps/Kev`): `render`, `score` (`--records`, `--shared-gate-*` for a dynamic-S bundle), `negative`, `jit`, `longrow-*`, `pytime` (`--warm`), `timing`; `--swift-dir` keeps a round's files apart |
+| `timing.py` | decision latency (Python runtime); takes the machine-wide GPU lock |
+| `gate_swift.py` | scores the Swift CLI (`apps/Kev`): `render`, `score` (`--records`, `--shared-gate-*` for a dynamic-S bundle), `negative`, `jit`, `longrow-*`, `pytime` (`--warm`), `timing`; `--swift-dir` keeps one run's files apart |
 
 ## Environment
 
@@ -182,7 +182,7 @@ $PY gate_swift.py score --model kev-0.8b --fixture fixture_0_8b.json --heldout h
 $PY gate_swift.py negative
 $BIN fixture --bundle $B --asset aot --records $K/fixtures/records.json --ids <10 records> --out aot.json
 $BIN fixture --bundle $B --asset jit --records $K/fixtures/records.json --ids <10 records> --out jit.json
-$PY gate_swift.py jit --aot aot.json --jit jit.json        # Kev-0.8B; Kev-4B was scored by a lane copy of it
+$PY gate_swift.py jit --aot aot.json --jit jit.json        # Kev-0.8B; Kev-4B was scored by a copy of it
 ../../apps/Kev/_time_mac.sh && $PY gate_swift.py timing --run-dir $K/swift/timing/<run id>
 ```
 
@@ -190,31 +190,27 @@ $PY gate_swift.py jit --aot aot.json --jit jit.json        # Kev-0.8B; Kev-4B wa
 jit` specializes the bundle's `.aimodel` (GPU preferred, `expectFrequentReshapes`). The JIT check used the records
 `tv4_000, tv4_001, tv4x_emotion_00, tv4x_qnli_00, tv4s_00, semif_a3f18f3a63d45345942b, own_t01, own_j03, own_m01,
 own_L02`; delete the JIT's cache entry (`~/Library/Caches/coreai-cache/<build>/kev/<main.mlirb sha256>`) after the
-check. `_time_mac.sh` takes the machine-wide GPU lock (a tag in the file and a `flock(2)` held for the whole window).
+check. `_time_mac.sh` takes the machine-wide GPU lock (a tag in the file and a `flock(2)` held for the whole run).
 Transcripts: `gate-kev-<size>-swift.json`, `-timing-mac.json`.
 
 ## 8. The iPhone (Kev-0.8B)
 
 [`apps/KevGate`](../../apps/KevGate/README.md) lists the steps: `_build.sh`, `_stage.sh`, `_run_mac.sh` (the harness
-on the Mac first, and once with one oracle row reversed, which must fail), `_gate.sh <udid>` under the device hold,
-then `$K/scripts/r8_score.py device` re-scores every run from the p bits the app wrote. Kev-4B's h19p asset was staged
+on the Mac first, and once with one oracle row reversed, which must fail), `_gate.sh <udid>`; every run is then re-scored from the p bits
+the app wrote. Kev-4B's h19p asset was staged
 apart (`_stage.sh --4b`) and loaded once with `KEV_TRY_4B=1`. Transcript: `gate-kev-0.8b-iphone.json`.
 
 ## 9. The published files
 
-`models/kev-<size>/fixtures-kev-<size>.json` and the `gate-kev-<size>-*.json` transcripts were assembled from the lane
-files above without re-running anything (round 9: `$K/scripts/r9_build_public.py`; round 17 rebuilt both sizes' for the
-published graphs with `$K/scripts/r17_build_public.py`): each names its source files with their bytes and sha256 and lists
+`models/kev-<size>/fixtures-kev-<size>.json` and the `gate-kev-<size>-*.json` transcripts were assembled from the
+files above without re-running anything (both sizes' were rebuilt for the published graphs): each names its source files with their bytes and sha256 and lists
 what it leaves out (`trimmed`). The transfer-v4 records are references (the
 author's file, line and row hashes) — `make_fixtures.py` rebuilds their requests and `row_ids_sha256` checks the ids —
-and nine records written for the port are withheld because an invented name in them was found in use on the web. The
-Hugging Face staging trees (`$K/hf_staging/`) were written by `$K/scripts/r9_stage.py` and, for the published Kev-0.8B
-graph, `$K/scripts/r17_stage.py` (APFS clones of the gated bundle, the final `metadata.json`, the card with its front
-matter, `SHA256SUMS`). Every number in the cards and in `knowledge/kev-port.md` is listed with its source file and key
-in `$K/results/r17_numbers.md` (`$K/scripts/r17_numbers.py --check <file>` lists the numbers a text has that the table
-does not).
+and nine records written for the port are not included because an invented name in them was found in use on the web.
+The Hugging Face trees are the gated bundle with the final `metadata.json`, the card with its front matter and
+`SHA256SUMS`.
 
-## 10. The GDN scan's form and S (round 11, Kev-0.8B, Mac GPU)
+## 10. The GDN scan's form and S (Kev-0.8B, Mac GPU)
 
 Every linear-attention layer runs its recurrence inside the call in one of three forms; the graph's inputs, outputs
 and states stay the same, so the hosts read S from `metadata.json` and nothing else changes:
@@ -234,13 +230,12 @@ $PY parity_decoder_torch.py scan --gdn-scan chunk --p3-widths 16,32 --threads 1 
 
 The kernel's `torch_defn` returns zeros of the right shapes, so K has no values in torch: its numerics exist only on
 the GPU, and the readout gate is its parity check. Every form exported in 26–101 s and compiled (h16c, efr) in 5–19 s.
-The screen (s80, 130 rows) and the full gates ran in one `_GPU_LOCK` window, with U16 at both ends of the screen (its
-hidden rows and p equal to round 2's on 130/130 rows both times); the times there are contended (other lanes' exports
-and compiles ran), the decision latencies are in the timing window below.
+The screen (s80, 130 rows) had U16 at both ends (its hidden rows and p equal to §4's on 130/130 rows both times). The
+screen's times are contended (other exports and compiles ran on the machine); the decision latencies are below.
 
 | form | s80 | full gate: fixture 434 (non-near-tie, max\|Δp\|, mean) | held-out 130 max\|Δp\| | red arms v2 | ms per call (screen) |
 |---|---|---|---|---|---:|
-| U16 | PASS | round 2: 420/420, 0.0117, 0.00097 | 0.0057 | red | 18.26 (quiet end of the window) – 27.03 |
+| U16 | PASS | §4: 420/420, 0.0117, 0.00097 | 0.0057 | red | 18.26 (quiet end of the screen) – 27.03 |
 | U32 | PASS | 420/420, 0.0118, 0.00095 | 0.0058 | red | 34.94 |
 | U64 | PASS | 420/420, 0.0100, 0.00095 | 0.0061 | red | 68.06 |
 | C16 | PASS | 420/420, 0.0135, 0.00098 | 0.0057 | red | 10.90 |
@@ -255,15 +250,13 @@ and compiles ran), the decision latencies are in the timing window below.
   overlay's notes put the break at chunk ≥ 64; for this model it is between 16 and 32.
 - The kernel holds the state in fp32 for the whole chunk and computes the qk l2-norm in fp32 (the unrolled form does the
   l2-norm in fp16), so K and U are not bit-equal (p within 0.0015–0.0021 of U16 on s80); both are inside the bar.
-- Call cost against S, least squares over the screen window's ms per call: U ≈ 1.7 + 1.04·S ms, K ≈ 7.9 + 0.17·S ms
+- Call cost against S, least squares over the screen's ms per call: U ≈ 1.7 + 1.04·S ms, K ≈ 7.9 + 0.17·S ms
   (C: the two points give 9.2 + 0.10·S ms). An unrolled call grows with S almost entirely; a kernel call is mostly a
   fixed cost with a sixth of the per-token cost. What the fixed ~8 ms is made of was not isolated.
 
 Decision latency (`apps/Kev/_time_mac.sh` with `KEV_FORMS`, the Swift Release CLI on the AOT assets, the forms A B C …
-in rounds of one process each, 10 decisions per item after one warm-up; `gate_swift.py timing-r11`). The Mac was shared
-with three other lanes, so a process counted only when no other GPU job ran during it and the 1-minute load average was
-≤ 12 at its start and its end; the rule was fixed before round 3, rounds 1–3 lost processes to load 15–43, another
-lane's GPU probe and GPU jobs the process list did not show (U16's four processes: 177.3, 106.5, 493.0 and 115.2 ms for
+in turns of one process each, 10 decisions per item after one warm-up; `gate_swift.py timing-r11`). The Mac was running other work, so a process counted only when no other GPU job ran during it and the 1-minute load average was
+≤ 12 at its start and its end; the rule was fixed before the third turn, turns 1–3 lost processes to load 15–43, another GPU probe and GPU jobs the process list did not show (U16's four processes: 177.3, 106.5, 493.0 and 115.2 ms for
 94 tokens), and the medians below are over the clean processes only (`swift/timing/<run>/clean.json` lists every process):
 
 | form | clean processes | 94 tokens, 1 question (p10–p90) | 380 | 1,518 | 5 questions shared | ms per call |
@@ -278,28 +271,26 @@ lane's GPU probe and GPU jobs the process list did not show (U16's four processe
 Ranked by the 94-token median (ties within 3 % broken by 5 questions shared, then the smaller S; a form 5 % or more
 slower than U16 on any of the ten items is out): K128, K64, K32, K16, U16; U32 is out (×1.21 on 94 tokens). K128 answers
 a one-question row of up to 128 tokens in one call; K64 is the faster form for the multi-question requests (5 and 8
-questions shared). In the same turn, K128's `.aimodel` specialized by Swift (GPU preferred + efr) took 3.3 s the first
+questions shared). K128's `.aimodel` specialized by Swift (GPU preferred + efr) took 3.3 s the first
 time and decides 94 tokens in 29.7 ms, its hidden rows and p bit-equal to the AOT asset on 25 rows
 (`gate_swift.py jit`); the Python reference host on the AOT asset takes 33.4 ms; the Swift host's fixture and held-out
 passes give the readout gate's bar to six decimals (fixture max|Δp| 0.012426, mean 0.000962; the float64 host head and
 the gate's fp32 torch head part at the seventh), with hidden rows equal to the gate's and p bit-equal to the Python
 host's on 434 + 130 rows (`gate_swift.py score --bundle …`).
 
-## 11. The dynamic-S graph and the host's call plan (rounds 14–16, Kev-0.8B, Mac; measured, not shipped)
+## 11. The dynamic-S graph and the host's call plan (Kev-0.8B, Mac; measured, not shipped)
 
-Round 14 exported the Metal-kernel form with a dynamic query length (`--gdn-scan metal --dynamic-query --prefill-chunk
+The Metal-kernel form was also exported with a dynamic query length (`--gdn-scan metal --dynamic-query --prefill-chunk
 <cap>`): `input_ids [1, -1]` and `hidden [1, -1, 1024]`, any call length 2..cap, the kernel built with chunk_max = cap. A
-call costs what the static form of the same length costs (D128 ≈ 7.99 + 0.184·s ms against K ≈ 8.52 + 0.169·S ms in one
-window), so a row pays for its real tokens instead of whole chunks. What it can add is a first-call cost per length: in
-the process that had just made the runtime's cache entry, a new length's first call took 30–2,458 ms (round 14, D128),
-and later processes ran every length at its steady cost from the first call; where that is kept was not found. Round
-15, on the shipped D512, saw only a process's first call slow (150–170 ms; 1.3 s in the process that made the AOT
+call costs what the static form of the same length costs (D128 ≈ 7.99 + 0.184·s ms against K ≈ 8.52 + 0.169·S ms measured together), so a row pays for its real tokens instead of whole chunks. What it can add is a first-call cost per length: in
+the process that had just made the runtime's cache entry, a new length's first call took 30–2,458 ms (D128),
+and later processes ran every length at its steady cost from the first call; where that is kept was not found. A later run on D512 saw only a process's first call slow (150–170 ms; 1.3 s in the process that made the AOT
 asset's entry) and every other length's first call at its steady cost. The host therefore fixes the lengths, from the
 bundle's `metadata.json`:
 
 | key | what the host does |
 |---|---|
-| `language.query_len_range` [2, cap] | the graph's range (round 14; a static-S bundle has `prefill_chunk` instead) |
+| `language.query_len_range` [2, cap] | the graph's range (a static-S bundle has `prefill_chunk` instead) |
 | `language.query_len_call_max` L | the longest call it makes (≤ cap; absent = cap) |
 | `language.query_len_multiple` q | every call length is a multiple of q (absent = 1) |
 
@@ -311,7 +302,7 @@ in the last bits (both are gated against the oracle). A static-S bundle is the c
 (test_host.py checks the plan against the gate's own `host_pieces` for every row length 1..4,095).
 
 The exporter writes a bundle around a gated `.aimodel` without exporting again (`--metadata-only`; the same path
-rewrites the metadata of U16, K128 and round 14's D128 / D256 / D512 byte for byte, the date aside). For a dynamic-S
+rewrites the metadata of U16, K128, D128, D256 and D512 byte for byte, the date aside). For a dynamic-S
 graph:
 
 ```bash
@@ -332,16 +323,15 @@ file's path and hash, not the cap, so two caps exported from the same version of
 coreai-cache entry name, and loading the second reuses the first's delegates. Check which asset an entry holds (its
 `manifest.plist` hash) before a gate; the `.aimodel` JIT's entries are named by the graph and do not collide.
 
-Round 15 gated and timed `kev_0_8b_decode_fp16_metal_dyn512` (round 14's D512 `.aimodel`; L = 512, q = 16, chosen from
-round 14's timing) on the Mac as the form to ship. The Python host against the oracle: fixture 434 argmax 420/420
+`kev_0_8b_decode_fp16_metal_dyn512` (the D512 `.aimodel`; L = 512, q = 16, chosen from an earlier timing) was gated and
+timed on the Mac as the form to ship. The Python host against the oracle: fixture 434 argmax 420/420
 outside near-ties (near-ties 12/14), max |Δp| 0.0112, mean 0.00096; held-out 130 125/125 (5/5), 0.0062, 0.00087; shared
 420/420, 0.0128, 0.00095, at most 0.0022 from the direct p; the red arms red; four rows near the graph limit 0.0017; the
-p equal to round 14's gate of the same bytes on all 564 rows. The Swift host equals the Python host on every row (ids,
+p equal to an earlier gate of the same bytes on all 564 rows. The Swift host equals the Python host on every row (ids,
 hidden sha256, p bits, answers' bytes; direct, shared, and the prepared state, which equals the shared prefix bit for
 bit), its `.aimodel` specialized by Swift equals the AOT asset on 25 rows, the negative control fails, and the U16 bundle
-still gives round 7's numbers. One `_GPU_LOCK` window, the Swift Release CLI's `kev time --warm --prepared` (the lane
-driver `$K/logs/r15/r15_timing_window.py`; `_time_mac.sh` with `KEV_FORMS` and `KEV_CLEAN=1` runs the same processes
-without the prepared items), two clean processes per form, median of 20 decisions (`$K/results/r15_timing_0_8b.json`):
+still gives §7's numbers. Timed with the Swift Release CLI's `kev time --warm --prepared` (`_time_mac.sh` with `KEV_FORMS` and `KEV_CLEAN=1` runs the same processes
+without the prepared items), two clean processes per form, median of 20 decisions:
 
 | form | 94 tokens, 1 question (p10–p90) | 380 | 1,518 | 1,802 | 5 questions shared | 5 direct | 8 shared | 4 on 1,477 tokens, shared |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -352,30 +342,28 @@ without the prepared items), two clean processes per form, median of 20 decision
 | K128, AOT | 29.9 (29.6–30.1) | 89.2 | 357.0 | 447.9 | 186.4 | 296.6 | 278.8 | 485.4 |
 | U16, AOT | 100.1 (98.4–103.6) | 404.4 | 1600.1 | 1897.6 | 327.7 | 845.7 | 461.0 | 1749.0 |
 
-L256 and L128 are the same bundle with `--call-max` / `--multiple`. By round 12's rank rule v2 (a form no more than 3 %
-slower on all ten items and more than 3 % faster on one dominates; `$K/logs/r12_drivers/r12_rank_v2.py`), L512
+L256 and L128 are the same bundle with `--call-max` / `--multiple`. By the rank rule v2 (a form no more than 3 %
+slower on all ten items and more than 3 % faster on one dominates), L512
 dominates U16, K128, L256 and L128. A prepared state (`prepare` once, then each question's branch) costs 34.3 ms and then
 14.2 ms a question on a 137-token state, 295 ms and 18.7 ms on 1,477 tokens (U16: 137.8 / 34.1 ms and 1,543 / 51.5 ms).
-The Python host in the same window: 29.5 ms for 94 tokens, 136.7 ms for 5 questions shared. Load with the runtime's cache
+The Python host in the same run: 29.5 ms for 94 tokens, 136.7 ms for 5 questions shared. Load with the runtime's cache
 warm: 0.2 s; the `.aimodel` specialized by Swift the first time: 3.2–3.3 s and a 2.50 GB cache entry.
 
-`export_decoder.py --kernel-io static` (round 16) builds the same graph with the GDN kernel on static edges (its inputs
+`export_decoder.py --kernel-io static` builds the same graph with the GDN kernel on static edges (its inputs
 zero-padded in-graph to the cap, the call's length as a 1-element int32 input); it exports, compiles and runs. Each call
 is 0.9–1.4 ms slower than the dynamic-edge graph's and each new call length adds as much memory or more (28–29 MB at 96
-and 128 tokens against 19–20 MB, 75–77 MB at 512 for both), so it is no answer to the dynamic graph's footprint
-(`$K/ROUND16.md`, `$K/results/r16_static_kernel_0_8b.json`).
+and 128 tokens against 19–20 MB, 75–77 MB at 512 for both), so it is no answer to the dynamic graph's footprint.
 
 The dynamic-S graph does not ship. A process that keeps changing its call length keeps growing: cycling four call
 lengths (128, 256, 384, 512) three times added 467.1, 166.9 and 168.5 MB per lap in Swift and 460.7, 169.5 and 169.6 MB
 in the Python runtime; alternating between two lengths did not grow after the opening calls; on the iPhone the gate run
 reached 3,497 MB and stopped writing. Loading the function again gave nothing back; creating the `AIModel` again gave
-it all back. Which layer keeps the memory was not isolated (`$K/results/r15_leak_0_8b.json` `leak2` and `leak3`,
-`$K/results/r13_c_memory.json`). The hosts still read a dynamic-S bundle as above.
+it all back. Which layer keeps the memory was not isolated. The hosts still read a dynamic-S bundle as above.
 
-## 12. The published bundles (round 17)
+## 12. The published bundles
 
-The published Kev-0.8B bundle is K128 (§10): round 11's `.aimodel` (`main.mlirb` sha256 `19d5a480…`), a static
-128-token call, with its metadata written again by the same path (round 15):
+The published Kev-0.8B bundle is K128 (§10): §10's `.aimodel` (`main.mlirb` sha256 `19d5a480…`), a static
+128-token call, with its metadata written again by the same path as in §11:
 
 ```bash
 $PY export_decoder.py fp16 --gdn-scan metal --prefill-chunk 128 --metadata-only \
@@ -383,29 +371,24 @@ $PY export_decoder.py fp16 --gdn-scan metal --prefill-chunk 128 --metadata-only 
     --bundle-dir $K/exports/ship/kev_0_8b_decode_fp16_metal_pf128 --record $K/results/r15_ship_bundle_pf128.json
 ```
 
-Its gates are round 11's on the same bytes (§10) and the iPhone 18 Pro run of round 15 through
-[`apps/KevGate`](../../apps/KevGate/README.md) (`$K/results/r15_device_gate_K128.json`). The hosts read it as a
+Its gates are §10's on the same bytes and the iPhone 18 Pro run through
+[`apps/KevGate`](../../apps/KevGate/README.md). The hosts read it as a
 static-S bundle (L = q = 128, the last call padded). Shared and direct runs cut the state at the same places: the Swift
-host's shared hidden rows equal its direct ones on 434/434 and 130/130 rows (`$K/results/r11_swift_gate_K128.json`). The
-staged `metadata.json` changes only the keys the hosts do not read (`metadata_of_record` in
-the file lists them); the Swift CLI's `kev rows` on it gives the gated ids on 434 + 130 rows
-(`$K/results/r17_staging_rows_0_8b.json`).
+host's shared hidden rows equal its direct ones on 434/434 and 130/130 rows. The published `metadata.json` changes only the keys the hosts do not read (`metadata_of_record` in
+the file lists them); the Swift CLI's `kev rows` on it gives the gated ids on 434 + 130 rows.
 
-The published Kev-4B bundle is the same form at 4B: round 12's K128 export (`--model kev-4b --gdn-scan metal
---prefill-chunk 128 --aot`, `main.mlirb` sha256 `da529dd4…`), with its metadata written again by the same path
-(`$K/results/r12_ship_bundle_pf128_4b.json`). Its gates are round 12's on the same bytes: the readout gate
-(`$K/results/r12_fixture_K128_4b.json`, `r12_heldout_K128_4b.json`, `r12_red_K128_4b.json`), `decide.py check`
-(`r12_e2e_K128_4b.json`, `r12_e2e_heldout_K128_4b.json`) and the Swift host (`r12_swift_gate_K128_4b.json`,
-`r12_swift_jit_K128_4b.json`). Round 12 timed U16, K64, K128 and the cap-512 dynamic graph in one lock window
-(`$K/swift/timing/r12_swift_timing_20261004_132821/`); K128 decides one question in the least time of the static
-forms, and K64 answers several questions on one state in less. `kev rows` on the staged metadata gives the gated ids
-on 434 + 130 rows (`$K/results/r17_staging_rows_4b.json`). Kev-4B ships for the Mac only.
+The published Kev-4B bundle is the same form at 4B: the K128 export (`--model kev-4b --gdn-scan metal
+--prefill-chunk 128 --aot`, `main.mlirb` sha256 `da529dd4…`), with its metadata written again by the same
+path. Its gates are on the same bytes: the readout gate, `decide.py check` and the Swift host. U16, K64, K128 and the
+cap-512 dynamic graph were timed together (§13); K128 decides one question in the least time of the static
+forms, and K64 answers several questions on one state in less. `kev rows` on the published metadata gives the gated ids on
+434 + 130 rows. Kev-4B ships for the Mac only.
 
-## 13. Kev-4B: the GDN scan's form and S (round 12, Mac GPU)
+## 13. Kev-4B: the GDN scan's form and S (Mac GPU)
 
 The same choice on Kev-4B (§10's table of forms; C was not built for 4B: it breaks at S = 32 on 0.8B). Kev-4B's GDN
 layers have 16 key heads and 32 value heads, so the Metal kernel runs its grouped-value path (value head h reads key
-head h / 2, `__R__` = 2 in the kernel source) for the first time in this lane; the readout gate is its only parity check.
+head h / 2, `__R__` = 2 in the kernel source) for the first time in this port; the readout gate is its only parity check.
 
 ```bash
 $PY export_decoder.py fp16 --model kev-4b --prefill-chunk 64 --gdn-scan metal --aot --record $K/results/r12_export_fp16_metal_pf64_4b.json
@@ -414,31 +397,29 @@ $PY readout_gate.py run $K/exports/bundles/kev_4b_decode_fp16_metal_pf64 --model
 ```
 
 Exports took 34–37 s for K and 94–112 s for U (the unrolled form puts S steps per layer in the graph), the AOT compiles
-(h16c, efr) 31–42 s; every compiled asset is 15.55–15.57 GB, like U16's. The screen ran the six forms in one
-`_GPU_LOCK` window with U16 at both ends (its hidden rows and p equal to round 4's on 130/130 rows both times); the
-LiteRT lane's Mac GPU parity jobs, which do not read the lock, overlapped every step, so the screen's times are
-contended reference values.
+(h16c, efr) 31–42 s; every compiled asset is 15.55–15.57 GB, like U16's. The screen ran the six forms with U16 at both ends (its hidden rows and p equal to the earlier U16 run's on 130/130
+rows both times). Other Mac GPU jobs overlapped every step, so the screen's times are contended reference values.
 
 | form | s80 (non-near-tie, max\|Δp\|, mean) | ms per call (screen) | ms per padded token | full gate: fixture 434 / held-out 130 / red arms v2 |
 |---|---|---:|---:|---|
-| U16 | 124/124, 0.0087, 0.00076 | 53.51 / 48.19 (first / last of the window) | 3.34 / 3.01 | round 4: 422/422, 0.0154, 0.00078 / 0.0109 / red |
+| U16 | 124/124, 0.0087, 0.00076 | 53.51 / 48.19 (first / last of the screen) | 3.34 / 3.01 | earlier run: 422/422, 0.0154, 0.00078 / 0.0109 / red |
 | U32 | 124/124, 0.0078, 0.00072 | 104.85 | 3.28 | not run (projected fixture time 1.09 × U16's) |
 | U64 | 124/124, 0.0070, 0.00071 | 174.06 | 2.72 | not run (1.02 × U16's) |
-| K32 | 124/124, 0.0074, 0.00077 | 48.42 | 1.51 | not run (0.50 × U16's; the round ran the two fastest) |
+| K32 | 124/124, 0.0074, 0.00077 | 48.42 | 1.51 | not run (0.50 × U16's; only the two fastest were run) |
 | K64 | 124/124, 0.0068, 0.00071 | 62.90 | 0.98 | 422/422, 0.0170, 0.00077 / 0.0100 / red |
 | K128 | 124/124, 0.0071, 0.00074 | 114.04 | 0.89 | 422/422, 0.0153, 0.00077 / 0.0096 / red |
 
 - Call cost against S (least squares over the screen's ms per call): U ≈ 16.2 + 2.51·S ms, K ≈ 22.8 + 0.70·S ms. On 4B
   the kernel's call has a larger fixed part than on 0.8B (§10: 7.9 ms) and a per-token part 0.28 times the unrolled
   one's; the unrolled call is still nearly proportional to S, so U32 and U64 only trade calls for padding.
-- No form is bit-equal to U16: on s80 p is within 0.0015–0.0040 of round 4's U16 (K32 0.0015, K128 0.0018, U64 0.0018, U32 0.0021, K64 0.0040).
+- No form is bit-equal to U16: on s80 p is within 0.0015–0.0040 of the earlier U16 run (K32 0.0015, K128 0.0018, U64 0.0018, U32 0.0021, K64 0.0040).
 
 ### The dynamic-S kernel graph on Kev-4B (D512)
 
 §11's form (`--gdn-scan metal --dynamic-query`: one function whose query length is dynamic, 2..cap, the kernel built
 with chunk_max = cap) at cap 512, with `--trace-query-len 20` (the default 24 equals Kev-4B's 24 linear layers, the
 first dim of the conv / rec states). Its bundle for the hosts is the gated `.aimodel` cloned into
-`$K/exports/ship/kev_4b_decode_fp16_metal_dyn512` with round 15's metadata (`--metadata-only`, L 512, q 16):
+`$K/exports/ship/kev_4b_decode_fp16_metal_dyn512` with the same metadata as in §11 (`--metadata-only`, L 512, q 16):
 
 ```bash
 $PY export_decoder.py fp16 --model kev-4b --gdn-scan metal --dynamic-query --prefill-chunk 512 --trace-query-len 20 --aot \
@@ -468,15 +449,13 @@ $PY export_decoder.py fp16 --model kev-4b --gdn-scan metal --dynamic-query --pre
 | L128 q16 s80 / own shared | 130 / 70 | 124/124, 67/67 | 0.0070 / 0.00074, 0.0059 / 0.00062 |
 | L256 q8 s80 / own shared | 130 / 70 | 124/124, 67/67 | 0.0070 / 0.00073, 0.0062 / 0.00063 |
 
-`decide.py check` on the L512 q16 bundle (raw request → ids → graph → head): hidden = the gate's on 434 + 130 rows, the
-shared run's hidden = the shared gate's (`$K/results/r12_e2e_D512L512q16_4b.json`, `r12_e2e_heldout_D512L512q16_4b.json`).
+`decide.py check` on the L512 q16 bundle (raw request → ids → graph → head): hidden = the gate's on 434 + 130 rows, the shared run's hidden = the shared gate's.
 
-### The timing window and the choice
+### Timing and the choice
 
-Round 15's Swift CLI (`kev time`; the lane's copy `$K/swift_r15/kev_pregate`, sha256 `5c966633…`) timed four forms in one
-`_GPU_LOCK` window (10-04 14:05–14:30): U16, K64, K128 and D512 at L 512 / q 16, two rounds of the four, each process
-clean (no other GPU job, load ≤ 12 at its start and its end), each item the median of 6 decisions × 2 processes
-(`$K/results/r12_timing_4b.json`, the processes in `$K/swift/timing/r12_swift_timing_20261004_132821/`):
+The Swift CLI (`kev time`; a copy named `kev_pregate`, sha256 `5c966633…`) timed four forms on 2026-10-04: U16, K64,
+K128 and D512 at L 512 / q 16, two passes over the four, each process
+clean (no other GPU job, load ≤ 12 at its start and its end), each item the median of 6 decisions × 2 processes:
 
 | form | 94 tokens, 1 decision (ms) | ms per call there (calls × padded tokens) | 5 questions shared | 8 questions shared | 1,518 tokens | footprint max |
 |---|---:|---:|---:|---:|---:|---:|
@@ -487,21 +466,12 @@ clean (no other GPU job, load ≤ 12 at its start and its end), each item the me
 
 - Rank rule v2 (fixed before any D timing: drop a form another is not slower than by more than 3 % on all 10 items and
   faster by more than 3 % on one; then the 94-token decision): D512 dominates the other three. It is not shipped: its
-  footprint grows with every new call length (round 15) and stood at 5.8 GiB here against K128's 0.89 GiB.
+  footprint grows with every new call length (§11) and stood at 5.8 GiB here against K128's 0.89 GiB.
 - Over the shippable forms U16 dominated by both K forms; K64 and K128 do not dominate each other (K64 is faster on the
   requests of several questions on one state, K128 on single questions and long rows) and the 94-token decision picks
   K128 (100.2 against 118.0 ms) = §12's Kev-4B bundle.
 - K128 through the Swift host: hidden rows equal to the Python gate's on 434 + 130 rows (sha256), shared = direct, reset
-  bit-equal; the `.aimodel` specialized by the Swift runtime (JIT) equals the AOT asset on 25 rows (hidden sha256 and p;
-  `$K/results/r12_swift_gate_K128_4b.json`, `r12_swift_jit_K128_4b.json`). D512's JIT decides the 94 tokens in 83.1 ms.
+  bit-equal; the `.aimodel` specialized by the Swift runtime (JIT) equals the AOT asset on 25 rows (hidden sha256 and p). D512's JIT decides the 94 tokens in 83.1 ms.
 - The runtime's cache directory for the CLI is `<os build>/kev-pregate` (the executable's name with `-`); the CLI's records
-  print `kev_pregate`, a path that does not exist, so their cache fields read 0. The real listing
-  (`$K/results/r12_cache_kev_pregate_4b.json`): one 14.5 GiB entry per AOT asset, named by its `main.hash`, and one per
+  print `kev_pregate`, a path that does not exist, so their cache fields read 0. The real listing: one 14.5 GiB entry per AOT asset, named by its `main.hash`, and one per
   JIT-specialized `.aimodel`, named by the sha256 of its `main.mlirb`.
-
-## Rounds
-
-The port ran in rounds; their notes are in the lane (`$K/ROUND<N>.md`). Round 1 = steps 1–2, round 2 = steps 3–4 (S
-chosen), round 3 = step 5 (Kev-0.8B), round 4 = Kev-4B through steps 1–5, round 5 = step 6, round 6 = step 5 (Kev-4B's
-int8 variants and the compiled assets), round 7 = step 7, round 8 = step 8, round 9 = step 9 and Kev-4B's JIT check, round 11 = §10 (Kev-0.8B, Mac),
-rounds 14–16 = §11 (Kev-0.8B, Mac), round 17 = §12 and the published files.

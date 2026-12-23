@@ -365,12 +365,11 @@ run. `device-only` = compiled or iOS-path bundles, checked on a device, never on
 - bundles with a load record: 24 loaded, 0 failing, 12 device-only, 243 not yet run
 - bundles still carrying 0.4.0-era IR (no producer stamp): 0 of those with a record — loads on OS 27 beta 1 only; refused at load on every build measured since, through 26A5416b on 2026-09-04 (`cli/DOCTOR_RULES.md` IR-040)
 
-## Needs owner input
+## Cards and recipes with open items
 
 ### 1. Zoo ports with no card
 
-Published and downloadable, undocumented here. Each is either a card to write
-or a repo to unpublish. (Bench exports of Apple's own recipes are listed
+Published and downloadable, undocumented here. (Bench exports of Apple's own recipes are listed
 separately below — those answer to Apple's repo, not to a zoo card.)
 
 - (none)
@@ -381,7 +380,7 @@ Bench exports of Apple's own recipes, no card expected (7): `mistral-7b-v0.3-Cor
 
 These are the `status = "unverified"` candidates: the card documents the model,
 the repo publishes more than one bundle, and nothing records which is the
-published configuration. **Do not guess their `args`.**
+published configuration.
 
 - (none)
 
@@ -390,21 +389,20 @@ published configuration. **Do not guess their `args`.**
 8 of the 144 recipes carry `status = "unverified"`:
 the script is known, the arguments that produced the published bundle are not,
 and nothing in the repo records them. `zoo_convert.py` refuses to run these
-without `--force`. Each needs one answer from the owner.
+without `--force`.
 
-- **`flux2-klein-4b-edit`** (mlboydaisuke/FLUX.2-klein-4B-CoreAI) — Transformer_edit / _edit_2ref / _edit_512 come from in-context-editing code added to the diffusion pipeline in the patched coreai-models checkout — commits d982f48 (Flux2Pipeline. editImages + transformer_edit export + runner --edit-image) and bc48d3d (multi-reference, transformer_edit_2ref). That code lives in coreai_models/diffusion/{components,flux2}.py. It IS in the overlay as of 2026-07-25 (regen.sh), so the code is reproducible now — what is still unrecorded is the invocation: which flag selects the edit transformer, how the 2ref and 512 variants are requested, and whether they were exported in one run or three.
-- **`glm-4.7-flash`** (mlboydaisuke/GLM-4.7-Flash-CoreAI) — Was --head-sym / --head-quant passed? Closed as unknowable on 2026-07-25: nothing published records it — the bundle name omits the head flags, the metadata declares no compression, and unlike embeddinggemma this repo ships no reference.json. For the twin port (qwen3.6-35b-a3b) knowledge/ recorded a bare `sym8`, but that is not evidence for this one. Settling it needs a re-export of the lm_head under both settings and a byte comparison against the published 30 GB bundle — the only remaining route. `sym8` alone (the args above) is the defensible partial record until then.
-- **`laya-multilingual-ios`** (mlboydaisuke/Laya-Multilingual-CoreAI) — Device gate on the iPhone 17 Pro not run (device not connected 2026-09-23). Whether the phone JIT keeps the fp16 weight constants or folds the casts (the Mac converter keeps them).
-- **`laya-multilingual-ios-h18p`** (mlboydaisuke/Laya-Multilingual-CoreAI) — Device gate on the iPhone 17 Pro not run.
-- **`nanbeige4.1-3b-ane`** (mlboydaisuke/Nanbeige4.1-3B-CoreAI) — Device gate (ondevice/_ane_gate, fp32 oracle, red-then-clean) not yet run — the card's int4 section predicts a FAIL.
-- **`qwen3-0.6b-official-ane`** (mlboydaisuke/qwen3-0.6b-CoreAI-official) — Device gate (ondevice/_ane_gate, fp32 oracle, red-then-clean) not yet run on this bundle — status flips to verified with the transcript.
-- **`qwen3-1.7b-official-ane`** (mlboydaisuke/qwen3-1.7b-CoreAI-official) — `args` are empty until conversion/export_ane_stock.py (2026-09-15) lands with a stable interface; the commands above reproduce the bundle by hand. status flips to verified when the recipe replays end to end. The published ios-gpu/ (2026-06 beta-era AOT) does not load on iOS 27.0 GA with the current engine (see README); re-export of the GPU bundle is a separate decision. Upload of ios/ + ios-ane-h18p/ to the HF repo is pending (staged under coreai-models/exports/hf_stage/).
-- **`qwen3-4b-official-ane`** (mlboydaisuke/qwen3-4b-CoreAI-official) — Device gate (ondevice/_ane_gate, fp32 oracle, red-then-clean) not yet run; at 2.66 GB whether the AOT bundle loads on an iPhone 17 Pro under iOS 27.0 GA is part of the question (the iOS 27 beta bench loaded it at 3.3 GB footprint).
+- **`flux2-klein-4b-edit`** (mlboydaisuke/FLUX.2-klein-4B-CoreAI) — Transformer_edit / _edit_2ref / _edit_512 come from in-context-editing code added to the diffusion pipeline in a patched `coreai-models` (`Flux2Pipeline.editImages`, the `transformer_edit` export, runner `--edit-image`, and the multi-reference `transformer_edit_2ref`). That code lives in coreai_models/diffusion/{components,flux2}.py. It IS in the overlay as of 2026-07-25 (regen.sh), so the code is reproducible now — what is still unrecorded is the invocation: which flag selects the edit transformer and how the 2ref and 512 variants are requested.
+- **`glm-4.7-flash`** (mlboydaisuke/GLM-4.7-Flash-CoreAI) — Was --head-sym / --head-quant passed? Not known: nothing published records it — the bundle name omits the head flags, the metadata declares no compression, and unlike embeddinggemma this repo ships no reference.json. For the twin port (qwen3.6-35b-a3b) knowledge/ recorded a bare `sym8`, but that is not evidence for this one. Settling it needs a re-export of the lm_head under both settings and a byte comparison against the published 30 GB bundle. The recipe's `args` record `sym8` alone, a partial record.
+- **`laya-multilingual-ios`** (mlboydaisuke/Laya-Multilingual-CoreAI) — Device check on the iPhone 17 Pro not run. Whether the phone JIT keeps the fp16 weight constants or folds the casts (the Mac converter keeps them).
+- **`laya-multilingual-ios-h18p`** (mlboydaisuke/Laya-Multilingual-CoreAI) — Device check on the iPhone 17 Pro not run.
+- **`nanbeige4.1-3b-ane`** (mlboydaisuke/Nanbeige4.1-3B-CoreAI) — Device check (ondevice/_ane_gate, fp32 oracle) not yet run — the card's int4 section predicts a FAIL.
+- **`qwen3-0.6b-official-ane`** (mlboydaisuke/qwen3-0.6b-CoreAI-official) — Device check (ondevice/_ane_gate, fp32 oracle) not yet run on this bundle.
+- **`qwen3-1.7b-official-ane`** (mlboydaisuke/qwen3-1.7b-CoreAI-official) — `args` are empty. The published ios-gpu/ (2026-06 beta-era AOT) does not load on iOS 27.0 GA with the current engine (see README).
+- **`qwen3-4b-official-ane`** (mlboydaisuke/qwen3-4b-CoreAI-official) — Device check (ondevice/_ane_gate, fp32 oracle) not yet run; at 2.66 GB whether the AOT bundle loads on an iPhone 17 Pro under iOS 27.0 GA is part of the question (the iOS 27 beta bench loaded it at 3.3 GB footprint).
 
 ### 4. Carded, exactly one bundle, no recipe
 
 Unambiguous by construction — the single published bundle *is* the shipped
-configuration. These can get a recipe without asking anyone, provided the
-export flags are recoverable from the card or the conversion script.
+configuration.
 
 - (none)

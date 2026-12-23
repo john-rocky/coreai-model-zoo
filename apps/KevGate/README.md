@@ -18,16 +18,16 @@ What it loads (staged by `_stage.sh`):
 | `decoder/` | the bundle `kev_0_8b_decode_fp16_pf16`: `metadata.json`, `kev_0_8b_decode_fp16_pf16.aimodel` (`main`, S = 16, fp16, final-norm hidden output), `tokenizer/`, `head/` |
 | `aot/kev_0_8b_decode_fp16_pf16.h19p.aimodelc` | the iPhone 18 Pro's AOT of the same graph (`coreai-build compile --platform iOS --architecture h19p --preferred-compute gpu --expect-frequent-reshapes`) |
 | `decoder_4b/` | Kev-4B's `metadata.json`, `tokenizer/`, `head/` (no `.aimodel`): `load_4b` opens an AOT asset pushed apart |
-| `fixtures/` | `requests.json` (514 records), `oracle_slim.json` (the author's fp32 oracle per question: row ids, readout indices, keys, probabilities, argmax, top-2 margin), `mac_ref.json` (the Mac's Swift run of the same bundle, round 7, AOT h16c: hidden sha256 and p bits per question), `bench.json`, and the 4B pair for one record |
+| `fixtures/` | `requests.json` (514 records), `oracle_slim.json` (the author's fp32 oracle per question: row ids, readout indices, keys, probabilities, argmax, top-2 margin), `mac_ref.json` (the Mac's Swift run of the same bundle, AOT h16c: hidden sha256 and p bits per question), `bench.json`, and the 4B pair for one record |
 
-`_stage.sh` stages the earlier upload's graph (U16) as `decoder/`. Rounds 13 and 15 staged the Metal-kernel forms
+`_stage.sh` stages the earlier upload's graph (U16) as `decoder/`. The Metal-kernel forms were staged
 beside it as `decoder_k16` … `decoder_k128`; `KEV_DECODER=decoder_k128` runs the published graph
 (`kev_0_8b_decode_fp16_metal_pf128.aimodel`, `main.mlirb` sha256 `19d5a480…`, S = 128).
 
-A dynamic-S bundle (round 14's graph, `language.query_len_range` in its metadata) loads the same way with
+A dynamic-S bundle (`language.query_len_range` in its metadata) loads the same way with
 `KEV_DECODER=<its directory>`: the host cuts each run into calls of at most `L` ids, the last one padded up to a multiple
 of `q` (`language.query_len_call_max` / `query_len_multiple`, or the launch's `KEV_CALL_MAX` / `KEV_MULTIPLE`).
-On the iPhone 18 Pro (iOS 27.0, round 13) such a graph's footprint grows each time a call's length differs from the
+On the iPhone 18 Pro (iOS 27.0) such a graph's footprint grows each time a call's length differs from the
 previous call's (13.8 MB on average over 20 fixture records at L 512 / q 16; 36 MB per call when every call is a new
 length), part of it comes back about a second after the work stops, and a long e2e run reached the app's memory limit
 and stopped; with one call length (`KEV_CALL_MAX` = `KEV_MULTIPLE`, e.g. 128) it stays flat. `KEV_RECORD_PAUSE=<s>`
@@ -56,11 +56,11 @@ the stage the previous launch died in (a crash or a jetsam kill) and skips that 
 (`KEV_RETRY_DIED=1` overrides): a configuration that died is not retried by accident. The bar (the port's, unchanged:
 argmax on every question whose oracle top-2 margin is above 0.02, max |dp| <= 0.02, mean of the questions' mean |dp| <=
 0.002, plus the ids and finite hidden rows) is computed in the app and again on the Mac from the p bits in
-`result.json` (`_kev/scripts/r8_score.py`, `conversion/kev/decide.py`'s `bar_summary`).
+`result.json` (`conversion/kev/decide.py`'s `bar_summary`).
 
 ## Signing and the memory limit
 
-The bundle id `com.daisukemajima.kevgate` is new; without a profile of its own it signs with the
+The bundle id is new; without a profile of its own it signs with the
 wildcard one, which cannot carry `com.apple.developer.kernel.increased-memory-limit`
 ([DeciderVisionGate](../DeciderVisionGate/README.md#signing-and-the-memory-limit)). The app has no entitlements and runs at
 the default memory limit; it records `os_proc_available_memory` at launch and through every load.
@@ -71,23 +71,22 @@ the default memory limit; it records `os_proc_available_memory` at launch and th
    `_work/app_path.txt` and `_work/app_path_mac.txt`. The script puts `../Kev/Package.resolved` back if package resolution
    rewrote it, and compares the md5 of every other file of `../Kev` before and after.
 2. `./_stage.sh` gathers the assets into `_work/device_stage/KevAssets/` (3.8 GB, APFS clones) and writes `MD5SUMS`;
-   `./_stage.sh --4b [efr|noefr]` stages Kev-4B's iPhone AOT apart with `MD5SUMS_4B`. `KEV_LANE` (default
-   `~/code/coreai/_kev`) is the port's working directory.
+   `./_stage.sh --4b [efr|noefr]` stages Kev-4B's iPhone AOT apart with `MD5SUMS_4B`. `KEV_LANE` sets the port's
+   working directory.
 3. The Mac: `./_run_mac.sh` runs the macOS build on the stage directory with the Mac's h16c asset (`KEV_AOT`), 20 records,
-   only while the machine-wide GPU lock (`~/code/coreai/_GPU_LOCK`) is free — it never takes it; `./_run_mac.sh --red`
+   with no other GPU job running; `./_run_mac.sh --red`
    runs the same with one oracle row's probabilities reversed, and the bar must fail. Results land in `_work/mac_runs/`.
-4. The phone: `KEV_SESSION=<name> KEV_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid> [JSON members]` takes the
-   device hold (`~/code/coreai/ondevice/.device_hold`; a JSON hold is never removed while its keeper pid lives), installs
+4. The phone: `KEV_SESSION=<name> KEV_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid> [JSON members]` installs
    the app, pushes `KevAssets/` to `Library/Application Support/`, pulls it back and re-pushes any file whose md5 differs,
-   launches the app with no console, polls `result.json` until it is done, and releases the hold on any exit.
+   launches the app with no console and polls `result.json` until it is done.
    `KEV_ALLOWED_DEVICES` is required: the scripts refuse any other phone. Knobs go in as JSON members, e.g.
    `./_gate.sh <udid> '"KEV_STAGES":"load_aot,e2e_aot,bench_aot"'` (all of them are listed at the top of
    `Sources/GateRunner.swift`). `KEV_SKIP_INSTALL=1` runs again on what is installed; `KEV_FRESH=1` uninstalls first (the
    container and its Core AI cache go with it). The poll cap is `KEV_CAP` polls of 10 s (default 360).
 5. The 4B asset: `KEV_STAGE_DIR=_work/device_stage_4b/KevAssets KEV_PUSH_ONLY=aot/<name>.h19p.aimodelc,MD5SUMS_4B
-   KEV_SKIP_APP=1 ./_install.sh <udid>` under the hold (sizes checked from the phone's listing), then the stages
+   KEV_SKIP_APP=1 ./_install.sh <udid>` (sizes checked from the phone's listing), then the stages
    `md5,load_4b` with `KEV_MD5SUMS=MD5SUMS_4B KEV_TRY_4B=1`, then `delete` with `KEV_DELETE=aot/<name>.h19p.aimodelc`.
-6. Exit codes: 0 = the gate passed, 3 = a stage failed, 1 = no result, 2 = the device is busy, held or refused. A run that
+6. Exit codes: 0 = the gate passed, 3 = a stage failed, 1 = no result, 2 = the device is busy or refused. A run that
    does not end `done` leaves the phone's crash-log listing, and copies of today's KevGate / jetsam reports, in the run
    directory. Reprint a result: `./_run.sh --summary <result.json>`.
 
@@ -103,6 +102,6 @@ h19p AOT crashed the app inside `AIModel(contentsOf:)` (`20261004-010831`, SIGSE
 delegates); `20261004-011119` recorded that and deleted the asset. The numbers and the tables are in
 [`conversion/kev/README.md`](../../conversion/kev/README.md) (step 8, the device gate).
 
-Round 13 ran the Metal-kernel forms (K16 … K128) and the dynamic-S graph on the same phone. Round 15's
+Later runs on the same phone ran the Metal-kernel forms (K16 … K128) and the dynamic-S graph. The run
 `20261004-140048` ran the published graph (`KEV_DECODER=decoder_k128`, stages `load_jit,warm,e2e_fixture,e2e_heldout,reset`)
 and passed; its numbers are in the [card](../../models/kev-0.8b/README.md) (iPhone 18 Pro).

@@ -34,7 +34,7 @@ GPTQ/AWQ** — so symmetric-per-channel int8 is the clean ceiling; int4 hits the
 
 > **Superseded 2026-09-15 for the engine-create claim**: on iOS 27.0 (24A435) with coreai-build 3600.83.1 the
 > stock `--platform iOS` static bundle loads and runs on the Neural Engine through the unmodified Apple main
-> `StaticShapeEngine`. The dynamic bundle is still the GPU lane; the static bundle is the ANE lane. See the
+> `StaticShapeEngine`. The dynamic bundle is still the GPU path; the static bundle is the ANE path. See the
 > 2026-09-15 section at the end.
 
 `EngineFactory.autoDetectVariant`: **dynamic structure → pipelined engine** / **chunkedStatic →
@@ -195,7 +195,7 @@ What the re-run taught:
   `spec-decode-ngram-dense.md`, and Apple's `coreai-models` just grew a drafter path
   (DFlash for Muse Glimmer, upstream #228, 2026-09-05).
 
-## 2026-09-15 — the ANE lane: Apple's stock static iOS export, gated on the phone
+## 2026-09-15 — the ANE path: Apple's stock static iOS export, gated on the phone
 
 **What ships.** `conversion/export_minicpm5.py --hf-id openbmb/MiniCPM5-2B --ios-ane` = the stock
 `coreai.llm.export --platform iOS --compression 4bit_weight_palettized_group32 --max-context-length 4096`
@@ -208,7 +208,7 @@ for an unregistered hf id** — otherwise the static set is built from `config.m
 GPU fallback. The metadata `author/license/description` fields need a registry entry
 (`export/metadata.py`) or a hand patch — the export only warns.
 
-**How it is judged** (`~/code/coreai/ondevice/_ane_gate/`, AneGateRunner — a device app on the
+**How it is judged** (`apps/AneGate`, AneGateRunner — a device app on the
 unmodified Apple main package). The static engine exposes `forcedContinuation` + `includeLogits`, so
 the gate is two passes over an fp32 `transformers` oracle fixture: a **teacher-forced single-step sweep**
 (engine argmax vs oracle token at every step; a mismatch where the oracle's top-2 softmax gap ≥ 0.1 is a

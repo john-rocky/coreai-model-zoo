@@ -143,7 +143,7 @@ The oracle's ids in, the fp16 hidden rows read through the author's fp32 head:
 | held out | 130 | 125/125 | 5/5 | 0.0058 | 0.00083 | PASS |
 
 The near-tie that flips is a SemIf item with an oracle margin of 0.0032; it moves by 0.0026. The worst
-row is a SemIf item (0.0124). Every value is finite and every process's re-run is bit-equal. Two red arms
+row is a SemIf item (0.0124). Every value is finite and every process's re-run is bit-equal. Two negative controls
 move p on the same graph: a state swapped for another record's moves 4 of 5 argmaxes (max |Δp| 0.905); a
 grammatical "not" in five yes / no questions moves 2 of 5 (0.759). Transcript:
 [`gate-kev-0.8b-readout.json`](gate-kev-0.8b-readout.json).
@@ -168,7 +168,7 @@ grammatical "not" in five yes / no questions moves 2 of 5 (0.759). Transcript:
 
 ### Time per decision on the Mac
 
-Swift, Release CLI, the AOT asset, in one machine-wide GPU lock window (2026-10-04 12:13–12:27 JST). Two
+Swift, Release CLI, the AOT asset (2026-10-04 12:13–12:27 JST). Two
 processes per graph counted only when no other GPU job ran and the one-minute load average was at most 12;
 each made 10 decisions per item after one warm-up, and the table gives the median (p10–p90) over the 20.
 The earlier upload's graph (below, under Bundle) ran in the same window:
@@ -188,8 +188,7 @@ The earlier upload's graph (below, under Bundle) ran in the same window:
 | a follow-up question on a prepared 137-token state | — | — | 30.3 | — | 34.1 |
 | a follow-up question on a prepared 1,477-token state | — | — | 31.5 | — | 51.5 |
 
-Preparing the two states took 34.1–34.7 ms and 335.9–339.6 ms (the two processes' medians). In the
-lock window of 2026-10-04 09:43–10:45 JST the `.aimodel` specialized by Swift, the shipped path, took 29.7 ms for the
+Preparing the two states took 34.1–34.7 ms and 335.9–339.6 ms (the two processes' medians). In the 09:43–10:45 JST window of 2026-10-04 the `.aimodel` specialized by Swift, the shipped path, took 29.7 ms for the
 94-token question and 186.5 ms for the five questions shared, against 30.0 and 189.1 ms for the AOT asset;
 the Python reference took 33.4 and 207.1 ms. Transcript: [`gate-kev-0.8b-timing-mac.json`](gate-kev-0.8b-timing-mac.json).
 
@@ -244,8 +243,8 @@ Mac (Swift Release CLI, the 94-token question, median of the counted processes):
 |---|---:|---|---:|---|
 | Gated DeltaNet unrolled, S = 16 (the earlier upload) | 100.1 | 12:13–12:28 | 0.0117 | |
 | unrolled, S = 32 | 139.0 | 09:43–10:45 | 0.0118 | |
-| unrolled, S = 64 | — | — | 0.0100 | not timed in a lock window (68.06 ms per call on a shared GPU) |
-| in-graph chunk scan, S = 16 | — | — | 0.0135 | not timed in a lock window (10.90 ms per call on a shared GPU) |
+| unrolled, S = 64 | — | — | 0.0100 | timed only on a shared GPU (68.06 ms per call) |
+| in-graph chunk scan, S = 16 | — | — | 0.0135 | timed only on a shared GPU (10.90 ms per call) |
 | in-graph chunk scan, S = 32 | — | — | — | fails: non-near-tie argmax 112/127, max \|Δp\| 0.125, non-finite rows; breaks in fp32 torch too |
 | Metal kernel, S = 16 / 32 / 64 | 63.6 / 42.7 / 41.5 | 09:43–10:45 | 0.0115 / 0.0134 / 0.0115 | |
 | **Metal kernel, S = 128 (this release)** | **29.9** | 12:13–12:28 | **0.0124** | |

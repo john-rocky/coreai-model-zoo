@@ -140,9 +140,9 @@ load clean on beta 3.
 
 **Caveat — on a beta 2+ machine the snippet above cannot even load the asset** (the authoring
 bytecode reader in coreai-core 1.0.0b2 wheels runs the same versioned-IR conversion and aborts).
-The working recipe on this machine:
+The working recipe:
 
-1. Isolated venv with **coreai-torch 0.4.0 + coreai-core 1.0.0b1** (`_recovery_venvs/strip`) —
+1. Isolated venv with **coreai-torch 0.4.0 + coreai-core 1.0.0b1** —
    the b1 wheel's bundled MLIR parses the old fused locations fine. (The earlier "pinning
    coreai-core back to 1.0.0b1 does not help, the gate is OS-side" finding in this doc was
    about the RUNTIME load path; for the AUTHORING parse the gate is in the wheel, not the OS.)
@@ -151,7 +151,6 @@ The working recipe on this machine:
 3. Re-load + re-save with the b2 wheel (now parses fine) to get a proper
    `producer: coreai-core 1.0.0b2` fingerprint, then probe + publish.
 
-Driver scripts: recovery session scratchpad `strip_b1.py` / `strip_sweep.py`.
 `.aimodelc` (compiled) artifacts cannot be stripped — those need re-export + AOT recompile.
 
 **2026-09-09 — re-verified, drivers checked in.** The two-step recipe above now lives in
@@ -159,4 +158,4 @@ Driver scripts: recovery session scratchpad `strip_b1.py` / `strip_sweep.py`.
 signatures differ from 0.4.1's; `resave_b2.py` for the producer stamp and a `cpu_only` runtime load).
 On macOS 27 26A5416b the `qwen3.5-0.8B` `perchan_sym` bundle that still aborted at load on 2026-09-04
 strips in 2.2 s, re-saves in 0.9 s, and loads. 34 published bundles still carry 0.4.0-era IR
-(`zoo_smoke.py --all --stamp-only`); they are the queue for the GA+2 sweep.
+(`zoo_smoke.py --all --stamp-only`).

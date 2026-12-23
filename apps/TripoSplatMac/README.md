@@ -38,12 +38,12 @@ DiT / Gaussian-decoder run on Core AI.
 
 ## Settings (if paths differ)
 
-- **Python**: default `~/Code/coreai/coreai-models/.venv/bin/python`
+- **Python**: your `coreai-models` virtual environment, `<work>/coreai-models/.venv/bin/python`
 - **Backend dir**: default `~/TripoSplatRuntime` (must contain `app_backend.py`, `coreai_out/`, `ckpts/`)
 
 ## Notes
 
 - Bundles are fp32; on the CPU runtime the DiT is ~20 s/step-pair, so a 20-step run takes a few
-  minutes. int8/fp16 + on-device AOT is the next speedup.
+  minutes.
 - The in-app preview is a colored point cloud (fast). For true splat rendering, open the exported
   `.splat` in MetalSplatter.

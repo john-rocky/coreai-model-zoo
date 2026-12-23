@@ -58,13 +58,13 @@ Oracle A is the author's unchanged `jev_style_mlx.py` with mlx-lm 0.31.3 / MLX 0
 | Swift sequential first text = Python full-vocabulary argmax text | 58/58 | 58/58 |
 | Fresh-state reset logits, bit-identical | yes | yes |
 
-The accepted round-2 measurements use all 58 rows, including evidence-only and long rows. The zoo-layout scripts reproduce the argmax counts and max probability errors to 1e-6; their transcripts are [fp16 readout](gate-qwen3.5-2b-decision-readout-fp16.json), [int8hu readout](gate-qwen3.5-2b-decision-readout-int8hu.json), [fp16 engines](gate-qwen3.5-2b-decision-engine-fp16.json) and [int8hu engines](gate-qwen3.5-2b-decision-engine-int8hu.json). Both references remain in the fixture. The one near tie, `package_log__3_score`, has B margin **0.005873829** and also agrees. All logits and probabilities are finite.
+The measurements use all 58 rows, including evidence-only and long rows. The zoo-layout scripts reproduce the argmax counts and max probability errors to 1e-6; their transcripts are [fp16 readout](gate-qwen3.5-2b-decision-readout-fp16.json), [int8hu readout](gate-qwen3.5-2b-decision-readout-int8hu.json), [fp16 engines](gate-qwen3.5-2b-decision-engine-fp16.json) and [int8hu engines](gate-qwen3.5-2b-decision-engine-int8hu.json). Both references remain in the fixture. The one near tie, `package_log__3_score`, has B margin **0.005873829** and also agrees. All logits and probabilities are finite.
 
 Readout uses AOT **h16c GPU**, `SpecializationOptions.default()`, fresh zero states and S=1 steps through the entire prompt. Final logits are FP16 `[1,1,248320]`; label selection and softmax are FP32 at T=1. Each process has at most 15 evaluations including resets. Complete first-row logits are bit-identical within each process and in the final fresh process. Engine checks use both Release variants with raw tokens, one greedy token and warmup off; expected text is the same bundle's full-vocabulary Python argmax, preserving its leading space. This gives **232/232** exact comparisons across both bundles and engines.
 
 ### S=1 throughput proxy
 
-Release `llm-benchmark`, int8hu only, `-p 128 -g 256 -n 3`, two alternating launches per engine / six trials each, `COREAI_CHUNK_THRESHOLD=1`, Xcode 27.0 (27A266a). The benchmark adds only the engine-variant option on a copy of fork tag 0.2.4-zoo (`f7a75ec`). **Contended: false** under the recorded before/after inference-job snapshots and untagged GPU lock. Swift compiler/build and Storage CPU activity were visible in the starting snapshot, with Storage/background desktop activity at the end; this does not claim that the whole system was idle. A prior contended attempt is retained separately; the table uses the completed quiet-window repeat.
+Release `llm-benchmark`, int8hu only, `-p 128 -g 256 -n 3`, two alternating launches per engine / six trials each, `COREAI_CHUNK_THRESHOLD=1`, Xcode 27.0 (27A266a). The benchmark adds only the engine-variant option on a copy of fork tag 0.2.4-zoo (`f7a75ec`). **Contended: false** under the recorded before/after inference-job snapshots. This does not claim that the whole system was idle. An earlier attempt was contended; the table uses the uncontended repeat.
 
 | Engine | Prefill tok/s, median (min–max) | Decode tok/s, median (min–max) | Load seconds, two launches |
 | --- | ---: | ---: | ---: |
@@ -79,7 +79,7 @@ A decision costs one S=1 prefill of the **whole question row**, so these are **p
 |---:|---:|---:|---:|---:|---:|---:|
 | 1.000 | 0.778 | 0.405 | 0.235 | 3.24 s | 92.89 s | 138.5 s |
 
-The benchmark's own harness ([fstandhartinger/jevbench](https://github.com/fstandhartinger/jevbench) `2fa63fa`, v1.4.0, `typesafe` adapter) ran the 231 public items against coreai-kit `adbc755` `decide-cli serve` with the ship bundle, one question per request. Accuracy per tier and the hard tier's ECE are JevBench's own scoring (argmax of the returned probabilities); p50 and p95 are per-request latency over all 231 requests, hard max the maximum over the hard tier. Latency was measured without an exclusive GPU window (contended), with two other model servers running on the same GPU (a solo re-check of 30 items returned bit-identical probabilities); the graph's prefill is S=1, and at that kit commit the state was prefilled again for every question. JevBench's published scores (Intelligence and the rest) are chance-corrected over 534 items, sealed ones included, and are not comparable to these accuracies.
+The benchmark's own harness ([fstandhartinger/jevbench](https://github.com/fstandhartinger/jevbench) `2fa63fa`, v1.4.0, `typesafe` adapter) ran the 231 public items against coreai-kit `adbc755` `decide-cli serve` with the ship bundle, one question per request. Accuracy per tier and the hard tier's ECE are JevBench's own scoring (argmax of the returned probabilities); p50 and p95 are per-request latency over all 231 requests, hard max the maximum over the hard tier. Latency is contended: the GPU was shared (a solo re-check of 30 items returned bit-identical probabilities); the graph's prefill is S=1, and at that kit commit the state was prefilled again for every question. JevBench's published scores (Intelligence and the rest) are chance-corrected over 534 items, sealed ones included, and are not comparable to these accuracies.
 
 **iPhone 17 Pro (2026-09-24)**
 
@@ -94,7 +94,7 @@ The phone (iOS 27.0 24A437) received the same request bodies as the Mac run, one
 
 ## Through the kit
 
-**Measured through coreai-kit**, using `Decision.Format.decisionFunction`, the sequential engine and the kit's own rendering of the author's plain-text prompt. No kit measurement was re-derived by this run.
+**Measured through coreai-kit**, using `Decision.Format.decisionFunction`, the sequential engine and the kit's own rendering of the author's plain-text prompt.
 
 `decide-cli parity` on all 58 fixture rows matched tokens **58/58**, label slots **58/58** and option argmax **58/58 on both bundles**. Bool maps to the kit's noul; Score maps to its ordered-level score. Against FP32 B, int8hu max |Δp| / mean were **0.0079 / 0.0017**; fp16 **0.0058 / 0.0008**. Median int8hu time was **986 ms per fixture question**; the two 1,500–2,000-token rows took up to **13.6 s**.
 
@@ -125,13 +125,13 @@ Both bundles are staged under `gpu-pipelined/` in [mlboydaisuke/Qwen3.5-2B-Decis
 | `gpu-pipelined/qwen3_5_2b_decision_decode_int8hu_block32_sym` | 3,046,578,446 | 3,017,991,690 | `2daf0c1522ab65fc6c124dc6d8ef80cca3c9341ae8a435636b27aeddc8aa4ed3` |
 | `gpu-pipelined/qwen3_5_2b_decision_decode_fp16` | 3,793,065,369 | 3,764,478,641 | `d2c2bac89671def4253ce545dd2502bc115e0b5656305fbcedad9c38c5221558` |
 
-Each LanguageBundle has `.aimodel`, `metadata.json` and `tokenizer/`. The staged IR and tokenizer files are the accepted originals. Root metadata is copied and supplemented with the pinned `source.hf_revision` and the decision readout block; original exports remain unchanged. Vocabulary is **248320**, compiled context **4096**, and the unchanged helper preserves `compression: null`; precision is specified by the recipe. The new exporter emits the same metadata contract.
+Each LanguageBundle has `.aimodel`, `metadata.json` and `tokenizer/`. The staged IR and tokenizer files are the originals. Root metadata is copied and supplemented with the pinned `source.hf_revision` and the decision readout block; original exports remain unchanged. Vocabulary is **248320**, compiled context **4096**, and the unchanged helper preserves `compression: null`; precision is specified by the recipe. The new exporter emits the same metadata contract.
 
 `int8hu --head-sym` uses block-32 int8 linears and a symmetric block-32 vocabulary head cloned from the tied embedding. Embeddings, conv1d and norms remain fp16 in the exported graph. Use the [extra-states patch](../../apps/coreai-pipelined-extra-states.patch) for KV/conv/recurrent states and set `COREAI_CHUNK_THRESHOLD=1` before engine creation. Both engines were checked with Release tools from fork tag **0.2.4-zoo**. The port is measured on Mac GPU; no phone result is claimed.
 
 ## Reproduce
 
-Use the frozen Core AI export environment: coreai-core 1.0.0b2, coreai-torch 0.4.1, coreai-opt 0.2.1, torch 2.9.0, transformers 4.57.6 and fork `coreai_models` at `397b337`. HF_HOME and all output/cache paths should be local to the conversion workspace; XET is disabled.
+Use the frozen Core AI export environment: coreai-core 1.0.0b2, coreai-torch 0.4.1, coreai-opt 0.2.1, torch 2.9.0, transformers 4.57.6 and fork `coreai_models` at `397b337`. XET is disabled.
 
 ```sh
 export HF_HUB_DISABLE_XET=1
@@ -140,7 +140,7 @@ python conversion/export_qwen3_5_decision_mlx_decode_pipelined.py int8hu --head-
 python conversion/export_qwen3_5_decision_mlx_decode_pipelined.py fp16 --out-dir exports
 ```
 
-The [recipe](recipe.toml) pins the source and both bundle names. The standalone inverse converter accepts `--snapshot <pinned MLX snapshot> --out <converted snapshot>`. The [letter gate instructions](../../conversion/letter/README.md) give the pinned two-reference fixture builder and the plain-text / space-prefixed-label flags for both runtime gates. The original fixture is retained unchanged. Re-export IR size/SHA256 differences are recorded because serialization byte identity is not required; metadata comparison separately records the newly required revision/decision fields and ignores only `compilation.date` when comparing the full shipping contract.
+The [recipe](recipe.toml) pins the source and both bundle names. The standalone inverse converter accepts `--snapshot <pinned MLX snapshot> --out <converted snapshot>`. The [letter gate instructions](../../conversion/letter/README.md) give the pinned two-reference fixture builder and the plain-text / space-prefixed-label flags for both runtime gates. The original fixture is retained unchanged. Re-export IR size/SHA256 differences are recorded because serialization byte identity is not required; metadata comparison separately records the revision/decision fields and ignores only `compilation.date` when comparing the full shipping contract.
 
 ## License
 

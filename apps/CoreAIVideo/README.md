@@ -29,8 +29,8 @@ The app is a thin SwiftUI front-end over a **resident** Python backend (`app_bac
 3. **`brew install ffmpeg`** (the backend writes the .mp4 via ffmpeg).
 4. **Generate the Xcode project**: `xcodegen generate`, then open `CoreAIVideo.xcodeproj`, build & run.
    - The Swift app only launches/plays — no Core AI Swift dependency, so it builds on plain macOS 14+.
-   - Default paths (editable in-app under *Backend paths*): python =
-     `~/Code/coreai/coreai-models/.venv/bin/python`, runtime = `~/CoreAIVideoRuntime`.
+   - Paths are editable in-app under *Backend paths*: set python to your `coreai-models` checkout's
+     `.venv/bin/python`; runtime defaults to `~/CoreAIVideoRuntime`.
 
 ## Notes
 

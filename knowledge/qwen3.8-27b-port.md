@@ -23,26 +23,26 @@ Before writing any code, diff two things against the shipped sibling:
 
 With both identical, the whole conversion is
 `export_qwen3_5_decode_pipelined.py int8hu --head-sym --hf-id Qwen/Qwen3.8-27B` and the
-GVA/untied-head/loop-free findings from the 3.6-27B port transfer wholesale. This is the
-session-boundary rule paying out: same authoring module ⇒ same recipe ⇒ hours, not days.
+GVA/untied-head/loop-free findings from the 3.6-27B port transfer wholesale.
+Same authoring module ⇒ same recipe ⇒ hours, not days.
 
 ## Release-day download: HF crawled, ModelScope did not
 
-The weights were <24 h old with 2 downloads. Measured from this (Tokyo) network:
+The weights were <24 h old with 2 downloads. Measured on one network:
 
 - HF CDN (`us.aws.cdn.hf.co`): **~0.15 MB/s per connection** — even for the *warm*
    two-month-old 3.6-27B repo — and a per-IP aggregate ceiling of **~2.7 MiB/s** no matter
   how many connections (curl ×3, aria2c ×16, aria2c j5×16 all plateau there). An
   authenticated token changes nothing. 67 GB ⇒ ~7 h.
 - XET (`hf download` default): **stalled at 0 bytes for 60 s+** — the known stall bug,
-  reproduced live. `HF_HUB_DISABLE_XET=1` remains mandatory on this network.
+  reproduced live. `HF_HUB_DISABLE_XET=1` remains mandatory on that network.
 - **ModelScope** (`modelscope.cn/models/Qwen/...` — Qwen releases publish there
   simultaneously): ~1 MB/s per connection, scales linearly;
   `aria2c -i urls.txt -j3 -x6 -s6` sustained **~20 MB/s ⇒ 55 GB in <1 h**.
 
 Trust is not delegated to the mirror: every shard is **sha256-verified against HF's LFS
 oids** (from `/api/models/<id>/tree/main`) before being seeded into the hub cache as
-`blobs/<oid>` + snapshot symlinks (`_qwen38_aria/seed_cache.py` in the workspace). The
+`blobs/<oid>` + snapshot symlinks. The
 loaders call `snapshot_download(hf_id)` internally and hit the seeded cache without
 re-downloading. Blob name MUST be the LFS oid — it is the etag the client validates.
 
@@ -50,7 +50,7 @@ re-downloading. Blob name MUST be the LFS oid — it is the etag the client vali
 
 The export venv (4.57) has no `transformers.models.qwen3_5`; the config shim only covers
 config parsing for the overlay. For the HF-side oracle a dedicated venv was created
-(`~/.venvs/qwen38-oracle`: transformers 5.12.1 + torch 2.13) rather than touching any
+(transformers 5.12.1 + torch 2.13) rather than touching any
 existing venv. Two 5.x-era gotchas:
 
 - `apply_chat_template(..., return_tensors="pt")` returns a `BatchEncoding`, not a tensor —
@@ -74,7 +74,7 @@ garbage):
   knife-edge (margin 0.061 < 0.1), cos range 0.9977–0.9999. Same verdict as 3.6-27B: the
   absmax int8 untied head + int8 per-block-32 body are quality-transparent.
 
-## The vision path (phase 2, same-day follow-up session)
+## The vision path (phase 2, same day)
 
 `model.visual.*` (333 tensors, 458M) + an embeddings-input decoder variant ship as the
 combined release. Design: fixed-grid one-shot tower (`qwen3_5_vision.py`, 512×512 tile →

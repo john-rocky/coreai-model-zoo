@@ -91,7 +91,7 @@ first load on a fresh install specializes them once, later loads read the cache.
 
 | | encoder (30 s window) | prefill (prompt, S=1 steps) | decode | RTF median / p90 | first load (cold) → later loads |
 |---|---|---|---|---|---|
-| M4 Max (GPU, macOS 27 26A428, GPU lock held) | 40 ms | 123 ms | 2.78 ms/token | **0.022** / 0.028 | 2.3 s + 1.3 s → 0.55 s |
+| M4 Max (GPU, macOS 27 26A428) | 40 ms | 123 ms | 2.78 ms/token | **0.022** / 0.028 | 2.3 s + 1.3 s → 0.55 s |
 | iPhone 18 Pro (GPU, iOS 27 24A437, device JIT, h19p) | 146 ms | 393 ms | 8.2 ms/token | **0.075** / 0.094 | 2.5 s + 2.7 s → 0.9 s |
 
 A 13.6 s Japanese clip transcribes in 0.91 s on the phone at a nominal thermal state (0.29 s on the
@@ -103,7 +103,7 @@ in both runs: the Korean example (0.137 phone / 0.043 Mac).
 
 ## Use it
 
-CoreAIKit `KitFunASRModel` (catalog enrollment as `fun-asr-nano-2512` pending):
+CoreAIKit `KitFunASRModel`:
 
 ```swift
 import CoreAIKit

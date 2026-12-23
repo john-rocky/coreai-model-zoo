@@ -200,23 +200,22 @@ Every value above is in `metadata.json`.
 **Time per decision.** Apple M4 Max, macOS 27.0 (26A428), the GPU, the Core AI Python runtime on the h16c compiles of
 these graphs. One decision = the graph inputs, the graph call(s), the output copy, the marker read, the temperature and
 the softmax. Tokenizing, image decoding and the mel are not included. Each form ran 30 decisions after 5 warm-up
-rounds, interleaved with the other forms, inside a machine-wide measurement window (no other GPU job).
+rounds, interleaved with the other forms, with no other GPU job running.
 
 | request | positions | graphs | Mac M4 Max, median ms (p10–p90) | iPhone 18 Pro, median ms, `.aimodel` / h19p compile |
 |---|---|---|---|---|
 | one question | 47 | decision L64 | **7.35** (7.20–7.52) | **10.79** / 10.70 |
 | three questions, one call each | 47 / 56 / 51 | decision L64 × 3 | **21.97** (21.67–23.36) | **32.52** / 32.07 |
-| one question on a 3.4k-token state | 3,454 | decision L4096 | **299.2** (302.53 and 295.87 in two windows) | **758.2** / — (the compile exceeds the memory limit, see below) |
-| one question on a 384 × 384 image | 144 + 39 | vision + decision L256 | **38.3** (38.50 and 38.12 in two windows) | **57.67** / 57.72 |
+| one question on a 3.4k-token state | 3,454 | decision L4096 | **299.2** (302.53 and 295.87 in two runs) | **758.2** / — (the compile exceeds the memory limit, see below) |
+| one question on a 384 × 384 image | 144 + 39 | vision + decision L256 | **38.3** (38.50 and 38.12 in two runs) | **57.67** / 57.72 |
 | one question on 9.6 s of audio | 121 + 63 | audio 10 s + decision L256 | **24.94** (24.76–25.06) | **27.02** / 27.30 |
 | one question on 2.8 s of audio | 35 + 63 | audio 5 s + decision L128 | **17.72** (17.49–17.96) | not measured |
-| one question on 28 s of audio | 350 + 63 | audio 30 s + decision L512 | **43.9** (43.83 and 43.92 in two windows) | not measured |
+| one question on 28 s of audio | 350 + 63 | audio 30 s + decision L512 | **43.9** (43.83 and 43.92 in two runs) | not measured |
 
-The single-window rows ran in window `d1d-r12` (2026-10-08 20:09:31–20:09:50 JST) on these stripped graphs. The
-two-window rows ran in windows `d1d-r7-run1` and `d1d-r7-run2` (12:39–12:48 JST) on the same graphs before their debug
+The rows timed once ran on these stripped graphs (2026-10-08 20:09:31–20:09:50 JST). The
+rows timed in two runs ran (12:39–12:48 JST) on the same graphs before their debug
 locations were removed: the operations and the compiled weights (`resources.bin`, by sha256) are the same, and these
-three were not timed again. Source: `gate-d1-omni-600m-timing-mac.json` (zoo) ← `results/timing/ranking_r12.json`,
-`ranking.json`.
+three were not timed again. Source: `gate-d1-omni-600m-timing-mac.json` (zoo).
 
 **iPhone 18 Pro** (iPhone19,2, iOS 27.2.0 build 24B5099f, on USB power at 80 % charge, thermal state nominal on every
 decision). The Swift host ran in a gate app on the phone: 20 decisions per form after 3 warm-up decisions, each series
@@ -226,14 +225,12 @@ row passed the gate above with the `.aimodel` graphs (max |Δp| 0.0059, mean 0.0
 same bits on the 74 rows they ran. The L4096 compile loaded but its first call was killed at a footprint of 3,306 MB,
 the phone's per-process limit, so it is not shipped: on the phone the 4,096-position graph runs as the `.aimodel`.
 The phone's bits differ from the Mac's (max |Δp| 0.0040 between them on the same rows; the host arrays are bit-equal).
-Source: `gate-d1-omni-600m-iphone.json` ← `results/iphone_bench.json`, `iphone_parity_jit.json`,
-`iphone_parity_aot.json`.
+Source: `gate-d1-omni-600m-iphone.json`.
 
 The Swift host (`D1Omni`, Release) gave the same times as the Python runtime with the `.aimodel` specialized at load
 (JIT) and with the AOT compile: one question 16.14 / 16.16 ms and three questions 48.46 / 48.59 ms (both at L256, before
 L64 / L128 existed), the 3.4k-token state 301.21 / 300.84 ms, the image 37.37 / 37.47 ms, 9.6 s of audio 24.48 /
-24.78 ms. Its outputs were bit-equal between JIT and AOT on every timed call. Source: `gate-d1-omni-600m-timing-mac.json`
-← `ranking_r8.json`, `ranking_r9.json`.
+24.78 ms. Its outputs were bit-equal between JIT and AOT on every timed call. Source: `gate-d1-omni-600m-timing-mac.json`.
 
 **Gate.** The oracle is the publisher's model (`AutoModel.from_pretrained(..., trust_remote_code=True)`,
 `probabilities()`), fp32 on the CPU. The bar for each row: the argmax equal to the oracle's when the oracle's top-2
@@ -256,7 +253,7 @@ does.
 
 The decision gates ran each row three times (five at L4096) and the scores never changed; the image and audio gates'
 repeated calls did not change them either. Source: `gate-d1-omni-600m-runtime-decide.json`,
-`-runtime-vision.json`, `-runtime-audio.json` ← `results/ship_runtime_*.json`, `small_runtime_audio_e2e_fp16.json`.
+`-runtime-vision.json`, `-runtime-audio.json`.
 
 - **Before export.** The decision graph's module in fp32 torch meets a tighter bar on all 470 rows: argmax 470/470,
   max |Δp| 1.45e-5 (bar 2e-5: the fp32 oracle is itself 9.3e-6 from the publisher's code run in float64), marker
@@ -268,7 +265,7 @@ repeated calls did not change them either. Source: `gate-d1-omni-600m-runtime-de
   text, 46 image, 46 audio) and on 342 text rows of the 64 and 128 graphs, with the AOT compile and the `.aimodel`
   alike. Source: `gate-d1-omni-600m-swift.json`.
 
-**Measured and not shipped.** Decision graph at L256, one question; the same windows as above:
+**Measured and not shipped.** Decision graph at L256, one question; the same runs as above:
 
 | form | gate (436 rows) | one question, ms |
 |---|---|---:|
@@ -303,8 +300,7 @@ No other Core AI conversion was listed.
 ## Reference fixture
 
 `reference/records.json` holds the 237 public records of the gate's fixture and `reference/oracle.json` the
-publisher's model's numbers on their 360 questions. The gates also ran on measured-only records that are not
-published. Their sources:
+publisher's model's numbers on their 360 questions. The records' sources:
 
 | records | source | licence |
 |---|---|---|

@@ -1,8 +1,8 @@
-# SSM-hybrid decode, int4, and chunked prefill on Core AI — session findings (2026-07-10/11)
+# SSM-hybrid decode, int4, and chunked prefill on Core AI — findings (2026-07-10/11)
 
 Cross-cutting lessons from porting Nemotron-3-Nano-4B (Mamba2 hybrid) and probing int4 on it and
-on LFM2.5. The per-model tables live in `models/nemotron-3-nano/README.md`, `zoo/lfm2.5*.md`, and the
-working notes in `~/code/mamba-metal-scan/coreai/*_RESULTS.md`. This file is the transferable part.
+on LFM2.5. The per-model tables live in `models/nemotron-3-nano/README.md` and `zoo/lfm2.5*.md`.
+This file is the transferable part.
 
 ---
 
@@ -18,7 +18,7 @@ reps**, report the **median AND spread** of the paired ratio. On device (can't c
 `PB_MODEL` in an **ABBA quartet** so linear thermal drift cancels: ratio = (B₂+B₃)/(A₁+A₄).
 Two-point slopes (L=1, L=10) and single-shot verdicts confirm whatever you already believe.
 
-Corollary: **suspect your own harness before the platform.** Two "platform bugs" this session were
+Corollary: **suspect your own harness before the platform.** Two "platform bugs" here were
 mine (an un-externalized SDPA, §2; a dtype cast at a kernel boundary, §3), and one "quality wall"
 was a scheme choice (§5).
 

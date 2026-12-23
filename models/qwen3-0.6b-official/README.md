@@ -21,7 +21,7 @@ gated on the phone, and a gated bundle needs a recipe entry and a transcript lik
 another chip. The 0.4.0-era IR carried no `author`/`license`/`description`; the AOT step wrote them
 (Qwen Team / Apache-2.0) before compiling, so the `.aimodelc` metadata is complete.
 
-## Device gate (iPhone 17 Pro, iOS 27.0 24A435, `ondevice/_ane_gate`)
+## Device check (iPhone 17 Pro, iOS 27.0 24A435)
 
 Pending. The fixture is `Qwen/Qwen3-0.6B` fp32: alphabet
 list (24 steps), no-think chat "What is the capital of France?" (10 steps incl. the stop), 396-id

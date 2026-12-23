@@ -169,7 +169,7 @@ The oracle's ids and fp32 image rows in, the fp16 hidden read through the author
 int8 is per block of 32 (`symmetric_with_clipping`, weights only); the embedding table, the Gated
 DeltaNet conv1d and every norm stay fp16. int8lin misses on 9 of 213 runs, worst a SemIf record at
 0.0748 (fp16 on the same record: 0.0105), and flips the `img_06` `g448` near-tie (margin 0.0175).
-The red arm, the image rows zeroed on `img_07` `g448` and `img_01` `g256`, moves p by 0.66 and 0.75
+The negative control, the image rows zeroed on `img_07` `g448` and `img_01` `g256`, moves p by 0.66 and 0.75
 and changes one or two of the three answers on every bundle that ran it. Transcripts:
 `gate-clef-flash-readout-<bundle>.json`.
 
@@ -178,7 +178,7 @@ and changes one or two of the three answers on every bundle that ran it. Transcr
 The head graph alone on the oracle's fp32 hidden: 214 runs, argmax 405/405, max |Δp| 1.8e-7; held
 out, 40 runs, 188/188, 1.8e-7. End to end in Python from the fp16 decoder's hidden through the host
 arrays and the head graph: the same values as the author's fp32 head on that hidden (0.0112 fixture,
-0.0085 held out), within 1.8e-7 / 2.4e-7. Three perturbed arms on 4 runs each move p: span rows one
+0.0085 held out), within 1.8e-7 / 2.4e-7. Three perturbed inputs on 4 runs each move p: span rows one
 token late by 0.003–0.056, the lexical term zeroed by 0.017–0.055, option membership rotated by
 0.051–0.348. `decide.py` from the raw request, on 12 fixture and 12 held-out requests: ids and spans
 equal the oracle's 24/24, every choice equal (18/18, 32/32), the 4-decimal values within 0.0082
@@ -204,7 +204,7 @@ int8mix flips the `ho_t07` near-tie (oracle margin 0.0117: p 0.4102 / 0.3985, in
 questions), the image resized to a square grid first, against the processor's own grid (`native`),
 fp32 on the CPU:
 
-| arm | image tokens | argmax = native | max \|Δp\| vs native | mean \|Δp\| vs native | gold correct |
+| grid | image tokens | argmax = native | max \|Δp\| vs native | mean \|Δp\| vs native | gold correct |
 |---|---:|---:|---:|---:|---:|
 | native | 412 (mean) | — | — | — | 35/38 |
 | `g256` | 64 | 46/50 | 0.959 | 0.039 | 33/38 |
@@ -244,7 +244,7 @@ Transcript: [`gate-clef-flash-swift.json`](gate-clef-flash-swift.json).
 
 ### Time per decision
 
-Swift, Release CLI, AOT assets, the machine-wide GPU lock taken with the GPU at 0 %. Two passes per
+Swift, Release CLI, AOT assets, started with the GPU at 0 %. Two passes per
 bundle, each in its own process, one warm-up decision, then 11 decisions × 3; wall time from the file
 read to the response, ms:
 
@@ -441,5 +441,5 @@ the fixture); its 144 SemIf authored144 items are MIT (github.com/TheoLeeCJ/SemI
 the fixture carries their copyright and permission notice. The records written for the port use
 invented people, organisations and places. 4 of them (`own_t02`, `own_t15`, `own_t16`, `own_j01`)
 have their request text withheld from the fixture, with the token ids that decode back to it, and
-from `make_fixtures.py` (an invented-name collision found 2026-10-04); their record ids, gold
+from `make_fixtures.py`; their record ids, gold
 answers and measured numbers are unchanged, and the fixture gives the sha256 of each withheld value.

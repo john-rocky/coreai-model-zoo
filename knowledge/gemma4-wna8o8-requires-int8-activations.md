@@ -1,6 +1,6 @@
 # Gemma-4 E2B mobile QAT (wNa8o8): the weights require their int8 activation path
 
-**Measured 2026-07-17. This is a ship-blocking finding for `gemma4-metal`.**
+**Measured 2026-07-17.**
 
 Google's mobile QAT weights (`google/gemma-4-E2B-it-qat-mobile-transformers`, bit-identical
 to the `.litertlm`) **lose roughly half their reasoning accuracy when run with fp16
@@ -35,8 +35,7 @@ on the 12 questions where Core AI failed and LiteRT succeeded:
 | total | | 0/12 | 2/12 | 3/12 | **12/12** |
 
 Not "similarly bad" — *identically* wrong. A shared bug across the Core AI export, the MLX
-oracle (`litertlm-convert/scripts/gemma4_mixedbit_oracle.py`, a plain mlx_lm dequant+load),
-and the raw-Metal kernel chain (`_metal_loop/p1_chain.py`) is not a credible explanation.
+oracle (a plain mlx_lm dequant+load), and the raw-Metal kernel chain is not a credible explanation.
 The weights themselves are verified: the official checkpoint is bit-exact against our
 extraction (`max|Δ|=0.0`, 312/313 tensors byte-identical — see
 `gemma4-litertlm-to-official-migration.md`).
@@ -57,10 +56,9 @@ The official checkpoint ships `input_activation_scale`, `output_activation_scale
 
 ### Proven twice over: two independent fake-quant harnesses (2026-07-17)
 
-Two sessions independently added fake-quant int8 static activations
+Two independently written harnesses added fake-quant int8 static activations
 (`clamp(round(x/s),-128,127)*s`, scales read from the official checkpoint) to the pure-fp16
-MLX oracle — no kernels, no other change — and re-ran the same 12
-Core-AI-wrong/LiteRT-right questions. Neither harness knew of the other; both flip the
+MLX oracle — no kernels, no other change — and re-ran the same 12 Core-AI-wrong/LiteRT-right questions. Both flip the
 result, and one of them ran ablations to locate the mechanism:
 
 | activations | 12-q set | GSM8K n=100 |
@@ -69,7 +67,7 @@ result, and one of them ran ablations to locate the mechanism:
 | ablation: KV-cache clamp only | 0/12 | — |
 | ablation: linear in/out clamps only | 9/12 | 88% |
 | harness A — linear + KV clamps (checkpoint scales only) | 10/12 | **89%** |
-| harness B semantics — + the TFLite-only `per_layer_model_projection` quant (verified op-by-op vs the Section10 decode graph; A's `--ple-proj` reproduces B's 11/12 exactly — cross-validated) | 11/12 | 86% |
+| harness B semantics — + the TFLite-only `per_layer_model_projection` quant (verified op-by-op vs the Section10 decode graph; A with that quant added reproduces B's 11/12 exactly — cross-validated) | 11/12 | 86% |
 | LiteRT (control, true static-int8 graph) | 12/12 | 86% |
 
 The four signature wrong answers all flip to correct (q0 26→18✓, q3 180→540✓, q5 48→64✓,
@@ -91,10 +89,7 @@ LiteRT's own 85.0 rose to 86.0 in the same audit.)
 
 Implication for a raw-Metal int8 path: **implement the per-linear static activation quant
 first** — that is where the quality lives; add KV-cache int8 for the remaining margin (it is
-also the memory win). Harnesses: `litertlm-convert/scripts/gemma4_fq_oracle_gsm8k.py`
-(B — doubles as the reference implementation of the semantics below) and
-`gemma4_fakequant_gsm8k.py` (A — ablation flags `--baseline/--no-kv/--no-linear`, plus
-`--all N` for full-set scoring; per-mode JSONs in `reports/parity/fakequant_gsm8k_*.json`).
+also the memory win).
 
 ### The exact semantics (read from the .litertlm Section10 decode graph, op-by-op)
 
@@ -157,12 +152,11 @@ equivalence gate cannot detect a defect its reference shares — that is the who
 2. **Replace the gate prompts with multi-step reasoning**, and gate on *task accuracy vs a
    trusted reference* (bf16, or LiteRT itself), never against an oracle built from the same
    fp16 path.
-3. **Re-decide the ship.** Uniform int4 from `-qat-q4_0-unquantized` scores 88.0% and is
+3. **Compare with uniform int4.** Uniform int4 from `-qat-q4_0-unquantized` scores 88.0% and is
    *faster* on the Core AI runtime (75.9 vs 70.6). Mixed-bit's case rests entirely on the
    raw-Metal engine's speed, and now has to pay for it in quality.
 4. **If mixed-bit is still wanted, implement the int8 static activation path** — the exact
-   semantics are pinned down above ("The exact semantics"), and the fake-quant harness
-   doubles as the reference implementation. Until then these weights are mis-used by
+   semantics are pinned down above ("The exact semantics"). Until then these weights are mis-used by
    construction.
 
 ## Implemented (2026-07-18): the int8 activation path is now in the raw-Metal engine
@@ -205,9 +199,9 @@ Two transferable engineering notes from the port:
 ```bash
 # LiteRT (int8 activations) — the control
 python scripts/parity_gsm8k.py --which int4 \
-  --litertlm ~/code/litertlm-convert/src_models/gemma-4-E2B-it-litert-lm/gemma-4-E2B-it.litertlm \
+  --litertlm <work>/gemma-4-E2B-it-litert-lm/gemma-4-E2B-it.litertlm \
   --n 100 --max-tokens 2048 --greedy      # 86.0%
-# NOTE: litert-mac-verify's --max-tokens is TOTAL context, not a generation budget, and
+# NOTE: for the LiteRT run, --max-tokens is TOTAL context, not a generation budget, and
 # undersizing it CORRUPTS output rather than truncating (25-token input at 30 → garbage).
 
 # Core AI (fp16 activations), same weights

@@ -32,7 +32,7 @@ Plain TTS today; VoxCPM's voice-cloning branch (prompt VAE-encode + prompt prefi
 
 ## Latency: streaming + batched-prefill bundle
 
-The "too slow to generate" complaint is about *time-to-first-audio*, not throughput. Two changes fix it with zero quality change (same int8 model):
+What makes generation feel too slow is *time-to-first-audio*, not throughput. Two changes fix it with zero quality change (same int8 model):
 
 - **Streaming.** `synthesizeStreaming` vocodes and emits every `vaeFrames/patch = 6` frames (one 12-column window = 0.48 s) as the AR loop runs, instead of returning only after the whole clip. AudioVAE is causal and the windows are 12-column-aligned from 0, so the streamed output is byte-identical to batched `synthesize`. Playback starts after the first chunk.
 - **Batched q=32 prefill bundle.** The bit-identical prefill-via-decode loop (above) re-reads all backbone weights once *per text token* — costly on the bandwidth-bound A19. A q=32 batched-prefill bundle seeds the KV cache in a single pass; `StatefulGraphModel.adoptState` copies that KV straight into the decode state (no fp16 round-trip). The int8 ship has a matching int8 prefill bundle (base 343 MB / res 86 MB).

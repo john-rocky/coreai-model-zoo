@@ -14,7 +14,7 @@ Update these fields when a newly published release has passed the first-run chec
 Runner commands take the Xcode path and build from that tag's `.xcode-pin`, so the
 card's CLI and GUI instructions select the toolchain that the release actually uses.
 
-Design: [`_ZOO_DX_DESIGN.md` §6.2–6.3] — "cards never lie", enforced:
+The rule is "cards never lie", enforced:
 
 | Emitted | Only if |
 |---|---|
@@ -31,8 +31,8 @@ cannot silently strip doors across the cards.
 
 Two surfaces carry the board's numbers, both rendered by this generator from the board's own
 data files (`board.json` + `measurements.jsonl`, the rows the site renders and the HF dataset
-`devicemark/results` publishes; default location `~/code/devicemark/data/leaderboard`,
-`--devicemark DIR` otherwise; a run without the files refuses to render):
+`devicemark/results` publishes; `--devicemark DIR` names their folder, e.g. `<work>/devicemark/data/leaderboard`; a run without the files
+refuses to render):
 
 1. **The measured line inside the Use-it block** (zoo card and HF README, byte-identical):
    `**Measured decode** — iPhone 17 Pro: 29 tok/s · Mac (M4 Max): 165 tok/s (DeviceMark row …)`.
@@ -67,12 +67,11 @@ turn, so a tool commit landing in between would be overwritten.
 
 ## Usage
 
-Use an isolated checkout of the configured public release; do not switch a shared
-checkout away from someone else's work. For the current pin, clone into a folder named
+Use an isolated checkout of the configured public release. For the current pin, clone into a folder named
 `coreai-kit`:
 
 ```bash
-git clone --branch 0.7.1 --depth 1 https://github.com/john-rocky/coreai-kit ~/code/coreai-kit-cards/coreai-kit
+git clone --branch 0.7.1 --depth 1 https://github.com/john-rocky/coreai-kit <work>/coreai-kit
 ```
 
 The folder name is part of the gate. Twelve runners depend on the kit by path (`../..`), and
@@ -87,7 +86,7 @@ macOS smoke builds disable signing; set your own team separately when installing
 an iPhone. For another release, check both again before regenerating.
 
 ```bash
-K=~/code/coreai-kit-cards/coreai-kit
+K=<work>/coreai-kit
 P="…"   # the ids whose runner is ChatDemo or Speak (not nanbeige4.2-3b, below), and the app-door ids
 L="…"   # every other id
 env -u DEVELOPMENT_TEAM python3 scripts/gen-cards/gen_cards.py --kit $K $P   # verify (dry-run)

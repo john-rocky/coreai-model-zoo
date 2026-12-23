@@ -4,7 +4,7 @@ The zoo's first NER / schema-driven extraction model and first DeBERTa-v3 port. 
 `fastino/gliner2-privacy-filter-PII-multi` (Apache-2.0) on `microsoft/mdeberta-v3-base` (278M, 251k
 multilingual vocab). The whole model is one static Core AI graph; the tokenizer, schema
 linearization, and span decode are a byte-exact Swift port of GLiNER2's Python inference path. Four
-lessons were worth the session.
+lessons follow.
 
 ## 1. DeBERTa-v3 disentangled attention exports cleanly at a fixed shape — no rewrite
 

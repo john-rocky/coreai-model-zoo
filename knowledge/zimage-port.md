@@ -8,9 +8,7 @@ Qwen3-4B text encoder → 34-block DiT (8-step FlowMatchEuler + CFG) → 16ch Au
 Shipped as [mlboydaisuke/Z-Image-Turbo-CoreAI](https://huggingface.co/mlboydaisuke/Z-Image-Turbo-CoreAI).
 
 The architecture was reverse-engineered from a **device-proven LiteRT/Android port** of the
-same model (Pixel 8a, 256px, ~27 min). That port's write-up is the single most useful
-document for anyone touching this model — it named the pad-token substitution, the negated
-CFG, the penultimate-hidden conditioning and the fp16 NaN long before we hit them.
+same model (Pixel 8a, 256px, ~27 min).
 
 ## Architecture → export mapping
 
@@ -22,7 +20,6 @@ CFG, the penultimate-hidden conditioning and the fp16 NaN long before we hit the
 | Sampler | FlowMatchEuler, 8 steps, `guidance=1.0` | host loop |
 
 Drivers: `conversion/zimage/{capture_oracle,export_dit,export_encoder,export_vae,pipeline_engine}.py`.
-Working notes + every dead end: `conversion/zimage/ZIMAGE_STATE.md`.
 
 ## The three things that each cost a wrong image
 
@@ -41,7 +38,7 @@ Working notes + every dead end: `conversion/zimage/ZIMAGE_STATE.md`.
 ## One graph for every resolution and every prompt length
 
 `export_dit.py --dyn-cap --dyn-img` makes both the image-token and caption axes dynamic.
-Cost is **+4.5–9 %** (6-layer probe 0.222 → 0.232 s/fwd; full 0.89 → 0.97), so there is no
+Cost is **+4.5–9 %** (6-layer test graph 0.222 → 0.232 s/fwd; full 0.89 → 0.97), so there is no
 reason to ship static-shape buckets — each would duplicate 11 GB of weights. `--dyn-cap` is
 not optional in practice: a static `cap=32` graph cannot run a cond/uncond pair whose
 `n_cap` differs.
@@ -68,7 +65,7 @@ so a bf16 module cannot be AOT-compiled, and iOS needs AOT for graphs this size.
 
 ### The activation-dtype ⇄ weight-storage coupling (general, affects every iOS port)
 
-Measured on 6-layer probes (h18p):
+Measured on 6-layer test graphs (h18p):
 
 | graph | source `.aimodel` | AOT `.aimodelc` |
 | --- | --- | --- |
@@ -175,12 +172,10 @@ it again on the host costs 18 dB (42.9 → 24.4) and is the one bug the Swift po
 `conversion/zimage/ZImageRunner` compiles the app's `ZImagePipeline.swift` into a CLI so the Swift host
 can be gated against the Python engine on identical noise: images agree to **42.9 dB**.
 
-## Follow-ups
+## Limits
 
-- **iPhone** is blocked on the fp16 NaN. The honest next step is an engine-side depth bisect
-  (`--layers 1,2,4,8,…` on fp16, step-2 inputs) to find the first block that NaNs. If the
+- **iPhone** is blocked on the fp16 NaN. If the
   toolchain exposes no accumulate-precision control, the exits are bf16 AOT support (the
   bf16 numerics are already proven) or LiteRT-style chunked FP32-compute (a ~24 GB artifact).
 - The text encoder graph is fixed at **L=64** chat-templated tokens; longer prompts need
   `export_encoder.py --L 128` (or a dynamic L axis, same `Dim` trick as the DiT — untested).
-- Editing / i2i, and `guidance=0` as a fast mode.

@@ -85,7 +85,7 @@ torch's and shifts the mask. 0.13 → 0.98.
   audio rather than zeros. The iSTFT case still comes out wrong on **cpu_only**
   (max|Δ| 4.86 against torch, correct on gpu at 4.8e-07): this port ships
   `GraphModel(computeUnits: .cpu)`, so `_manual_convT_general` is holding that. The cause is
-  **FB24322424**, still open: ConvTranspose on `cpu_only` is wrong at kernel ≥ 8 at any stride, or
+  Apple Feedback **FB24322424**, still open: ConvTranspose on `cpu_only` is wrong at kernel ≥ 8 at any stride, or
   stride ≥ 16 at any kernel.
 - `aten.atan2` unsupported → half-angle `2·atan(y / (√(x²+y²) + x))`. `aten.remainder` (`%1`) is
   identity in the audio range → removed. `input_ids` must be **int32**.

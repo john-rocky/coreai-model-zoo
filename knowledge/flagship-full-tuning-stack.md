@@ -1,7 +1,7 @@
 # Flagship dramatic-speedup plan — the full stackable tuning set (2026-07-01)
 
 > Target: **Qwen3.6-35B-A3B** (primary) and **GLM-4.7-Flash** (MLA sibling). Goal: stack EVERY
-> applicable lever so the gains **multiply**, not just add. Grounded in this session's on-device
+> applicable lever so the gains **multiply**, not just add. Grounded in on-device
 > measurements (`_flagship_dense_coverage_audit.py`, LFM #2 A/B) + the accel-levers survey
 > ([`accel-levers-survey-and-plan.md`](accel-levers-survey-and-plan.md)). All ⚗️ numbers are targets/estimates unless marked MEASURED.
 
@@ -40,7 +40,7 @@ to its known 3.58 GB/tok.
 |---|---|---|---|---|
 | 1a | **dense-path int4km** (lm_head + attn q/o + shared → int4) | −695 MB | ~1.40× | ✅ **MEASURED on LFM-8B: 1.23× sustained / 1.43× avg, quality PASS** (33/48 greedy match, correct) — same kernel, config-general |
 | 1b | **experts int8→int4km** (gather_qmm km4) | 1007→504 = −503 MB | stacks to ~1.97× | int4-experts benched COHERENT on LFM; needs a 35B multi-token reasoning gate |
-| 1c | **FP4 (E2M1) via TensorOps** (experts+dense, OS27/A19) | 4-bit @ near-FP8 quality | quality-safe 4-bit | the answer to the int4-RTN cliff; native `matmul2d` dequant on A19. Depends on Stream B TensorOps path |
+| 1c | **FP4 (E2M1) via TensorOps** (experts+dense, OS27/A19) | 4-bit @ near-FP8 quality | quality-safe 4-bit | the answer to the int4-RTN cliff; native `matmul2d` dequant on A19. Depends on the TensorOps path |
 | 1d | **KV-quant in the decode-attn kernel** (int8/int4 KV, on-the-fly dequant) | cuts KV BW at ctx | long-ctx | general across all models; kernel work |
 
 **Axis-1 stacked (1a+1b, int4 everything)**: 2438 → **~1240 MB/tok ≈ 1.97× decode from bytes alone.**
@@ -63,14 +63,14 @@ build in the whole plan. Prove with n-gram + vanilla draft (no training) before 
 
 ## Axis 3 — prefill / TTFT (compute-bound, matrix-unit)
 
-Prefill is matrix-MATRIX = compute-bound. **MEASURED this session**: MPSGraph prefill SDPA plateaus at
+Prefill is matrix-MATRIX = compute-bound. **MEASURED**: MPSGraph prefill SDPA plateaus at
 **~22% of the M4 fp16 ceiling** (clean S² scaling, no crash) — big headroom, but scalar-MSL kernels can't
 beat a matrix-tuned baseline (the documented 16% loss). The win needs **matrix units**:
 
 | # | lever | est. | status |
 |---|---|---|---|
-| 3a | **TensorOps `matmul2d`** (native int4/int8/fp4 dequant) on prefill projections+FFN | 3.3–4.06× (Apple MLX/M5) | Stream B, M5/A19 + OS27 |
-| 3b | **TensorOps FlashAttention** via cooperative tensors | prefill attn | Stream B |
+| 3a | **TensorOps `matmul2d`** (native int4/int8/fp4 dequant) on prefill projections+FFN | 3.3–4.06× (Apple MLX/M5) | M5/A19 + OS27 |
+| 3b | **TensorOps FlashAttention** via cooperative tensors | prefill attn | TensorOps path |
 
 ## Axis 4 — kernel micro-opts (stack on all of the above)
 
@@ -90,22 +90,21 @@ beat a matrix-tuned baseline (the documented 16% loss). The win needs **matrix u
 ## Sequencing (impact × de-risk), with gates
 
 1. **Axis-1a+1b now (proven kernels, Mac-GPU)** — flagship dense-int4 + experts-int4, one export, on-device
-   A/B + multi-token reasoning gate. Immediate ~2×. *(Blocked only on Mac disk for the 70 GB fp16 flagship,
-   or a macOS-27 runtime wheel; on-device path proven on LFM this session.)*
+   A/B + multi-token reasoning gate. Immediate ~2×. *(The fp16 flagship is 70 GB; on-device path proven
+   on LFM.)*
 2. **Axis-2 engine verify-forward (biggest new lever)** — prove n-gram + vanilla draft on the pipelined
    engine, then EAGLE-3. This is where the ~3× multiplier comes from.
-3. **Axis-1c FP4 (OS27/A19)** — de-risks the int4 quality question; needs Stream B TensorOps.
+3. **Axis-1c FP4 (OS27/A19)** — de-risks the int4 quality question; needs TensorOps.
 4. **Axis-3 prefill TensorOps** (M5/A19) — TTFT.
 5. **Axis-1d KV-quant** — long-ctx protection.
 
 **Gate every quant lever on multi-token reasoning** (chat-formatted prompt token-match + PPL, not a single
-token — the Nanbeige lesson; validated this session: LFM #2 dense-int4 PASSED with a real arithmetic prompt).
+token; LFM #2 dense-int4 PASSED with a real arithmetic prompt).
 
 ## Dependencies / conventions
-- Axis-1 = Mac GPU (`_GPU_LOCK`, SOLO). Axis-2 EAGLE-3 training = external GPU box. Axis-1c/Axis-3 = A19
-  device + OS27 (fp4/fp8) / OS26 (int4/int8). Serialize the single A19 across device runs.
+- Axis-1 = Mac GPU, with no other GPU job running. Axis-2 EAGLE-3 training = a separate GPU machine.
+  Axis-1c/Axis-3 = A19 device + OS27 (fp4/fp8) / OS26 (int4/int8).
 - On-device decode bundles: raw `.aimodel` (main.mlirb) JITs on A19 for ≤8B decode-only graphs (MEASURED,
   engine ready ~47 s); needs **>15 GB device free** for the on-device compile scratch. Flagship 35B may
   need AOT (`coreai-build compile --platform iOS --architecture h18p`) — verify.
-- Don't commit coreml bundles/build files.
 ```

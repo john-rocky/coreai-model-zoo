@@ -3,7 +3,7 @@
 | run / status / pass | 20260927-030040 / done / True | 20260927-030429 / done / True | mac-20260927-025503 / done / True | mac-20260927-025652 / done / True |
 | device | iPhone19,2 V63AP, iOS 27.0.0 (24A437), arch h19p | iPhone19,2 V63AP, iOS 27.0.0 (24A437), arch h19p | arm64 Mac16,9, macOS 27.0.0 (26A428), arch h16c | arm64 Mac16,9, macOS 27.0.0 (26A428), arch h16c |
 | build | Release, testable True | Release, testable True | Release, testable True | Release, testable True |
-| GPU lock (Mac) | - | - | taken by this run (flock; file 0 bytes, last written 2026-09-27 02:52:26; GPU utilization [56, 0, 0, 0, 0]) | taken by this run (flock; file 0 bytes, last written 2026-09-27 02:56:52; GPU utilization [98, 0, 0, 0, 0]) |
+| GPU utilization (Mac) | - | - | [56, 0, 0, 0, 0] | [98, 0, 0, 0, 0] |
 | assets: files / missing / md5 differ | 325 / 0 / 0 | 325 / 0 / 0 | 325 / 0 / 0 | 325 / 0 / 0 |
 | load1 encoder alone (s) | 2.46 | 0.10 | 2.30 | 0.11 |
 | load1 model = decoder + cached encoder (s) | 2.82 | 0.90 | 1.44 | 0.55 |
@@ -19,7 +19,7 @@
 | exact or knife-edge | 155 | 155 | 155 | 155 |
 | mismatch ≥ 0.1 | 0 | 0 | 0 | 0 |
 | ids == Python engine | 155 | 155 | 155 | 155 |
-| ids == Mac Swift (r3) | 155 | 155 | 155 | 155 |
+| ids == Mac Swift | 155 | 155 | 155 | 155 |
 | text == oracle / Python / Mac Swift | 150 / 155 / 155 | 150 / 155 / 155 | 150 / 155 / 155 | 150 / 155 / 155 |
 | cap (512) | 0 | 0 | 0 | 0 |
 | front end max|Δ| vs NumPy (clip) | 4.93e-04 (ja_jp_1670) | 4.93e-04 (ja_jp_1670) | 4.93e-04 (ja_jp_1670) | 4.93e-04 (ja_jp_1670) |
@@ -41,11 +41,6 @@
 | thermal at launch → end of run | nominal → nominal | nominal → fair | nominal → nominal | nominal → nominal |
 | battery at launch | 80 % charging | 80 % charging | -100 % unknown | -100 % unknown |
 | elapsed (s) | 197 | 456 | 50 | 47 |
-
-- iPhone run 1 (fresh install, cold): /Users/USER/code/coreai/coreai-models-community-funasr-wt/apps/FunASRGate/_work/device_runs/20260927-030040/result.json
-- iPhone run 2 (relaunch, warm): /Users/USER/code/coreai/coreai-models-community-funasr-wt/apps/FunASRGate/_work/device_runs/20260927-030429/result.json
-- Mac A1 Release (cold for this app): /Users/USER/code/coreai/coreai-models-community-funasr-wt/apps/FunASRGate/_work/mac_runs/mac-20260927-025503/result.json
-- Mac A2 Release (warm): /Users/USER/code/coreai/coreai-models-community-funasr-wt/apps/FunASRGate/_work/mac_runs/mac-20260927-025652/result.json
 
 ## Testability control (Mac, paired per clip: the public-API build without -enable-testing / the testable build; run-to-run lines for scale)
 ```

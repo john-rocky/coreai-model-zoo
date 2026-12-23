@@ -168,6 +168,6 @@ Black Forest Labs.
 **⬇️ Download:** [🤗 mlboydaisuke/FLUX.2-klein-4B-CoreAI](https://huggingface.co/mlboydaisuke/FLUX.2-klein-4B-CoreAI) — the
 model page carries the same text. Reproduction: [`recipe.toml`](recipe.toml) — `flux2-klein-4b-fp16` and
 `flux2-klein-4b-int8` are `verified` (the gate above); the root files' `flux2-klein-4b` records the 2026-07 run, and
-`flux2-klein-4b-edit` is `unverified` (see [`../_INVENTORY.md`](../_INVENTORY.md), "Needs owner input").
+`flux2-klein-4b-edit` is `unverified`.
 
 Port notes: [`knowledge/flux2-klein-reexport.md`](../../knowledge/flux2-klein-reexport.md).

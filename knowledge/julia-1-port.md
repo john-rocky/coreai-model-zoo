@@ -86,7 +86,7 @@ therefore ships fp32 (the published weights as they are).
 ## Where it runs: the Mac GPU, at fp32
 
 Apple M4 Max, macOS 27.0 (26A428), coreai-build 3600.83.1, the JIT `.aimodel`, the GPU requested explicitly and
-the machine-wide GPU lock held, every row of the window through the bundle: S=1024 argmax 2,120/2,120, max |Δp|
+no other GPU job running, every row of the window through the bundle: S=1024 argmax 2,120/2,120, max |Δp|
 8.6e-5, **16.0 ms** per question warm (p10 15.9, p90 16.2; load 641 ms); S=512 argmax 2,100/2,100, max |Δp| 8.0e-5,
 **8.3 ms** (load 702 ms). A question here is NumPy in, the graph, the marker gather — tokenization not included.
 The typed-decisions totals re-scored from the bundle's own argmax are the publisher's 426 / 542 / 483 at S=1024,

@@ -45,7 +45,7 @@ queries of 8, 16 and 64. Compiled for the iPhone 18 Pro (`h19p`, `--preferred-co
 
 ## Speed
 
-**Mac** (M4 Max, macOS 27.0): one measurement window on 2026-10-31, the same 1,024 prompt ids for every runtime,
+**Mac** (M4 Max, macOS 27.0), measured on 2026-10-31: the same 1,024 prompt ids for every runtime,
 256 tokens generated greedily without a stop, one process per run (its warm-up + one timed request), 8 rounds with
 the order rotated; median of the 8 runs, the range in brackets. This bundle on CoreAIKit's path is the published
 `.aimodel`, compiled on first load, run by the coreai-models version CoreAIKit pinned then: the path an app that uses
@@ -69,7 +69,7 @@ charged (llama.cpp maps the GGUF, MLX holds its arrays, Core AI maps the special
 What this port adds is a Neural Engine bundle for the iPhone and tool calls through Apple's `LanguageModelSession`.
 Compiled ahead of time the Mac bundle is slower (second row), so it ships as the `.aimodel`.
 
-The chunked prefill is what buys the first token: in earlier windows (2026-10-30, the `.aimodel` compiled ahead of
+The chunked prefill is what buys the first token: in earlier runs (2026-10-30, the `.aimodel` compiled ahead of
 time, `llm-benchmark` built from an older coreai-models engine than the kit's tag) the same weights with `main` only
 reached it in 9.44 s against this bundle's 0.99 s at about the same decode speed, and a 3,712-token prompt decoded
 at 93.1 tok/s.

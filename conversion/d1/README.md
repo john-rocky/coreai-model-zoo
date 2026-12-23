@@ -19,15 +19,15 @@ readout (the vocabulary's log-sum-exp cancels in a softmax over options).
 | `test_host.py` | `host.py` against the provider's code (through `oracle_d1.dry_run`) and transformers' tokenizer on every fixture question with two tokenizers; the tokenizer contract, the readout's equivalence on random full-vocabulary logits, a request table, negative controls, the fixture's lengths |
 | `oracle_d1.py` | the provider's code unchanged (`AutoModel` + `trust_remote_code`, fp32, CPU): the API path and the row form per question, Tree against row, the final-norm hook and its proof, determinism; `--dry-run` runs the same code on a stand-in backbone (no weights); --images runs the picture records through the provider's image path: the API path (one question = the whole prompt in one plain pass, several = the Tree), each question's plain pass, the image features and the final-norm rows of the --hidden records |
 | `lfm2_d1_decoder.py` | the decoder module: `Lfm2VlPipelinedForCausalLM` with an Identity head, hidden `[1, S, 2048]` out, `image_embeds [N_IMAGE_TOKENS, 2048]` in (the image-row contract in its header), the static-S export spec; run as a script it checks the module against the checkpoint's config and safetensors header with no weights |
-| `lfm2_d1_static.py` | the decoder's static form (round 9b): the same network with `position_ids [1, S]` (the call's own positions) and the KV caches at a static C slots, the attention mask built in the graph from the positions, the new keys and values written in place (`slice`) or by shifting the cache (`roll`); no dynamic dimension, so an AOT compile without `--expect-frequent-reshapes` specializes it once (`export_decoder.py --static`) |
+| `lfm2_d1_static.py` | the decoder's static form: the same network with `position_ids [1, S]` (the call's own positions) and the KV caches at a static C slots, the attention mask built in the graph from the positions, the new keys and values written in place (`slice`) or by shifting the cache (`roll`); no dynamic dimension, so an AOT compile without `--expect-frequent-reshapes` specializes it once (`export_decoder.py --static`) |
 | `toy_graph_check.py` | the decoder class at a toy config through export, `optimize`, `save_asset` and the Python runtime on the CPU, against its eager forward; the extension-id image rows |
-| `export_decoder.py` | the bundle (round 3 with the weights): fp16 / int8lin / int8mix / int8mlp / int8conv / int4lin at block 32 or 16 (`--quant-block`), one static-S function `main`, the quantized set asserted equal to the mode's; `metadata.json` (`decision-backbone`, the contract, `decision` with the option table, `vision`, `compression`), `tokenizer/` and `LICENSE` verbatim, `head/` the option rows; `--aot` compiles for the Mac GPU (h16c); `--toy` runs the same path on a toy config with random weights |
-| `export_option_rows.py` | the option table (round 3 with the weights): the tied embedding rows of every readout candidate id, bf16 to fp32, read one row at a time and checked by a second reader; `--check` holds every fixture readout id against the table and the host's refusals against their controls |
-| `readout_gate.py` | the gate (round 3 against the oracle): the AOT graph on the Mac GPU (`SpecializationOptions.default()`), the slot's hidden row through the host's readout, against the oracle; at most 40 rows a process and a re-run of its first row; the red arms of `--arms` (default round 4's set) with an oracle pre-check on that set's own oracle; `red`, `merge`, `red-records` |
-| `parity_decoder_torch.py` | the decoder module in fp32 torch driven as the graph runs (round 3 against the oracle): P1 every row through the host's readout, P2 the chunk order against one forward, P3 the chunk widths, P4 the red arms; `toy` runs all four on the toy |
-| `compute_unit_probe.py` | the speed ladder's compute-unit and AOT-flag facts (round 6a): `ane` compiles the decoder and the tower with the Neural Engine preferred, counts the Neural Engine regions, loads them with that preference and runs a fixed subset against the GPU assets' records and the oracle (plus the GPU assets loaded the same way); `noefr` compiles the decoder without `--expect-frequent-reshapes` and times each call of a row whose position length grows, twice in a process and in two processes; the transcript opens with the rules |
+| `export_decoder.py` | the bundle: fp16 / int8lin / int8mix / int8mlp / int8conv / int4lin at block 32 or 16 (`--quant-block`), one static-S function `main`, the quantized set asserted equal to the mode's; `metadata.json` (`decision-backbone`, the contract, `decision` with the option table, `vision`, `compression`), `tokenizer/` and `LICENSE` verbatim, `head/` the option rows; `--aot` compiles for the Mac GPU (h16c); `--toy` runs the same path on a toy config with random weights |
+| `export_option_rows.py` | the option table: the tied embedding rows of every readout candidate id, bf16 to fp32, read one row at a time and checked by a second loading routine; `--check` holds every fixture readout id against the table and the host's refusals against their controls |
+| `readout_gate.py` | the gate against the oracle: the AOT graph on the Mac GPU (`SpecializationOptions.default()`), the slot's hidden row through the host's readout, against the oracle; at most 40 rows a process and a re-run of its first row; the red arms of `--arms` (default `red_arms_r4.json`) with an oracle pre-check on that set's own oracle; `red`, `merge`, `red-records` |
+| `parity_decoder_torch.py` | the decoder module in fp32 torch driven as the graph runs (against the oracle): P1 every row through the host's readout, P2 the chunk order against one forward, P3 the chunk widths, P4 the red arms; `toy` runs all four on the toy |
+| `compute_unit_probe.py` | the compute-unit and AOT-flag facts: `ane` compiles the decoder and the tower with the Neural Engine preferred, counts the Neural Engine regions, loads them with that preference and runs a fixed subset against the GPU assets' records and the oracle (plus the GPU assets loaded the same way); `noefr` compiles the decoder without `--expect-frequent-reshapes` and times each call of a row whose position length grows, twice in a process and in two processes; the transcript opens with the rules |
 | `int8_bisect_torch.py` | which layers carry int8lin's error: P1's fp32 instrument with each of the 134 int8lin linears holding its checkpoint weight or the exporter's own int8 weight (read back through the finalized module's dequantization), on the int8lin gate's worst rows; the selection rule written to a file before any result (`rule`, `dump`, `run`, `plan`, `merge`) |
-| `timing.py` | decision latency for the card's five columns (four text requests and one 384 px picture) on decide.py's path, inside a measurement window its caller holds, with every item's p and hidden rows checked against the gates' rows; `--dry-run` prints the plan (rows, calls) |
+| `timing.py` | decision latency for the card's five columns (four text requests and one 384 px picture) on decide.py's path, with every item's p and hidden rows checked against the gates' rows; `--dry-run` prints the plan (rows, calls) |
 | `vision_host.py` | the image path's host specification (NumPy + Pillow): the provider's `cap_pixels`, the processor's crop plan (one crop or tiles + a thumbnail), torch's uint8 bicubic resize, patches and mask, the image token run and the extension ids, the position-table resize, the unshuffle index, the tower's four inputs per crop |
 | `test_vision_host.py` | `vision_host.py` against the provider's image path (`cap_pixels` → transformers 5.19's processor, the row / trunk split): ids, pixel_values bit for bit, spatial shapes, mask, the position table, the unshuffle, the tower contract on a small random SigLIP2, negative controls, and the grid table |
 | `make_fixture_images.py` | the CC0 fixture pictures (drawn shapes, seeded) and their records; the card's example picture as a URL only |
@@ -39,7 +39,7 @@ readout (the vocabulary's log-sum-exp cancels in a softmax over options).
 | `gate_swift.py` | the Swift host `apps/D1` against `host.py` / `vision_host.py` / `tokenizers` / `decide.py`, bit for bit: the text side (`all`: the request checks and the rendered text, every row's ids and readout groups, a picture's crop plan and token run, the readout arithmetic and the answers, three negative controls and the bundle's contract checks) and the graph side (`graph`: every row's hidden rows, p and response against the readout gate and `decide.py` on the same assets, shared and prepared, JIT against AOT, the tower's outputs, the picture rows end to end; §4) |
 | `gate_swift_pixels.py` | the Swift pixel path (`apps/D1/Sources/D1/ImagePixels.swift`, through the `d1-pixels-test` CLI) against `vision_host.tower_inputs`, bit for bit: 18 PNG pictures (64 crops) and two EXIF JPEG pairs, decode probes, the d = 1152 position table, three negative controls, the JPEG subsampling differences (`source $ZOO_WORK_ROOT/_d1_3b/venv-oracle/bin/activate && python gate_swift_pixels.py all`) |
 | `make_fixture_images.py --random --exif` | the six random-size pictures of `test_vision_host.py` as PNG and two EXIF-orientation JPEG pairs (with their decoded PNG twins) |
-| `decide.py` | the Python reference read-out on the graph (the AOT assets, the Mac GPU): a request (with pictures: through the tower bundle) to rows, the decoder's calls direct, shared (the state's stable tokens once, the states copied per question) or on a prepared state, the readout and the response; `check` answers every fixture record from its raw request against the readout gate's transcript of the same asset, `e2e` runs round 3b's picture rows through the tower and the decoder; the specification `apps/D1`'s graph side copies |
+| `decide.py` | the Python reference read-out on the graph (the AOT assets, the Mac GPU): a request (with pictures: through the tower bundle) to rows, the decoder's calls direct, shared (the state's stable tokens once, the states copied per question) or on a prepared state, the readout and the response; `check` answers every fixture record from its raw request against the readout gate's transcript of the same asset, `e2e` runs the picture rows through the tower and the decoder; the specification `apps/D1`'s graph side copies |
 
 ## Environment
 
@@ -65,11 +65,6 @@ readout (the vocabulary's log-sum-exp cancels in a softmax over options).
   Loading an AOT asset makes an entry named by the asset's `main.hash` under
   `~/Library/Caches/coreai-cache/<build>/python/`: remove your own entries by that name when you are done (an asset of
   the same graph reuses the entry).
-- **A shared machine:** on the machine this port ran on, a guard holds back commands that mention export, compile,
-  gate, parity, readout, timing or oracle while a timing window is open (the machine-wide GPU lock, `_paths.gpu_lock()`,
-  holds a `timing` label); the steps below run through a wrapper that waits for the window to close, and `timing.py`
-  runs inside a window its caller holds (it reads the lock and never writes it). The private venv's name contains one
-  of those words.
 - **Checkpoint files:** `HF_HUB_DISABLE_XET=1`, then `HF_HUB_OFFLINE=1`. Name the files: `hf download --include` takes
   one pattern, and further words become file names.
 
@@ -114,7 +109,7 @@ The oracle asserts, per question, that the model's own `lm_head` applied to the 
 minus its log-sum-exp, equals the row form's log-probabilities bit for bit; with `--hidden` it also keeps the rows and
 checks the host's float64 gather against the fp32 logits. Record 0 runs again at the end and must be bit-equal.
 
-The held-out set (round 5c) checks a choice made on `records.json` (an int8 mode, a layer set) on records nothing was
+The held-out set checks a choice made on `records.json` (an int8 mode, a layer set) on records nothing was
 chosen on:
 
 ```bash
@@ -173,11 +168,11 @@ $PY timing.py run --dry-run
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer
 $PY export_option_rows.py --write $K/exports/head --check --out $K/results/<option rows check>.json
 $PY export_decoder.py fp16 --prefill-chunk 16 --aot --record $K/results/<fp16 record>.json
-$PY readout_gate.py red-records                    # -> $K/fixtures/red_arms_records.json, round 1's arms for the oracle
+$PY readout_gate.py red-records                    # -> $K/fixtures/red_arms_records.json, the first arms, for the oracle
 HF_HUB_OFFLINE=1 $K/venv-oracle/bin/python oracle_d1.py --threads 1 --fixtures $K/fixtures/red_arms_records.json \
     --out-dir $K/oracle/red --results-dir $K/oracle/red
 HF_HUB_OFFLINE=1 $K/venv-oracle/bin/python oracle_d1.py --threads 1 --fixtures $K/fixtures/red_arms_r4_records.json \
-    --out-dir $K/oracle/red_r4 --results-dir $K/oracle/red_r4     # round 4's arms (the gate's default set)
+    --out-dir $K/oracle/red_r4 --results-dir $K/oracle/red_r4     # the gate's default arms
 for k in 0 1 2; do $PY parity_decoder_torch.py p1 --oracle <oracle> --hidden-npz $K/oracle/hidden \
     --shard $k --shards 3 --threads 1 & done; wait
 $PY parity_decoder_torch.py p2 --threads 1; $PY parity_decoder_torch.py p3 --threads 1
@@ -186,7 +181,7 @@ $PY parity_decoder_torch.py merge --oracle <oracle> --out $K/results/<parity>.js
 $PY readout_gate.py run $K/exports/bundles/d1_3b_decode_fp16_pf16 --red --transcript $K/results/<gate fp16>.json
 $PY decide.py check --bundle $K/exports/bundles/d1_3b_decode_fp16_pf16 --gate $K/results/<gate fp16>.json \
     --records <the multi-question records> --out $K/results/<check>.json --shared-out $K/results/<shared vs direct>.json
-<window holder> $PY timing.py run --bundle $K/exports/bundles/d1_3b_decode_fp16_pf16 \
+$PY timing.py run --bundle $K/exports/bundles/d1_3b_decode_fp16_pf16 \
     --tower $K/exports/vision/d1_3b_vision_fp16w32 --gate-transcript $K/results/<gate fp16>.json \
     --e2e-transcript $K/results/<e2e gate fp16w32>.json --tag <tag>
 ```
@@ -208,8 +203,8 @@ every option, a bit-equal re-run of each process's first row, finite hidden rows
 an arm that does not move the oracle's probabilities by the gate's own bar is listed for replacement, the graph must be
 red on every arm that moves the oracle, and the graph's change must equal the oracle's.
 
-The arms are `--arms` (`run --red` and `red`): by default `$K/fixtures/red_arms_r4.json`, round 4's set, in which the
-word arm moves the oracle (`$K/fixtures/red_arms.json`, round 1's set, stays as its record and is a toy bundle's
+The arms are `--arms` (`run --red` and `red`): by default `$K/fixtures/red_arms_r4.json`, the set in which the
+word arm moves the oracle (`$K/fixtures/red_arms.json`, the first set, stays as its record and is a toy bundle's
 default). Their oracle is the `$K/oracle/*/records_oracle.json` whose fixture file names the arms file's sha256
 (`--red-oracle` to name it); an oracle run on another arms file is refused. The transcript names the arms file and its
 sha256.
@@ -234,7 +229,7 @@ $PY int8_bisect_torch.py merge --out $K/results/<bisect>.json
 $PY export_decoder.py int8mix --fp16-layers <the chosen layers> --prefill-chunk 16 --aot --record $K/results/<record>.json
 $PY readout_gate.py run $K/exports/bundles/d1_3b_decode_int8mix_l<..>_pf16 --red \
     --compare-with $K/results/<gate fp16>.json --transcript $K/results/<gate int8mix>.json
-# round 5c: the block size and the kind of linear
+# the block size and the kind of linear
 $PY export_decoder.py int8lin --quant-block 16 --prefill-chunk 16 --aot --record $K/results/<record>.json  # .._int8lin_b16_..
 $PY export_decoder.py int8mlp --prefill-chunk 16 --aot --record $K/results/<record>.json   # the conv-mixer projections fp16
 $PY export_decoder.py int8conv --prefill-chunk 16 --aot --record $K/results/<record>.json  # the MLP linears fp16: a map
@@ -252,7 +247,7 @@ supported in graph mode and will be ignored.` (coreai-opt's eager mode, which th
 input shapes); any other warning, or a quantized set other than the mode's, stops the export.
 
 The held-out gate reads the held-out oracle (`--oracle`) and keeps its shards apart (`--tag`); the bar is the gate's
-own. Which modes go to it and which one is the candidate is written down before the first int8 gate of a round, and
+own. Which modes go to it and which one is the candidate is written down before the first int8 gate, and
 nothing is chosen on held-out numbers.
 
 The AOT asset's `main-h16c.mlirb` holds the function's type and the source files' paths and sha256, not the weights:
@@ -271,9 +266,9 @@ The option table covers every readout id the host's rules can produce for noul, 
 choice questions, up to the alias pool's limit; a request that would read an id outside it (a one-letter native label
 in another script) is refused whole by the host (`host.py` section 3, `decision.option_table` in the metadata).
 
-### Chunk widths and the compute-unit probes (round 6a)
+### Chunk widths and the compute-unit probes
 
-The forms a speed ladder compares are made and gated here; their speed is measured in a timing window, not by these
+The forms compared for speed are made and gated here; their speed is measured separately, not by these
 commands. A chunk width is the bundle's static S (`--prefill-chunk`, the name's `_pf<S>`): a row runs as ⌈T / S⌉ calls
 and the last call is padded, so a wider S makes fewer calls and pads more. The gate reads S from the bundle's
 `metadata.json`; `--compare-with` the same mode's S = 16 transcript shows what the width alone moves (the fp16 graph
@@ -298,7 +293,7 @@ $PY compute_unit_probe.py ane --graphs tower --tower $K/exports/vision/d1_3b_vis
     --tower-gate $K/results/<gate tower fp16>.json --no-control --tag _fp16diag --transcript $K/results/<diag>.json
 ```
 
-The same commands make and gate a wider width (round 10b: int8mlp at S = 128, `--prefill-chunk 128`; the gate's
+The same commands make and gate a wider width (int8mlp at S = 128, `--prefill-chunk 128`; the gate's
 `--compare-with` then names the S = 64 transcript). Each S compiles to its own `main.hash` (the function's type holds S),
 but check the runtime cache entry before a gate
 all the same (above). `compute_unit_probe.py ane` compiles the decoder (`--expect-frequent-reshapes`, as it ships) and
@@ -310,7 +305,7 @@ call it) and runs a fixed subset of rows and crops against the GPU asset's own r
 oracle. `noefr` compiles the decoder without `--expect-frequent-reshapes` into `$K/exports/probe_noefr/` and times the
 calls of one row whose position length grows by S each call, twice in a process and in two processes. A probe asset
 shares its source `.aimodel` with a shipped asset; the script renames a same-named runtime cache entry aside before it
-loads the probe asset, renames the probe's own entry `<hash>__probe_r6a_<label>` after the run and puts the aside entry
+loads the probe asset, renames the probe's own entry (`<hash>__probe_...`) after the run and puts the aside entry
 back; remove the probe entries by name when you are done. Inside an entry the runtime keeps one directory per set of
 specialization options (`default()` and a neural-engine preference get two), so loading a shipped asset with other
 options adds a second copy to its entry; remove that directory by name too. The runtime's `Profiler` is not used: with
@@ -325,7 +320,7 @@ calls the Neural Engine compiler, prints its failure on stderr and runs the GPU.
 worker's scratch; that scratch stays after the process exits (one region IR per new length, each about as large as
 the MLP and conv-mixer linears' fp16 weights), so remove your own `mpsgraph-<pid>-*` directories by name after a probe.
 
-### The static form (round 9b)
+### The static form
 
 The form above keeps two dynamic dimensions (the position input's length and the KV sequence axis). Without
 `--expect-frequent-reshapes` the runtime specializes it again at every new position length; with it, the AOT asset
@@ -350,7 +345,7 @@ $PY readout_gate.py run $K/exports/bundles/d1_3b_decode_int8mlp_pf16_static --re
 
 The hosts read the form from `metadata.json` (`language.contract.static`): `decide.py`, `readout_gate.py` and
 `compute_unit_probe.py` send each call its own positions and allocate the states at their static shapes; a bundle of
-the dynamic form runs exactly as before. The Swift host in `apps/D1` reads the form from the same field (round 10b): its
+the dynamic form runs exactly as before. The Swift host in `apps/D1` reads the form from the same field: its
 hidden rows and probabilities equal decide.py's gate transcripts bit for bit on the static assets, and a bundle of the
 dynamic form runs there as before too.
 
@@ -373,7 +368,7 @@ keys in every call too.
 
 The compiled asset carries no dynamic dimension, so the runtime never specializes it again: the `static` probe loads
 it in two processes and runs rows whose calls reach new positions: a process's first call takes a few hundred
-milliseconds and every later call, a new position's first included, tens of milliseconds on a shared GPU (the dynamic
+milliseconds and every later call, a new position's first included, tens of milliseconds with other GPU work running on the machine (the dynamic
 form compiled without `--expect-frequent-reshapes` paid seconds at every new position length, `noefr` above); the
 runtime makes one cache entry for it and does not try the Neural Engine at run time.
 
@@ -465,7 +460,7 @@ extension ids kept) must fail it, and its `hf_rows` arm runs the decoder on tran
 end-to-end error between the tower and the decoder. The card's example picture is a URL and is not fetched (its record
 is skipped by the oracle and the gate).
 
-### The shipped bundles: the debug locations stripped (round 11)
+### The shipped bundles: the debug locations stripped
 
 coreai-torch writes every op's Python source location into `main.mlirb`, the export machine's absolute paths included
 (14 in the fp16 decoder, 19 in the int8mlp decoder, 11 in the tower). `strip_bundle.py` copies a bundle to a new name
@@ -484,7 +479,7 @@ $PY gate_tower.py run $S/d1_3b_vision_fp16w32_s --transcript $K/results/<strippe
 ```
 
 With `--compare-with` the gate prints the largest |Δp| and hidden difference against the export's rows. On the Mac the
-stripped bundles gave the export's rows bit for bit in every gate (round 11: the fixture with the red arms, the
+stripped bundles gave the export's rows bit for bit in every gate (the fixture with the red arms, the
 held-out set, the pictures, the tower gate; `../../models/d1-3b/gate-d1-3b-strip.json`). Keep one program object when
 stripping: `AIModelAsset.program` builds a new object on every access.
 
@@ -497,27 +492,27 @@ the slot's hidden row → `host.readout` on the bundle's option table → `host.
 floor(Ls / S) · S ids once and every question's rest from a copy of the states: Ls is the prefix's ids without its last
 pre-token (`":\n"`, the one piece a question's first characters can change), so every row starts with those ids, and on
 a static-S graph the calls are the direct run's (the same hidden bits). `prepare` / `decide_prepared` split the same
-calls in two. A toy bundle folds every real id into its vocabulary (round 2a's gate: id % V; 128,000 + k → V + k) and
+calls in two. A toy bundle folds every real id into its vocabulary (id % V; 128,000 + k → V + k) and
 reads the toy oracle's random groups (`--toy-oracle`).
 
 The Swift host `apps/D1` copies it (`D1Decider.loadGraph`, `decide` / `trace` / `prepare`; `Decoder.swift`,
 `Tower.swift`), and `gate_swift.py graph` compares the two on the same assets: every row's hidden rows (sha256 of the
 fp16 bytes) against the readout gate's transcript and `decide.py check`, p bit for bit, the response byte for byte,
 shared = direct and prepared = shared, the bundle's `.aimodel` specialized by Swift against the AOT asset, the tower's
-outputs against `gate_tower.py`'s, and round 3b's picture rows end to end.
+outputs against `gate_tower.py`'s, and the picture rows end to end.
 
 ```bash
-PY=<coreai-models venv>/bin/python Q="<quiet tools>/quiet_wait.py --max-wait 3600 --"
+PY=<coreai-models venv>/bin/python
 K=$ZOO_WORK_ROOT/_d1_3b
-$Q $PY decide.py run --bundle <bundle> --request req.json [--tower <tower bundle>] [--shared] --out resp.json --trace trace.json
-$Q $PY decide.py check --bundle $K/exports/toy_bundles/d1_toy_decode_fp16_pf16_tbl2 \
+$PY decide.py run --bundle <bundle> --request req.json [--tower <tower bundle>] [--shared] --out resp.json --trace trace.json
+$PY decide.py check --bundle $K/exports/toy_bundles/d1_toy_decode_fp16_pf16_tbl2 \
     --toy-oracle $K/oracle_toy_tbl2/records_oracle.json --gate $K/results/<the readout gate's transcript> \
     --out $K/results/<check>.json --shared-out $K/results/<shared vs direct>.json
-$Q $PY decide.py e2e --bundle $K/exports/toy_bundles/d1_toy_decode_fp16_n2816_pf16 \
+$PY decide.py e2e --bundle $K/exports/toy_bundles/d1_toy_decode_fp16_n2816_pf16 \
     --tower $K/exports/toy_vision/d1_toy_vision_fp32 --eager --out $K/results/<e2e>.json
 DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer \
     swift build -c release --package-path ../../apps/D1 --scratch-path $K/swift/.build
-source $K/venv-oracle/bin/activate && $Q python gate_swift.py graph   # -> $K/results/r3c_swift_graph.json
+source $K/venv-oracle/bin/activate && python gate_swift.py graph   # -> $K/results/*_swift_graph.json
 ```
 
 `check` answers every fixture record from its raw request (a refused request: its text, and each of its questions

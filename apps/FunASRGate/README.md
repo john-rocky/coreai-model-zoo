@@ -40,9 +40,8 @@ anywhere, on the public entry point only (text and wall time): the control that 
 
 ## Where the kit is
 
-`project.yml` takes the kit by a path relative to this directory: `../../../../coreai-kit-funasr-wt/coreai-kit`, a kit
-checkout that carries `Sources/CoreAIKit/FunASR`, beside the directory that holds this repository's checkout. If yours
-is elsewhere, change `packages: coreai-kit: path:` in `project.yml` and pass `FUNASR_KIT=<path>` to `_build.sh` (it
+`project.yml` takes the kit by a path relative to this directory. Set `packages: coreai-kit: path:` in `project.yml`
+to a kit checkout that carries `Sources/CoreAIKit/FunASR`, and pass `FUNASR_KIT=<path>` to `_build.sh` (it
 checks the kit's `Package.resolved` before and after a build, and restores it when the build changed a clean file).
 
 ## Steps
@@ -50,13 +49,12 @@ checks the kit's `Package.resolved` before and after a build, and restores it wh
 1. `./_build.sh` (generic iOS, Release) and `./_build.sh --mac` (macOS arm64, Release). The `.app` paths go to
    `_work/app_path.txt` and `_work/app_path_mac.txt`.
 2. `./_stage.sh` gathers the assets into `_work/device_stage/FunASRAssets/` (1.3 GB, APFS clones) and writes `MD5SUMS`.
-   `FUNASR_DATA` (default `~/code/coreai/_funasr_nano`) is the port's working directory.
-3. The Mac: `./_run_mac.sh` runs the macOS build on the stage directory under the machine-wide GPU lock
-   (`~/code/coreai/_GPU_LOCK`; the script's header says how it reads the two conventions that share that file, and when
-   it waits). Results land in `_work/mac_runs/<run id>/`, with the lock decision in `gpu_lock.json`.
+   `FUNASR_DATA` (default `<work>/_funasr_nano`) is the port's working directory.
+3. The Mac: `./_run_mac.sh` runs the macOS build on the stage directory under a machine-wide GPU lock
+   (the script's header says when it waits). Results land in `_work/mac_runs/<run id>/`, with the lock decision in `gpu_lock.json`.
 4. The phone: unlock it, connect it by USB, get its ids from `xcrun devicectl list devices`. Then
    `FUNASR_SESSION=<name> FUNASR_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid>` takes the device hold
-   (`~/code/coreai/ondevice/.device_hold`; while another session holds it, waits up to 60 min), installs the app,
+   (while it is already held, waits up to 60 min), installs the app,
    pushes `FunASRAssets/` to `Library/Application Support/`, pulls it back and re-pushes any file whose md5 differs,
    launches the app with no console, polls `result.json` until it is done, and releases the hold on any exit.
    `_work/device_runs/hold.log` records every take, wait and release; results land in `_work/device_runs/<run id>/`.

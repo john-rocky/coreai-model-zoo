@@ -5,7 +5,7 @@ oracle, on Mac, through both the JIT and the AOT assets. Mac is shippable at ~6.
 **loads** the 2.15 GiB bundle but cannot yet run it — that needs one authoring variant, which is the
 whole of the remaining work below. Nothing is published, so there is deliberately **no `models/ovisocr2/`**
 — that directory is the catalog's published surface (every entry needs a real `hf_repo` and a card
-whose numbers are measured). The recipe below moves there when it ships.
+whose numbers are measured).
 
 ```toml
 ["ovisocr2-vision"]
@@ -53,12 +53,11 @@ notes = [
   "recipe (int8hu per-block-32 body + absmax-sym int8 head) with new weights.",
   "EMBEDDINGS-INPUT multifunction bundle ('main' S=1 decode + 'prefill' S=16 chunk),",
   "764 MB, + embed_tokens.safetensors 508 MB fp16 (vocab 248320 x 1024 — a third of the",
-  "shipped bytes for a 0.8B model). Whole page: 196 + 764 + 508 = ~1.4 GB, inside the",
-  "~1.5 GB iOS ship rule.",
+  "shipped bytes for a 0.8B model). Whole page: 196 + 764 + 508 = ~1.4 GB, under",
+  "~1.5 GB.",
   "PF stays 16, not 32: same family, same fp16 doubling-inverse bound as the 27B.",
   "Gated end-to-end: 128/128 tokens exact vs the fp32 HF oracle at this grid",
-  "(_smoke/test_ovisocr2_suite_gate.py). No tok/s and no device run yet - timing needs the AOT",
-  "compile, which is blocked on this machine's Metal Toolchain, not on the port.",
+  "(_smoke/test_ovisocr2_suite_gate.py).",
 ]
 open_questions = [
   "STOP TOKEN: config.json says eos_token_id 248044 (<|endoftext|>) but the tokenizer's",
@@ -83,9 +82,9 @@ open_questions = [
 else is measured and recorded below. Why that one thing, and why it is not blocked, is in
 *The iPhone gap is authoring, not the kit*.
 
-**Write it here** — the live checkout, not this repo:
+The file to change is in the `coreai-models` checkout (`<coreai-models>` below), not in this repo:
 
-    ~/code/coreai/coreai-models/python/src/coreai_models/models/macos/qwen3_5.py
+    <coreai-models>/python/src/coreai_models/models/macos/qwen3_5.py
 
 Model it on `qwen3_vl_pipelined.py` in the same directory (`Qwen3VLPipelinedForCausalLM`). `qwen3_5.py`
 is **tracked** upstream, so the new class rides `overlay/patches/python-overlay.patch`, not
@@ -96,7 +95,7 @@ is **tracked** upstream, so the new class rides `overlay/patches/python-overlay.
 Run it on a checkout that holds only the change you want in the patch: check
 `git status --short -- python/src/coreai_models` first.
 
-**What already exists** (`~/code/coreai/coreai-models/exports/`, ~16 GB, keep — re-exporting costs an hour):
+**What already exists** (`<coreai-models>/exports/`):
 
 | dir | what |
 |---|---|
@@ -106,19 +105,14 @@ Run it on a checkout that holds only the change you want in the patch: check
 | `ovisocr2_vl_decode_aotc` · `_ios_aotc` | multifunction AOT, **3.6 GB** — Mac only |
 | `ovisocr2_vl_decode_s1_efr_aotc` · `_s1_efr_ios_aotc` | decode-only AOT, **2.1 GB** — the one that loads on the phone |
 
-**Already on the iPhone 17 Pro**, app container `com.coreai.pipelinedbench`:
-`Documents/models/ovisocr2_s1b/ovisocr2_vl_decode_int8hu_block32_sym_s1.h18p.aimodelc` (loads; see the
-device section). `Documents/models/ovisocr2_s1` is the **flattened, broken** copy from the first
-attempt — `devicectl` has no delete, so it is dead weight until someone wipes the container.
-
-**Re-run the gates** (from this repo's root; the GPU ones want `_GPU_LOCK` held and the GPU to themselves):
+**Re-run the gates** (from this repo's root; run the GPU ones with no other GPU job running):
 
     # fixture (system python — the overlay venv has no qwen3_5 classes)
     python3 _smoke/test_ovisocr2_tower_gate.py <page.png> --capture-ref
     python3 _smoke/dump_ovisocr2_oracle.py <page.png> --max-new 128
 
     # gates (overlay venv)
-    V=~/code/coreai/coreai-models/.venv/bin/python; E=~/code/coreai/coreai-models/exports
+    V=<coreai-models>/.venv/bin/python; E=<coreai-models>/exports
     $V _smoke/test_ovisocr2_tower_gate.py <page.png>                  # fp32 authoring
     $V _smoke/test_ovisocr2_tower_gate.py <page.png> --stage aimodel   # fp16 .aimodel
     $V _smoke/test_ovisocr2_suite_gate.py \
@@ -128,16 +122,11 @@ attempt — `devicectl` has no delete, so it is dead weight until someone wipes 
 The page itself is `_smoke/ovisocr2_jp_page.html` (render command in the tower gate's docstring); the
 `.npz` fixtures are gitignored by repo convention and regenerate from it.
 
-**Re-export** (from `~/code/coreai/coreai-models`, not from `conversion/` — the drivers' `--out-dir`
+**Re-export** (from `<coreai-models>`, not from `conversion/` — the drivers' `--out-dir`
 default is relative and the repo convention is to run them there):
 
     python conversion/export_qwen38vl_pipelined.py int8hu --hf-id ATH-MaaS/OvisOCR2 \
       --name ovisocr2 --grid-h 40 --grid-w 28 --max-ctx 8192 --skip-vision
-
-**Then the ship tail**, none of which is started: `models/ovisocr2/{README.md,recipe.toml}` with a real
-`hf_repo` (the recipe is drafted below), the HF upload, the four indexes, `gen_inventory.py` →
-`gen_llms_txt.py` → `validate_catalog.py`, and kit enrollment (`catalog.json` + `ModelCatalog.swift`)
-— OvisOCR2 becomes the fourth reader behind `CoreAI.read(documentAt:)`.
 
 ## Why this one
 
@@ -242,7 +231,7 @@ So the phone build costs ~2.2× the page time to save 1.5 GB — the chunked pre
 
 ⚠️ These numbers were re-taken **with the GPU to themselves**. A first pass measured prefill at
 472.7 tok/s because an unrelated MPS job was running — nearly a 2× understatement from contention
-alone. Anything timed here has to hold `_GPU_LOCK` and run solo, exactly as the repo's rule says. Note the opposite trap still holds:
+alone. Anything timed here has to run with no other GPU job. Note the opposite trap still holds:
 efr on a genuinely **fixed-shape** graph SIGSEGVs on iOS. Decide it per graph.
 
 ## Mac ships. The iPhone load question is answered: it loads.
@@ -261,8 +250,8 @@ TERNPF ERROR main/prefill missing (functions: ["main"])   <- expected: this bund
 
 No `NSPOSIXErrorDomain 2`. The feared multi-IO-above-2 GB wall did not fire for this graph
 (5 inputs / 1 output / 4 states, `resources.bin` 2,304,556,708 B = 2.15 GiB), and the post-load
-footprint is **0.048 GB** — the weights are mapped, not resident. For calibration, this same phone
-already carries Shieldstral's 2.34 GB `resources.bin`, so 2.15 GiB was never the outlier; the open
+footprint is **0.048 GB** — the weights are mapped, not resident. For calibration, Shieldstral's
+`resources.bin` on this same phone is 2.34 GB, so 2.15 GiB was never the outlier; the open
 question was the IO shape, and it is now closed for this bundle. The 3.6 GB multifunction build is
 still untested on device and stays Mac-only.
 
@@ -282,7 +271,7 @@ asset — that works for a `.aimodel`, **not** for an AOT `.aimodelc`.
 
 Also: `--destination` is relative to the **appDataContainer root**, not `Documents`. A first push to
 `models/…` reported `EXIT=0` and printed a plausible path, and nothing landed — the container held
-only `Documents`/`Library`/`tmp` afterwards. Verify by listing, never by exit code. A genuine 2.15 GiB
+only `Documents`/`Library`/`tmp` afterwards. Verify by listing, never by exit code. `devicectl` has no delete. A genuine 2.15 GiB
 transfer took 77 s flat and 311 s nested; anything much faster did not happen.
 
 ## Grid: 1120 is not costing anything measurable
@@ -394,8 +383,8 @@ Two things it would fix for free: no 508 MB host-side embed table (it moves back
 cutting the phone footprint), and chunked prefill through the engine instead of the S=1 ingest that
 costs 6.3× on the prompt.
 
-**The question I flagged as open is closed, and its premise was wrong.** I wrote that the
-rope-shift hook "collapses image positions with a single scalar subtraction, which suits Qwen3-VL's
+**The rope-shift hook is not an obstacle.** The worry was that the
+hook "collapses image positions with a single scalar subtraction, which suits Qwen3-VL's
 *sectioned* M-RoPE" and that Qwen3.5's interleaved form might not fit. Both halves are wrong.
 `qwen3_vl_pipelined.py` says it plainly: Qwen3-VL is **already interleaved**, and the 3D position is
 computed **in-graph from `(ids, position)` alone** —

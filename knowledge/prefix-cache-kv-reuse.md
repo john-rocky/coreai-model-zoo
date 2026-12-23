@@ -24,7 +24,7 @@ primitive was a **KV rewind**. `reset()`'s own comment gave the key: *"the KV pa
 clearing — attention only reads positions below the new offset."* So a partial trim = just set
 `processedTokenCount = length`; positions ≥ length are overwritten before they're ever read.
 
-`InferenceEngine` additions (all uncommitted):
+`InferenceEngine` additions:
 - `func trimKVCache(to length: Int) async -> Int` — rewind toward `length`, return the ACTUAL
   retained prefix (clamped to `processedTokenCount`; the last generated token's KV lags one decode
   step, so retained can be `length-1`). Negative = unsupported (recurrent/SSM state can't be
@@ -75,14 +75,14 @@ is always reused. Prior ASSISTANT turns reuse only when the model's raw generati
 template's re-render (thinking-stripping / retokenization can diverge); LCP handles the divergence
 gracefully (reuse the common part, re-prefill the tail).
 
-## Remaining work / blocked (assessed 2026-07-03)
+## Limits (assessed 2026-07-03)
 
 - **Assistant re-anchoring** (deeper reuse when content is stripped, e.g. gpt-oss harmony): would
   keep reuse O(new tokens) per turn instead of O(distance-to-first-stripped-turn). Needs a
   **prefill-only engine call** (align KV to the canonical rendering without sampling) — the current
   `generate()` always decodes. NOT implemented: narrow benefit (only the harmony/reasoning-strip
   case; qwen/llama/mistral already deep-reuse verified 3-turn) vs a real new engine API + risk to
-  the verified path. Do it only if a stripping model becomes a multi-turn priority.
+  the verified path.
 - **iOS CoreAIChat**: currently **single-turn** (`PipelinedBackend.generate(_ prompt:)` templates a
   lone user message; no history accumulation). Prefix caching has nothing to reuse there — it needs
   the app to become multi-turn FIRST, which is a separate product feature, not a caching add.
@@ -91,7 +91,7 @@ gracefully (reuse the common part, re-prefill the tail).
   the iOS pipelined app is single-turn. Verifying it needs either fixing the Mac GrowingLogitsBuffer
   crash or a multi-turn pipelined device harness.
 
-## Scope / honesty
+## Scope
 
 - Verified on the **sequential** engine, which is the ONE **CoreAIChatMac** actually uses —
   `ChatEngine` forces `variant: "coreai-sequential"` (the pipelined variant SIGTRAPs in
@@ -102,4 +102,4 @@ gracefully (reuse the common part, re-prefill the tail).
   re-prefill (their recurrent scan state can't be rewound). Pure-attention models get the win.
 - The bigger the shared prefix (long system prompt / RAG docs / deep history), the bigger the win.
   Short single-turn chats see nothing (nothing to reuse) — this is a long-context/agent lever.
-- All changes uncommitted; ChatView shows a green "N cached" badge when reuse fires.
+- ChatView shows a green "N cached" badge when reuse fires.

@@ -1,10 +1,10 @@
 # TensorOps: quantized matmul, cooperative tensors, and the neural accelerator (WWDC26 330)
 
-> Foundation note for the **GPU-now** track — the hand-tuned-kernel layer UNDER
+> Foundation note for the hand-tuned-kernel layer UNDER
 > [`custom-metal-kernels.md`](custom-metal-kernels.md). `TorchMetalKernel` gets your MSL into the
 > `.aimodel`; **TensorOps is what that MSL should be written WITH** when it does matmul-shaped work.
-> Source: WWDC26 session 330 "Optimize custom ML operations with Metal tensors" (verbatim transcript:
-> `ondevice/_wwdc330_transcript.txt`, timestamps below), Apple session page, Metal Performance
+> Source: WWDC26 session 330 "Optimize custom ML operations with Metal tensors" (timestamps below
+> are from the talk), Apple session page, Metal Performance
 > Primitives docs. Nothing here is device-measured by this project yet — marked ⚗️ where untested.
 
 ## Why this matters here
@@ -42,14 +42,14 @@ Metal docs per dtype before assuming a layout. ⚠️ Zoo models that must run o
 27-only column; gate kernels accordingly.
 
 > **📅 OS27 runtime now on-device (2026-07-01).** macOS 27 dev **beta 2** (`26A5368g`, 2026-06-22)
-> is shipping and installed on this machine (`Darwin 27.0.0`). The **27** rows above move from
+> is shipping and installed on the test Mac (`Darwin 27.0.0`). The **27** rows above move from
 > "announced at WWDC26 330" to **runtime present** — the fp4/fp8/int2, MX·E8M0 scale-plane, and
 > coop-tensor-as-matmul-input paths can now be **RUN** on device, not just compiled (compile was
 > already confirmed 2026-07-01 with Metal Toolchain v27.1 — see §"The real `matmul2d` API"). ⇒ the
 > A19/M5 A/B for the neural-accelerator **prefill lever** and the **fp4 `matmul2d` dequant** is
-> **unblocked** — bench via `ondevice/PipelinedBench`. ⚠️ **Runtime / AOT-compile only on 27**; keep
-> the *convert* box on **macOS 26.4** (the `coreai-core` wheel mis-converts on 27). This is the OS
-> half of Stream D's FP4-runtime gate — now satisfied; its remaining blocker is the kernel work here.
+> **unblocked** — bench via `PipelinedBench`. ⚠️ **Runtime / AOT-compile only on 27**; keep
+> *conversion* on **macOS 26.4** (the `coreai-core` wheel mis-converts on 27). This is the OS
+> half of the FP4-runtime gate, now satisfied; the remaining blocker is the kernel work here.
 
 ## Scale planes: one MTLTensor = data + scales (OS 27)
 
@@ -127,7 +127,7 @@ is needed to ship a TensorOps kernel inside a `.aimodel`.
 ## The real `matmul2d` API (extracted from the SDK headers, 2026-07-01)
 
 The signatures the transcript omits are **shipped in the Metal Toolchain 27 / iPhoneOS 27 SDK**, not
-just in a sample download. Authoritative source on this machine:
+just in a sample download. Authoritative source, in the SDK:
 `…/iPhoneOS27.0.sdk/System/Library/Frameworks/MetalPerformancePrimitives.framework/Headers/`
 → `MPPTensorOpsMatMul2d.h` (+ `MPPTensorOpsConvolution2d.h` for encoder Conv, + `__impl/*Impl.h`).
 Header guard: `#if defined(__METAL_VERSION__) && defined(__HAVE_TENSOR__)`, inside
@@ -151,10 +151,10 @@ in-kernel dequant — pass the quantized tensor straight in as the right operand
 - `half × int8_t → half|float`, `half × int4b_format → half|float`  ⇐ **LLaDA / FLUX / any int4-or-int8
   weight × fp16 activation is a single matmul2d** (the zoo's whole quantized-prefill class).
 - `half × metal_fp4_e2m1_format → half|float`, `half × metal_fp8_e4m3/e5m2 → half|float` (OS27) — the
-  FP4/FP8 path Stream D needs, same op, just a different right-operand dtype.
+  FP4/FP8 path, same op, just a different right-operand dtype.
 - `int8 × int4b_format → int32`, `int2b_format`, all-fp4/all-fp8 — full sub-byte matrix present.
 
-**Toolchain compile facts (validated on this machine 2026-07-01, Metal Toolchain v27.1.5194.15,
+**Toolchain compile facts (validated 2026-07-01, Metal Toolchain v27.1.5194.15,
 `metalfe-32023.917`, target air64-darwin27)** — `xcrun -sdk iphoneos metal -std=… -c` on a kernel that
 includes the umbrella header and runs `matmul2d`:
 - **`__HAVE_TENSOR__` (tensors at all) requires `-std=metal4.0`** — OFF at metal3.2. So any TensorOps
@@ -181,9 +181,9 @@ version is settable. That wrapper (raw `device half*` + int4 blocks + fp16 scale
 HW-independent; the neural-accel *speedup* only appears on M5/A19), then graft into the LLaDA forward
 and A/B on device.
 
-## Kernel-phase findings — SDK header re-read (2026-07-01, Session B)
+## Kernel-phase findings — SDK header re-read (2026-07-01)
 
-Two facts read straight from the beta SDK headers on this machine that **change the integration plan**
+Two facts read straight from the beta SDK headers that **change the integration plan**
 (source: `…/MacOSX.sdk/…/MetalPerformancePrimitives.framework/Headers/`, verified against the installed
 `coreai` 1.0.0b1 / `coreai_torch` 0.4.0 authoring code):
 
@@ -221,7 +221,7 @@ torch dequant reference.
 ## ✅ VALIDATED ON M4 MAX (macOS 27.0, 2026-07-01) — matmul2d runs inside a coreai .aimodel
 
 All three integration unknowns the plan flagged are **RETIRED**. Prototypes (re-runnable):
-`coreai-models-community/knowledge/_tensorops_proto/{m0_half_x_half, m1a_half_x_int8,
+`knowledge/_tensorops_proto/{m0_half_x_half, m1a_half_x_int8,
 m1b_half_x_int4_uniform, probe_dispatch}.py` (run with `coreai-models/.venv/bin/python`).
 
 **Results (cos-sim vs a torch reference, all shapes M/K/N that are multiples of 64/·/32):**
@@ -301,7 +301,7 @@ correct output.)
   multiples of 64.
 
 ### ⛔ A19 DEVICE A/B — SPEED RESULT IS NEGATIVE (2026-07-01, the lever does not pay off)
-Measured on iPhone 17 Pro (A19, OS27) via a `PB_MM` PipelinedBench mode (added this session): a single
+Measured on iPhone 17 Pro (A19, OS27) via a `PB_MM` PipelinedBench mode: a single
 `A[M,K]@B[K,N]->C[M,N]` with **B a resident baked weight** (only A streams, matching LLaDA), custom
 `matmul2d` kernel vs coreai's **default matmul (MPSGraph)** at the same shape. FFN shape K=4096, N=12288.
 
@@ -321,7 +321,7 @@ flat ~3 TFLOP/s; `relaxed_precision` doesn't help). **Apple's "neural-accelerato
 *M5* claim) does NOT materialize on A19 for EITHER path at these shapes** — ~6 TFLOP/s looks like the
 practical matmul ceiling the default already reaches. ⇒ **Grafting `matmul2d` into LLaDA would not speed
 it up — likely a regression**, since LLaDA's *existing* int4 matmul path already measured **6.7 TFLOP/s**
-(faster than this kernel's median). **Stream B "custom matmul2d for LLaDA prefill" = negative ROI, PAUSE.**
+(faster than this kernel's median). **A custom `matmul2d` kernel for LLaDA prefill = negative ROI.**
 
 Honest caveats: (1) the kernel isn't exhaustively tuned — a large tuning effort *might* eke out a small
 win, but the default is already competitive so ROI is low; (2) tested half×half — the int4 kernel is
@@ -329,24 +329,23 @@ correctness-validated (M1b/M2) but not device-speed-tested, and it would share t
 while LLaDA's existing int4 path is already 6.7, so int4 matmul2d would also lose; (3) custom kernels
 still have value for **fusion** (collapsing several ops + their dispatch/memory traffic into one kernel) —
 a different lever than "replace one matmul"; (4) this is **A19**; **M5** desktop silicon may show the
-accelerator gain Apple advertised — untested here. Harness: `ondevice/_mm_device_probe.sh` + `PB_MM` mode
-in `PipelinedBench`; exporter `scratchpad/export_mm_device.py` (B-resident, tile/simdgroup/relaxed knobs).
+accelerator gain Apple advertised — untested here. Harness: the `PB_MM` mode
+in `PipelinedBench`; the exporter keeps B resident and has tile/simdgroup/relaxed knobs.
 
-### On fp8 / fp4 matmul2d (Stream D) — NOT tested, NOT "failed", but read this
-This A/B was **fp16×fp16 only**. fp8/fp4 `matmul2d` was **not measured** — do not record it as a failure.
+### On fp8 / fp4 matmul2d: NOT tested, NOT "failed"
+This A/B was **fp16×fp16 only**. fp8/fp4 `matmul2d` was **not measured**, so this is not a failure result for it.
 But separate the two things they'd buy, because the prefill result above bears on one and not the other:
 - **Prefill (compute-bound):** an fp8/fp4 `matmul2d` uses the **same tiling** as the fp16/int4 kernel here,
   so it would hit the **same ~3–5 TFLOP/s ceiling** and, like int4, is unlikely to beat the default
   matmul on A19. ⇒ the "fp4 `matmul2d` accelerates prefill" hope is **doubtful on A19** (pending an
-  actual fp4 measurement). This is the part Stream D pinned on "Stream B builds the fp4 matmul2d path."
+  actual fp4 measurement).
 - **Decode (bandwidth-bound):** fp8/fp4's real payoff is **halving/quartering weight read bandwidth**,
   which is a DECODE win and is **independent of the matmul2d compute ceiling** — this result does NOT
   refute it. But decode is S=1 (matVEC, not matMUL2d's regime); the fp4 bandwidth win rides the existing
-  int4/fp4 **matvec** kernel path, not `matmul2d`. So Stream D's decode-bandwidth thesis stands on its
+  int4/fp4 **matvec** kernel path, not `matmul2d`. So the decode-bandwidth thesis stands on its
   own and should be measured with a matvec/decode bench, not this prefill A/B.
-⇒ **Re-scope Stream D:** its value is the fp4 *weight-footprint/decode-bandwidth* + *numerics* (fp4 ≈ int8
-perplexity, already de-risked), NOT an fp4-`matmul2d`-prefill speedup. Measure fp4 decode directly before
-betting on it.
+⇒ The value of fp4 is its *weight-footprint/decode-bandwidth* + *numerics* (fp4 ≈ int8
+perplexity, already de-risked), NOT an fp4-`matmul2d`-prefill speedup.
 
 The M4 correctness work (M0–M2, all cos=1.0) still stands as a **reusable, validated** asset and the
 device toolchain path is proven (matmul2d **AOT-compiles + runs on A19**). What's refuted is only the

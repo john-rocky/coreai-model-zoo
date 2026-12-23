@@ -27,7 +27,7 @@ wav 16 kHz mono
 | front end | `frontend.py`, `gate_frontend.py` | shared | NumPy kaldi fbank + LFR (the Swift spec), gated vs the oracle features (max abs Δ 1.39e-3 over 155 clips) |
 | encoder | `funasr_encoder.py`, `parity_encoder.py` | shared | plain-torch SAN-M + adaptor from safetensors; fp32 parity vs the oracle (cos min 0.999999999) |
 | encoder export | `export_encoder.py --dtype fp16w32`, `gate_encoder.py` | shared | `_funasr_nano/exports/funasr_nano_audio_encoder_fp16w32_l500.aimodel` (450 MB); per-row cos vs the oracle on the Mac GPU (min 0.9999982); `--dtype fp16` / `fp32` are the evidence variants |
-| prompt / decoder | `prompt.py`, `parity_decoder.py`, `funasr_decoder.py` | shared | prompt ids asserted against the oracle's on 155 clips; HF fp32 greedy == oracle gen_ids 155/155; per-step top-2 margins (`logs/r2_margins.json`) |
+| prompt / decoder | `prompt.py`, `parity_decoder.py`, `funasr_decoder.py` | shared | prompt ids asserted against the oracle's on 155 clips; HF fp32 greedy == oracle gen_ids 155/155; per-step top-2 margins |
 | decoder export | `export_decoder.py --mode int8lin`, `parity_residual_scale.py` | shared | `_funasr_nano/exports/funasr_nano_2512_decode_int8lin_n63_s1/` (ship, 759 MB) + `funasr_nano_2512_int8lin_unified_cl1024/` (gate twin); the residual-scale equivalence check |
 | e2e gate | `gate_e2e.py --enc fp16w32 --dec int8lin`, `metrics.py` | shared | wav → text on the Core AI engine, 155 clips: exact / knife-edge / mismatch vs the oracle, WER (en) and CER (zh, ja) vs the oracle and vs FLEURS |
 | evidence | `fp16_headroom.py` | shared | residual-stream abs-max of the fp32 encoder over the fixtures (fp16 headroom 1.39×) |
@@ -35,7 +35,7 @@ wav 16 kHz mono
 | ship | `stage_ship.py` | shared | lays out the Hugging Face repo in `_funasr_nano/ship/` (no upload) |
 
 Paths resolve through [`../_paths.py`](../_paths.py): the work directory is
-`$ZOO_WORK_ROOT/_funasr_nano/` (default `~/code/coreai/_funasr_nano/`) with `hf/model.safetensors`
+`$ZOO_WORK_ROOT/_funasr_nano/` with `hf/model.safetensors`
 (the vLLM repo's file, sha256 `96dfbec4…`), `official/` (the official repo snapshot: `config.yaml`,
 `Qwen3-0.6B/` tokenizer + config, `example/`, `model.pt` for the oracle only), `venv-oracle/`.
 

@@ -10,11 +10,11 @@ locations and the 0.4.0 wheel lacks `strip_debug_info`:
 
 ```bash
 # 1. isolated venv: coreai-torch 0.4.0 + coreai-core 1.0.0b1 (once)
-uv venv -p 3.11 ~/code/coreai/_recovery_venvs/strip
-uv pip install --python ~/code/coreai/_recovery_venvs/strip/bin/python "coreai-torch==0.4.0" "coreai-core==1.0.0b1"
+uv venv -p 3.11 <work>/_recovery_venvs/strip
+uv pip install --python <work>/_recovery_venvs/strip/bin/python "coreai-torch==0.4.0" "coreai-core==1.0.0b1"
 
 # 2. strip in the b1 venv, then re-save with the b2 wheel (stamps producer) and load it
-~/code/coreai/_recovery_venvs/strip/bin/python conversion/recovery/strip_b1.py <in.aimodel> /tmp/stage1.aimodel
+<work>/_recovery_venvs/strip/bin/python conversion/recovery/strip_b1.py <in.aimodel> /tmp/stage1.aimodel
 ../coreai-models/.venv/bin/python conversion/recovery/resave_b2.py /tmp/stage1.aimodel <out.aimodel>
 ```
 

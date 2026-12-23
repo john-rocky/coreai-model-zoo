@@ -26,7 +26,7 @@ continuous 25 Hz steerable music generation. Weights cc-by-4.0, code Apache-2.0,
 ## 1. The head-to-head — measured twice, and the first answer was wrong
 
 iPhone 17 Pro (A19 Pro), iOS 27, Core ML, `.cpuAndNeuralEngine` pinned, thermal nominal, one harness
-for both sides (`_mrt2/probe/devbench/`, generic feature provider built from each model's own
+for both sides (generic feature provider built from each model's own
 `inputDescriptionsByName`, predictions that throw are reported rather than timed).
 
 | per 40 ms frame | prior port (fp16) | ours, REAL weights | ours, earlier stub |
@@ -158,7 +158,7 @@ The prior port reports six 4/6/8-bit PTQ variants failing parity and ships fp16/
 That reproduces here — with the cause located. Method: palettize the real checkpoint, load it back
 into the **MLX reference**, and replay the fp32 model's own sampled trajectory through it, so both
 models see an identical history and every logit difference is the weights alone
-(`_mrt2/probe/parity_int4.py`, 25 frames = 372 depth steps).
+(25 frames = 372 depth steps).
 
 The metric has to be distributional, not deterministic: this model samples at temperature 1.3 with
 top-k 40, so what matters is how often two models draw the **same token** — `1 − TV` between the
@@ -251,9 +251,8 @@ Export recipe (worked first try, 13 s, 452.1 MB `.aimodel`): `coreai_torch.Torch
 `register_custom_torch_lowering` + `to_coreai()` + `optimize()` + `save_asset`, copying
 `conversion/pocket-tts/export_flowlm.py:144-215`. AOT:
 `xcrun coreai-build compile <x>.aimodel --platform iOS --preferred-compute neural-engine --architecture h18p --output <dir>`.
-Exporter kept at `_mrt2/probe/export_mrt2_coreai.py`.
 
-iPhone 17 Pro, iOS 27, same frame graph, same harness (`devbench/coreai_bench.swift`, output arrays
+iPhone 17 Pro, iOS 27, same frame graph, same harness (output arrays
 hoisted out of the timed loop), 100 iterations:
 
 | runtime | median | p99 | load |
@@ -296,13 +295,13 @@ getting the graph onto the ANE at all. The same authoring that Core ML places 10
 1×1 Conv2d, per-head SDPA, −40000 mask, fp16, static shapes, KV as readonly I/O) is only ~10%
 accepted by Core AI's partitioner. Suspects visible in the compiled stats: `gather_nd` ×195,
 `reduce` ×1434 / `reduce_sum` ×1227, and Float32 still present in `computeTypes` despite an fp16
-model. Isolating which of those breaks placement is the next experiment, and it is cheap — the
+model. Which of those breaks placement was not isolated. The
 export takes 13 s and the region-byte check is a `find`.
 
 ## 7b. Core AI with the REAL weights: the codec runs, the frame graph aborts
 
-§7's Core AI numbers were the random-weight stub. Re-exported from the gated modules
-(`_mrt2/probe/export_mrt2_coreai_real.py`), AOT-compiled `--platform iOS --preferred-compute
+§7's Core AI numbers were the random-weight stub. Re-exported from the gated modules,
+AOT-compiled `--platform iOS --preferred-compute
 neural-engine --architecture h18p`, iPhone 17 Pro:
 
 | asset | ANE regions | load | run |
@@ -322,8 +321,8 @@ simplifications compiled to **1** ANE region and ran at 10.85 ms; the real one c
 aborts. A simplified mock cannot be used to predict Core AI partitioning, let alone whether the
 runtime will accept the graph.
 
-**Bisected to a hard boundary: 11 temporal layers run, 12 abort.** Probes at
-`_mrt2/probe/probe_coreai_abort.py`, each exported → `coreai-build compile` → device:
+**Bisected to a hard boundary: 11 temporal layers run, 12 abort.** Probes, each
+exported → `coreai-build compile` → device:
 
 | probe | ANE regions | first run |
 |---|---|---|
@@ -354,7 +353,7 @@ general and something about the deep temporal graph defeats it.
 
 ### The split runs — and is 10x too slow
 
-Splitting the temporal stack 6+6 (`_mrt2/probe/export_frame_split.py`, seam = one 1024-d vector)
+Splitting the temporal stack 6+6 (seam = one 1024-d vector)
 clears the abort: both halves load and run. It does not clear the budget.
 
 | Core AI, iPhone 17 Pro, ANE | regions | load | median | min |
@@ -365,7 +364,7 @@ clears the abort: both halves load and run. It does not clear the budget.
 | codec, 25 frames/call | 2 | 158 ms | 22.40 ms (0.90/frame) | |
 
 Against a 40 ms budget and against **10.95 ms for the same frame in Core ML**. Iteration counts here
-are small (10 and 5) and this session's Core AI probe latencies have been erratic, but the *minimum*
+are small (10 and 5) and these Core AI probe latencies have been erratic, but the *minimum*
 observed values already sum to 95 ms, so measurement noise does not reach the budget.
 
 **Consequence for shipping:** the Core ML pipeline runs end to end at 3.34x real time (§1). The
@@ -376,15 +375,15 @@ something this port cannot currently do.
 
 ## 8. The port proper — frame-0 gate PASSES token-exact
 
-`_mrt2/probe/mrt2_torch.py` re-authors mrt2_small in plain PyTorch from
+The port re-authors mrt2_small in plain PyTorch from
 `checkpoints/mrt2_small.safetensors` (AGENTS.md: a port is a re-author gated against the oracle, not
 a conversion). It loads **229.7M params — exactly the checkpoint's `params/depthformer` count**, so
 every weight is consumed and none invented.
 
 Gate harness, two interpreters because the venvs are disjoint (the mlx env has no torch):
-`gate_mlx_capture.py` drives the MLX reference for one frame from a fresh state, records the 12
-depth-step logits and the tokens it sampled, and writes `oracle/gate_frame0.npz`;
-`gate_torch_compare.py` replays those tokens teacher-forced through the torch model. Any difference
+a capture script drives the MLX reference for one frame from a fresh state and records the 12
+depth-step logits and the tokens it sampled;
+a compare script replays those tokens teacher-forced through the torch model. Any difference
 is the re-authoring, not sampling.
 
 **Result, at matched fp32 precision: cos 0.99920–0.99988 — every step clears the 0.999 bar.**
@@ -436,9 +435,9 @@ nothing but the sink and the current step.
 
 ### The SpectroStream decoder — gated at cos 1.000000000
 
-`_mrt2/probe/mrt2_codec_torch.py`, 35.7M conv params (matching the analytic 35,684,546) + a 3.1M
+The re-authored codec has 35.7M conv params (matching the analytic 35,684,546) + a 3.1M
 12-level codebook. Scope stops before the inverse STFT, per §3. Reference captured stage by stage
-with `gate_codec_capture.py` (the decoder is a 7-layer `sl.Serial`, so each top-level layer can be
+(the decoder is a 7-layer `sl.Serial`, so each top-level layer can be
 applied in turn and its intermediate saved — that turns a guess into a bisect):
 
 ```
@@ -488,13 +487,13 @@ so T code frames yield 4·(T−1) spectrogram frames — 25 in, 96 out, not 100.
   accumulation order, and casting our model to bf16 moved the mean by 2e-6.
 - **Frame 0 does not exercise the ring buffer at all** (every history slot is masked off). Any bug
   in the ring/shift bookkeeping — scatter at `t mod 41` for self-attention, concat-and-slice for
-  cross-attention — is invisible in this gate. Extending it to N frames with a populated window is
-  the next step and the larger remaining risk.
+  cross-attention — is invisible in this gate, which does not cover N frames with a populated window.
+  This is the larger remaining risk.
 - Both halves are now re-authored and gated; what is NOT done is exporting *these* (the Core AI and
   Core ML artifacts measured in §1 and §7 are still the random-weight stub), the host-side iSTFT in
   NumPy, and an end-to-end audio comparison.
 
-### Probing the reference, for whoever continues
+### Probing the reference
 
 Hooking by module path wastes time: the tree is `MagentaRT2Sampler` → dict-like children, and
 `.decoder`, `Encoder.layer` and `EncoderDecoder.encode` are either absent or off the streaming path.
@@ -504,11 +503,3 @@ on the frame-token path. `sl.Serial.step` also works but fires **158 times per f
 (`Serial(n=4: Parallel, Identity, Identity, LayerNormalization)` is the conditioning encoder,
 144 → 256). Identifying a call by position alone produced a wrong bisect here. And mlx bf16 arrays do
 not cross the numpy buffer protocol — `.astype(mx.float32)` first, or you get a PEP 3118 error.
-
-## 9. Where this stands, and the next experiment
-
-The artifacts are at `~/code/coreai/_mrt2/` (reference env with a working MLX oracle, the Core ML
-stubs, the palettizer, the parity harness, the device bench app) and `~/code/coreai/MRT2_KICKOFF.md`.
-The one action worth taking without reopening the port is offering §2 upstream: it is a 3.5×
-speedup on the half of the pipeline the prior port owns, their repo is Apache-2.0 and active, and
-they have the validated end-to-end pipeline we do not.

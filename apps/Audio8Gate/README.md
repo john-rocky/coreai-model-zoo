@@ -37,19 +37,18 @@ the written wavs (`conversion/audio8_tts/asr_judge.py`) is the quality check.
 
 ## Where the kit is
 
-`project.yml` takes the kit by a path relative to this directory: `../../../../coreai-kit-audio8-wt/coreai-kit`, a kit
-checkout that carries `Sources/CoreAIKit/Audio8TTS`. If yours is elsewhere, change `packages: coreai-kit: path:` in
-`project.yml` and pass `AUDIO8_KIT=<path>` to `_build.sh`.
+`project.yml` takes the kit by a relative path, to a kit checkout that carries `Sources/CoreAIKit/Audio8TTS`. Change
+`packages: coreai-kit: path:` in `project.yml` to point at yours and pass `AUDIO8_KIT=<path>` to `_build.sh`.
 
 ## Steps
 
 1. `./_build.sh` (generic iOS, Release) and `./_build.sh --mac` (macOS arm64, Release). The `.app` paths go to
    `_work/app_path.txt` and `_work/app_path_mac.txt`.
 2. `./_stage.sh` gathers the assets into `_work/device_stage/Audio8Assets/` (APFS clones) and writes `MD5SUMS`.
-   `AUDIO8_DATA` (default `~/code/coreai/_audio8_tts`) is the port's working directory; `AUDIO8_TOKENIZER` the tokenizer
+   Set `AUDIO8_DATA` to the port's working directory; `AUDIO8_TOKENIZER` is the tokenizer
    directory (default `$AUDIO8_DATA/ship/tokenizer`).
-3. The Mac: `./_run_mac.sh` runs the macOS build on the stage directory under the machine-wide GPU lock
-   (`~/code/coreai/_GPU_LOCK`). Results land in `_work/mac_runs/<run id>/`.
-4. The phone: `AUDIO8_SESSION=<name> AUDIO8_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid>` takes the device
-   hold, installs the app, pushes `Audio8Assets/`, launches the gate and pulls `result.json`, `result.log` and `wav/`
+3. The Mac: `./_run_mac.sh` runs the macOS build on the stage directory.
+   Results land in `_work/mac_runs/<run id>/`.
+4. The phone: `AUDIO8_SESSION=<name> AUDIO8_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid>`
+   installs the app, pushes `Audio8Assets/`, launches the gate and pulls `result.json`, `result.log` and `wav/`
    back into `_work/device_runs/<run id>/`.

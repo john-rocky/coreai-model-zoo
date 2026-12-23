@@ -8,8 +8,7 @@
 > [CoreAIImageGenMac](https://github.com/john-rocky/coreai-samples/tree/main/CoreAIImageGenMac) (coreai-samples) and
 > [`apps/CoreAIImageGen`](../apps/CoreAIImageGen). Mac Studio M4 Max (128 GB), macOS 27.0 26A428, Xcode 27.0
 > 27A266a; apple/coreai-models 97a14be, coreai-torch 0.4.3, coreai-core 1.0.0b3, coreai-opt 0.3.0, torch 2.9.0,
-> diffusers 0.37.1. Source weights: `black-forest-labs/FLUX.2-klein-4B` at `e7b7dc27`. The gate scripts and window
-> logs are not in this repository.
+> diffusers 0.37.1. Source weights: `black-forest-labs/FLUX.2-klein-4B` at `e7b7dc27`.
 
 ## What was measured
 
@@ -213,13 +212,13 @@ memory class here needs it.
 
 ## Timing on a shared machine
 
-Other work shared this Mac's GPU. A headless Chromium with Metal ANGLE rendered without taking the GPU lock.
+Other work shared this Mac's GPU, including a headless Chromium with Metal ANGLE.
 
-- Every timed window sampled GPU utilization and that Chromium's activity once a second. A run during which Chromium
+- Every timed run sampled GPU utilization and that Chromium's activity once a second. A run during which Chromium
   was active (at first: its GPU process alive; later: 5 % of a core or more) was discarded and retried. Ten runs were
   discarded this way.
 - Waiting for zero Chromium GPU processes did not work: an idle one sat at 0 % GPU for minutes. Wait on GPU
-  utilization instead, before taking the lock.
+  utilization instead.
 - A retried cold run is no longer cold: the first attempt left the files in the page cache (fp16 first load 32.8 s
   discarded, 16.3 s retried). `purge` needs sudo.
 

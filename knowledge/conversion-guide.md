@@ -78,7 +78,7 @@ res = await fn({"x": rt.NDArray(np_or_tensor)})        # __call__ is ASYNC -> di
   either one without efr = 764 MB and unusable. **The lever is the function count, not the flag** —
   dropping a `prefill` function is what buys the 1.5 GB, at the cost of ingesting the prompt at
   S=1 (3.7× slower prefill). Budget the result against the iOS load wall (2.39 GiB ✅ / 3.92 GB ❌)
-  and the ~1.5 GB ship rule. The opposite trap still holds: efr on a genuinely **fixed-shape**
+  and the zoo's conservative ~1.5 GB iPhone size limit. The opposite trap still holds: efr on a genuinely **fixed-shape**
   graph SIGSEGVs on iOS — decide per graph.
 - **`AIModel.load` is async; `load_function` is sync; calling the function is async.** Mixing these
   up is the most common first error.

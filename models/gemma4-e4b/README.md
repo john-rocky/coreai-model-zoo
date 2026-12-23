@@ -92,7 +92,7 @@ softcap 30, vocab 262144. The QAT checkpoint prunes the dead shared-layer KV pro
 (k_proj/v_proj/k_norm — base checkpoints carry them unused).
 
 **The port needed ZERO model-code changes** — `gemma4_text.py`/`gemma4_pipelined.py` are
-config-driven and every E4B difference arrives through the HF config; the only session
+config-driven and every E4B difference arrives through the HF config; the only
 code change was tolerating the pruned dead weights in the loader.
 
 ## Verification (the full ladder, first run each)
@@ -139,16 +139,16 @@ entitlement only as headroom insurance; measured footprint stays low.)
 
 ```
 # oracle + PLE dump are CHECKPOINT-derived — regenerate for any new weights:
-~/.venv-coreml-llm-py312/bin/python ondevice/gen_gemma4_prompt.py 8 \
+python <work>/gen_gemma4_prompt.py 8 \
     --hf-id google/gemma-4-E4B-it-qat-q4_0-unquantized --tag e4b_qat
-.venv/bin/python ondevice/export_gemma4_gather_raw.py \
+.venv/bin/python <work>/export_gemma4_gather_raw.py \
     --hf-id google/gemma-4-E4B-it-qat-q4_0-unquantized --out …/gemma4_e4b_qat_gather_raw
 # export (conversion/export_gemma4_decode_pipelined.py is --hf-id aware):
 .venv/bin/python conversion/export_gemma4_decode_pipelined.py int4lin \
     --hf-id google/gemma-4-E4B-it-qat-q4_0-unquantized            # + [--tbl --raw-dir …]
 # gate (E4B unified-KV geometry):
 GEMMA_REF=…/_gen_ref_e4b_qat.json GEMMA_RAW=…/gemma4_e4b_qat_gather_raw \
-GEMMA_SLOTS=24 GEMMA_NKV=2 .venv/bin/python _smoke/probe_gemma4_decode_parity.py <bundle>
+GEMMA_SLOTS=24 GEMMA_NKV=2 .venv/bin/python <work>/probe_gemma4_decode_parity.py <bundle>
 ```
 
 Method, run contract, and every trap: [`../knowledge/pipelined-engine.md`](../../knowledge/pipelined-engine.md);

@@ -44,7 +44,7 @@ Teacher-forced per-step error dropped 0.036 → 0.0016; output is now visually a
 with the reference at the same step count. The debugging playbook that found it (worth
 reusing): reference prior+noise injection → per-component isolation → transformer-hook
 step-0 dump/replay → per-step latent trace diff → teacher-forced transitions → inferred
-sigma forensics. Scripts live in the working tree as `_glmimg_*` (coreai root).
+sigma forensics.
 
 ## Other gotchas
 
@@ -69,8 +69,8 @@ sigma forensics. Scripts live in the working tree as `_glmimg_*` (coreai root).
 - Timings (M4 Max): AR ~36 tok/s (513 tok @512 / 1281 @1024), DiT 20-step CFG ~40 s @512 /
   ~172 s @1024, VAE seconds. 12 steps is visually near-parity and ~40% faster.
 
-## Follow-ups
+## Not in this port
 
-Glyph (text-in-image) = export the ByT5 encoder + a dynamic-T DiT variant. Editing/i2i =
-`GlmImageKVCache` write/read path. iPhone = int4 + sequential component loading (memory,
+Glyph (text-in-image) needs the ByT5 encoder exported + a dynamic-T DiT variant. Editing/i2i
+goes through the `GlmImageKVCache` write/read path. iPhone needs int4 + sequential component loading (memory,
 not resolution, is the wall: AR+DiT ≈ 19 GB int8).

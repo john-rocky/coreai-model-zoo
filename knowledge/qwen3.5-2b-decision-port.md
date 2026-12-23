@@ -55,7 +55,7 @@ The int8hu re-export produced main.mlirb **3,017,991,723 bytes**, SHA256 `547f2a
 
 ## Through the kit
 
-**Measured through coreai-kit** on 2026-09-23 06:5x–07:0x JST: `Decision.Format.decisionFunction`, the sequential engine and the kit's rendering of the author's form. This conversion run did not re-measure the kit.
+**Measured through coreai-kit** on 2026-09-23: `Decision.Format.decisionFunction`, the sequential engine and the kit's rendering of the author's form. This conversion run did not re-measure the kit.
 
 - All 58 fixture rows: tokens, label slots and option argmax each match 58/58 on both bundles. Against B, int8hu max/mean absolute Δp is **0.0079 / 0.0017**; fp16 **0.0058 / 0.0008**. Int8hu median is **986 ms per fixture question**, with long rows up to **13.6 s**.
 - SemIf authored144: 144 English three-option rows, SemIf gold labels and unchanged `benchmarks/evaluate.py`; int8hu gives **114/144 raw**, **0.798 mean family balanced accuracy**, **872 ms median per decision**. On the same rows/evaluator, the kit README reports Qwen3.5-4B int8 zero-shot 0.821, MiniCPM5-2B int8 0.681, OpenThai 0.725 and APUS-OpenJev-v1-4B 0.906. These are contextual numbers, not a ranking.
@@ -66,6 +66,6 @@ See [measurements-coreai-kit.json](../models/qwen3.5-2b-decision/measurements-co
 
 ## Throughput limitation and licensing
 
-The int8hu S=1 benchmark uses `-p 128 -g 256 -n 3`, two alternating launches per engine. Median prefill/decode rates are **164.125 / 159.555 tok/s pipelined** and **130.030 / 127.278 tok/s sequential**. **Contended: false** under the prescribed before/after inference-job snapshots and untagged lock; background Swift compiler/build and Storage CPU activity were visible, so this does not claim whole-system idleness. A first attempt, made before all correctness work, began quiet but ended with another Python workload visible; it remains archived as contended. The isolated repeat ran after correctness workers exited. The complete [benchmark record](../models/qwen3.5-2b-decision/llm-benchmark.json) retains trials, load times and process snapshots. S=1 prefill rate is a proxy, not a per-decision latency; the kit's latency measurements are separate.
+The int8hu S=1 benchmark uses `-p 128 -g 256 -n 3`, two alternating launches per engine. Median prefill/decode rates are **164.125 / 159.555 tok/s pipelined** and **130.030 / 127.278 tok/s sequential**. **Contended: false** by inference-job snapshots taken before and after; background Swift compiler/build and Storage CPU activity were visible, so this does not claim whole-system idleness. The complete [benchmark record](../models/qwen3.5-2b-decision/llm-benchmark.json) retains trials, load times and process snapshots. S=1 prefill rate is a proxy, not a per-decision latency; the kit's latency measurements are separate.
 
-The source card declares Apache-2.0 and the source repository has no LICENSE file. Hub staging includes the canonical Apache-2.0 text and the original config. No upload, shared catalog edit or phone test is part of this run.
+The source card declares Apache-2.0 and the source repository has no LICENSE file. Hub staging includes the canonical Apache-2.0 text and the original config. No phone test is part of this run.

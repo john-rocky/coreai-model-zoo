@@ -26,7 +26,7 @@ family as the shipped 0.8B / 2B / Qwen3.6-27B — so it rides the
 
 **⬇️ Converted `.aimodel` bundle:** `ornith_1_0_9b_decode_int8hu_block32_sym/`
 (9.8 GB, full LanguageBundle incl. tokenizer + chat template; decode-only loop-free,
-max_ctx 8192). *HF upload pending.*
+max_ctx 8192).
 
 ## Numbers (verified 2026-07-03)
 
@@ -77,7 +77,7 @@ work, the latter needs the gemma4-`--tbl`-style int8 embed gather.
 
 ```bash
 cd coreai-models && .venv/bin/python \
-    ../coreai-models-community/conversion/export_qwen3_5_decode_pipelined.py \
+    <zoo>/conversion/export_qwen3_5_decode_pipelined.py \
     int8hu --head-sym --hf-id deepreinforce-ai/Ornith-1.0-9B --max-ctx 8192
 # gate (eager, fp32-oracle margin rule):
 #   _smoke/gen_ornith9b_ref.py (oracle) + _smoke/test_ornith9b_eager_gate.py

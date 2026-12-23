@@ -1,6 +1,6 @@
-# Dense-path int4km coverage + flagship Qwen3.6-35B — session findings & methods (2026-07-01)
+# Dense-path int4km coverage + flagship Qwen3.6-35B — findings and methods (2026-07-01)
 
-> Companion to [[flagship-full-tuning-stack]] (the plan) and [[spec-decode-design]] (Axis-2). This doc
+> Companion to [`flagship-full-tuning-stack.md`](flagship-full-tuning-stack.md) and [`spec-decode-design.md`](spec-decode-design.md) (Axis-2). This doc
 > records the **measured results, methods, and hard lessons** of the dense-path-coverage lever (kernel
 > "Axis-1"), from de-risk to the flagship 2.18× measurement, so it's fully reproducible later.
 
@@ -31,11 +31,11 @@ attn q/o are the next; k/v stay fp16 (N small — "small-N matvecs never pay", t
 
 | evidence | number | method / file |
 |---|---|---|
-| lm_head int4km **per-op** vs fp16 @vocab=248K (flagship's exact shape) | **2.77×** | `ondevice/_dense_int4km_microbench.py` (single-op benches are round-trip-floor-confounded at small N; lm_head is big enough to dominate) |
-| byte-audit ceiling (config-only) | Qwen3.6 **~1.97×**, GLM-4.7 ~1.34× | `ondevice/_flagship_dense_coverage_audit.py` (GLM cross-checks to its known 3.58 GB/tok) |
+| lm_head int4km **per-op** vs fp16 @vocab=248K (flagship's exact shape) | **2.77×** | microbench (single-op benches are round-trip-floor-confounded at small N; lm_head is big enough to dominate) |
+| byte-audit ceiling (config-only) | Qwen3.6 **~1.97×**, GLM-4.7 ~1.34× | config-only byte audit (GLM cross-checks to its known 3.58 GB/tok) |
 | **LFM-8B on-device (A19, PipelinedBench)** decode | **1.23× sustained / 1.43× avg** | thermally-matched PB_N=6; baseline int4-experts+dense-fp16 vs #2 int4-experts+dense-int4 |
 | LFM-8B on-device **quality** | **PASS** (33/48 greedy match, coherent, 25+17=42 correct) | reasoning prompt via `oraclePrompt`; the numerics degenerate-prompt "1/24" was an artifact |
-| **Flagship Qwen3.6-35B (Mac M4 Max GPU)** decode | **2.18×** (baseline 2.79 → #2 6.08 tok/s) | `ondevice/_qwen36_mac_bench.py`; #2 (experts+dense int4) vs shipped baseline (experts+dense int8, `qwen3_6_..._sym8_gather`) |
+| **Flagship Qwen3.6-35B (Mac M4 Max GPU)** decode | **2.18×** (baseline 2.79 → #2 6.08 tok/s) | #2 (experts+dense int4) vs shipped baseline (experts+dense int8, `qwen3_6_..._sym8_gather`) |
 
 **The flagship 2.18× exceeds the ~1.97× audit projection** — and per-step fixed overhead *compresses* the
 ratio, so the true byte-read win is ≥2.18×. This beats the prior gather_qmm result (Qwen3.6 2.1× over the
@@ -55,7 +55,7 @@ experts int8→int4 AND dense int8→int4 on top of gather_qmm.
 - **✅ Mac-GPU method for these decode bundles (macOS 27):** raw `rt.AIModel.load(aimodel,
   SpecializationOptions.from_preferred_compute_unit_kind(ComputeUnitKind.gpu()))`. It **spews
   `ANECCompile() FAILED / MLIR MPS to ANEC conversion failed` (dozens) — these are NON-FATAL**: MPSGraph
-  falls back to GPU and runs. Earlier I killed a run on the first ANE error (wrong call). The Mac has the
+  falls back to GPU and runs. The Mac has the
   RAM the phone lacks. There is **no GPU-only spec** (`allowed_compute_unit_kinds` is a read-only
   property; only `default`/`cpu_only`/`from_preferred` exist), so you can't suppress the ANE attempts.
 - **⚠️ Absolute tok/s from the quick Mac driver are ~10× too slow** (ANE-retry + per-step
@@ -66,7 +66,7 @@ experts int8→int4 AND dense int8→int4 on top of gather_qmm.
 
 - **The dense-int4km lever itself is quality-safe** (LFM-8B: coherent, 25+17=42 correct, 33/48 greedy).
 - **Flagship int4 degrades quality** — the shipped-recipe article already documents "non-QAT int4 quality
-  degradation / ~12 token flip / 41" on Qwen3.6. This session's flagship greedy check was **inconclusive**
+  degradation / ~12 token flip / 41" on Qwen3.6. The flagship greedy check here was **inconclusive**
   (the quick Mac driver produced garbage for BOTH int8 and int4 = a driver bug, not int4). So the 2.18×
   is a **speed win at a known int4 quality cost**.
 - **The quality-safe path to the flagship speedup = FP4 (E2M1) or QAT-int4** (the "int4 answer" —
@@ -78,20 +78,19 @@ experts int8→int4 AND dense int8→int4 on top of gather_qmm.
   there; the "3–4× prefill" was an M5 claim that doesn't hold on A19). fp8/fp4 matvec is **UNVERIFIED
   on-device** (numerics de-risked, on-device speed/integration not measured yet). Concretely: **swap the
   int4km matvec for an fp4-E2M1 matvec in this same dense-coverage lever** → same ~2× decode bandwidth win,
-  int8-like quality. That + QAT-int4 (OS26-shippable) is Stream D's work.
+  int8-like quality.
 
-## 6. Also-measured this session
+## 6. Also measured
 - **⚠️ CORRECTION — prefill/FlashAttention is A19-specific, OPEN on Mac.** The claim below over-generalized
   from A19. On **M4 Max, MPSGraph prefill SDPA is only ~22% of the fp16 peak (~6.4 TFLOP/s @ S=4096)** —
   i.e. ~78% HEADROOM, NOT near-ceiling. A custom prefill kernel (simdgroup_matrix / fused FlashAttention)
   on Mac is **UNTESTED** (only the MPSGraph baseline was measured; no custom Mac prefill kernel was run).
   The A19 matmul2d refutation (`tensorops-quantized-kernels.md` §"A19 DEVICE A/B") is A19-only — the doc
-  itself says "M5 desktop may show the gain." So **Mac prefill FlashAttention = a genuine open lever** (do
-  the de-risk on a clean Mac-GPU window: matmul2d/simdgroup_matrix vs MPSGraph matmul at S² shapes, then a
-  fused FlashAttention if the matrix path beats the default). De-risk scaffold: `_tensorops_proto/m4_speed_ab.py`.
+  itself says "M5 desktop may show the gain." So **Mac prefill FlashAttention = a genuine open lever**.
+  De-risk scaffold: `_tensorops_proto/m4_speed_ab.py`.
 - **The below applies to A19 (iPhone) only**: MPSGraph prefill
   SDPA is compute-bound (~22% of M4 fp16 peak, clean S² scaling, no crash); scalar q=1-decode kernels
-  can't beat a matrix-tuned baseline. Needs simdgroup_matrix / cooperative-tensor. `ondevice/_prefill_sdpa_baseline.py`.
+  can't beat a matrix-tuned baseline. Needs simdgroup_matrix / cooperative-tensor.
 
 ## 7. Reproduce (commands)
 ```
@@ -100,13 +99,9 @@ HF_HUB_DISABLE_XET=1 python -c "from huggingface_hub import snapshot_download; s
 # 2. export #2 (full Axis-1) and the baseline
 cd coreai-models && .venv/bin/python ../coreai-models-community/conversion/export_qwen3_6_moe_dense_int4km_decode_pipelined.py int4km
 .venv/bin/python ../coreai-models-community/conversion/export_qwen3_6_moe_metal_decode_pipelined.py sym8
-# 3. bench on the Mac GPU (phone jetsams the 35B) — ANE errors are non-fatal
-.venv/bin/python ../ondevice/_qwen36_mac_bench.py exports/qwen3_6_35b_a3b_decode_int4km_gather_dense_int4km
-.venv/bin/python ../ondevice/_qwen36_mac_bench.py exports/qwen3_6_35b_a3b_decode_sym8_gather
-# LFM-8B on-device A/B (fits the phone): PipelinedBench + ondevice deploy script, PB_N=6, reasoning oraclePrompt
+# LFM-8B on-device A/B (fits the phone): PipelinedBench, PB_N=6, reasoning oraclePrompt
 ```
-bundles are coreml (NOT committed); `ondevice/` isn't a git repo (scripts live there, documented here).
-Nothing pushed to HF.
+The bundles are not committed.
 
 ---
 
@@ -121,7 +116,6 @@ runs on the Mac GPU today and needs no OS27.
 - Kernel + quant + `MetalFP4Linear` + `metalize_dense_fp4`:
   `coreai_models/models/macos/gemma4_metal_mlp_fp4.py` (twin of `gemma4_metal_mlp.py`'s int4km).
 - Export: `conversion/export_qwen3_6_moe_dense_fp4_decode_pipelined.py` (int4km export, dense→fp4).
-- Microbench: `ondevice/_dense_fp4_microbench.py`.
 
 **What differs from int4km (everything else identical — packing 8 codes/uint32, R/SGY tiling, dispatch):**
 the dequant. int4km gathers a per-output-group 16-entry k-means codebook; fp4 maps the 4-bit code
@@ -132,7 +126,7 @@ power-of-2 scale (block 32). So the kernel is the AFFINE-int4 structure (scale a
 `2^(floor(log2|amax|)-2)` + torchao `f32_to_f4_unpacked`; reconstruction `max|W_mine − torchao_fp4| =
 0.0`. The Metal kernel matches its torch reference `cosKern = 1.0000` at every flagship shape.
 
-**Speed (per-op q=1 decode, Mac M4 Max, random weights, `_dense_fp4_microbench.py`):**
+**Speed (per-op q=1 decode, Mac M4 Max, random weights):**
 
 | shape | K | N | fp16 ms | int4km ms | fp4 ms | fp4/fp16 | **fp4/int4km** | cos(fp4,fp16) |
 |---|---|---|---|---|---|---|---|---|
@@ -155,14 +149,11 @@ kernel reproduces those numerics bit-for-bit, so the flagship dense path gets in
 int4km flips ~12/41 tokens.
 
 **Gate status:** kernel correctness + fp4==int4km speed ✅ (microbench, real coreai export + Mac GPU).
-Wiring `metalize_dense_fp4` ✅ (synthetic + real-weight truncated run through metalize). Full 35B
-export/decode-bench = the remaining crank (source `Qwen/Qwen3.6-35B-A3B` is local; baselines
-`..._int4km_gather_dense_int4km` and `..._sym8_gather` already in `exports/`). Reproduce:
+Wiring `metalize_dense_fp4` ✅ (synthetic + real-weight truncated run through metalize). The full 35B
+export and decode bench were not run here. Reproduce:
 ```
 cd coreai-models && .venv/bin/python \
   ../coreai-models-community/conversion/export_qwen3_6_moe_dense_fp4_decode_pipelined.py int4km
-# bench fp4 vs the existing int4km (isolates dense fp4-vs-int4km) and sym8 (fp4-vs-shipped):
-.venv/bin/python ../ondevice/_qwen36_mac_bench.py exports/qwen3_6_35b_a3b_decode_int4km_gather_dense_fp4
 ```
 ⚠️ truncated `--num-layers 2` export fails with a `state_names 4 vs graph 2` mismatch (the first layers
 are linear-attn → no KV state); NOT fp4-related (int4km export shares it). Use the full model.

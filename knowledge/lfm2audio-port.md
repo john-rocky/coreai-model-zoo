@@ -90,7 +90,5 @@ angle)` → custom **"same"-padded iSTFT** (n_fft 1280 / hop 320, Vocos fold-bas
 (LFM embeds decode lib) + `export_worker.py`/`export_lfm_hidden_worker.py` (logits / hidden export workers) +
 `aot_gate.py` (ASR engine gate), `depthformer.py` (depth_linear + depthformer + heads + audio_embedding),
 `detokenizer.py` (FusedEmbedding + backbone + iSTFT) + `export_detok_worker.py`. Gates: `_depthformer_gate.py`,
-`_detok_gate.py`, `_detok_engine_gate.py`, `_tts_e2e_eager.py`, `_tts_e2e_engine.py`. Oracle parity refs:
-`_lfmaudio_oracle/` (asr_ref, asr_pathref, tts_dump, tts_greedy.wav). Overlay: `Lfm2Model.forward_stateful_embeds`
-+ `Lfm2EmbedsForCausalLMStateful` in `coreai-models/.../macos/lfm2.py` (mirror to `conversion/overlay/files/…`
-at ship time).
+`_detok_gate.py`, `_detok_engine_gate.py`, `_tts_e2e_eager.py`, `_tts_e2e_engine.py`. Overlay: `Lfm2Model.forward_stateful_embeds`
++ `Lfm2EmbedsForCausalLMStateful` in `coreai-models/.../macos/lfm2.py`.

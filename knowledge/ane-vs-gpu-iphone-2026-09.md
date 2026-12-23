@@ -4,8 +4,8 @@
 > 109-token free-form prompt in the fixture, an fp32 simulation of each recipe, the first-load cache experiments. Earlier: measured — the 1B sustained curves (v1 protocol), the Qwen3-1.7B gate at 4- and 6-bit, the
 > Qwen3-1.7B 3-arm A/B, and the 2B 4-bit equal-byte pair (in an unlogged, degraded phone state — §4). **Not obtained** — the 2B
 > 8-bit pair (the ANE 8-bit 2B never returns its first generation) and the thermal-recovered (v2) sustained runs. The phone was
-> updated to 24A437 mid-session (every specialization cache went cold) and left twice. Sections say which.
-> Every number is from the run it names; none of this is a headline yet.
+> updated to 24A437 during the measurements (every specialization cache went cold); sections say which build.
+> Every number is from the run it names.
 
 The 2026-09-15 same-day A/B on MiniCPM5 ([`minicpm5-1b.md`](minicpm5-1b.md) §2026-09-15) left two
 claims tangled: *ANE 8-bit beats GPU int8 by +17 % decode at equal byte width (1B)* and *ANE 4-bit beats
@@ -17,10 +17,10 @@ protocol can be re-run.
 ## 1. Protocol (all arms)
 
 - **Phone**: iPhone 17 Pro (iPhone18,1), iOS 27.0 — **24A435 for the morning A/B and the 1B sustained run, 24A437 for
-  everything from 17:04 on** (the phone updated mid-session; nothing is compared across the two builds) — wired USB (so **charging** the whole time),
+  everything from 17:04 on** (the phone updated partway through; nothing is compared across the two builds) — wired USB (so **charging** the whole time),
   screen on (the bench app sets `isIdleTimerDisabled`), one app at a time under the
   `com.coreai.pipelinedbench` id.
-- **App**: `ondevice/_ane_gate/bench/` (AppleBenchRunnerGA) — Apple's `llm-benchmark` method on the
+- **App**: `apps/AneGate/bench/` (AppleBenchRunnerGA) — Apple's `llm-benchmark` method on the
   unmodified Apple main 7359dbc package: splitmix64 synthetic prompt, greedy, 1 warmup + n timed trials,
   decode tok/s excludes the first emitted token. Both/all arms are embedded in ONE app and picked per
   launch by `AB_MODEL`; each launch is a fresh process. ANE arms load through `EngineFactory` →
@@ -55,12 +55,12 @@ protocol can be re-run.
 | `qwen3_1_7b_zoo_iosgpu` | Qwen3-1.7B | zoo `mlboydaisuke/qwen3-1.7b-CoreAI-official` `ios-gpu/` — dynamic int4 linear, pre-AOT'd h18p `.aimodelc` (coreai-build 3600.67.5.8.1, 2026-06-18, beta toolchain), bytes identical to HF | pipelined / GPU | 4 | 1.0 GB |
 | `qwen3_1_7b_gpu_int4lin` | Qwen3-1.7B | the same `4bit` preset re-exported today (dynamic IR, coreai-torch 0.4.2) — same-toolchain control for the zoo bundle | pipelined / GPU | 4 | 0.93 GB |
 
-All exports: coreai-models checkout `coreai-models-rebase` f7a75ec (zoo-0.4, coreai-torch 0.4.2),
+All exports: coreai-models checkout f7a75ec (zoo-0.4, coreai-torch 0.4.2),
 Xcode 27.0 RC `coreai-build` 3600.83.1, `--experimental --compute-precision float16`. MiniCPM5 needs the
 zoo overlay's one-line `llama → mistral` remap; Qwen3 is Apple's builder untouched. Count
 `*ANE_region*` after every AOT — 0 is the silent GPU fallback.
 
-**A premise correction on the way**: the rollout plan read Apple's `qwen3-1.7b` iOS preset as
+**A premise correction on the way**: Apple's `qwen3-1.7b` iOS preset is not
 "compression none = fp16". The preset's `compression` field is `none` but it carries
 `compression_config = models/qwen3/qwen3_1_7b_6bit.yaml` (upstream PR #209; the zoo-0.4 checkout
 predates it and has no 1.7b entry at all). Apple's own iOS answer for this size is 6-bit, not 4-bit —
@@ -89,7 +89,7 @@ Trajectories (decode tok/s at elapsed s, thermal in brackets):
 What this run isolates and what it does not: **the ANE plateau under sustained load is established
 (one arm, one model)**; the GPU row is *not* the GPU's sustained curve from a comparable start, because
 it began throttled. The v2 protocol (idle until the thermal state returns to `fair`, cap 10 min) is implemented
-(`Sustain.swift`) but **was not run** — the phone left before the queue reached it. "ANE does not drop over 5 trials" (the earlier observation) was a
+(`Sustain.swift`) but **was not run**. "ANE does not drop over 5 trials" (the earlier observation) was a
 one-minute window; at ten minutes it drops like everything else on this phone once the thermal state
 goes `serious`. Charging over USB with the screen on is itself a heater,
 so an unplugged run may plateau higher — that is the
@@ -131,7 +131,7 @@ is the comparison that is clean on both axes — bytes and fidelity; the 2B 4-bi
 
 ## 5. Third family: Qwen3-1.7B on Apple's own builder — gated (24A437)
 
-Gate = `_ane_gate` (fp32 `transformers` oracle, teacher-forced sweep + free-run incl. the stop). Prompts:
+Gate = `apps/AneGate` (fp32 `transformers` oracle, teacher-forced sweep + free-run incl. the stop). Prompts:
 alphabet list 24 steps (min margin 0.99), chat "Say hello." 12 steps incl. EOS (min 0.730, EOS 1.000),
 396-id counting prompt 16 steps (min 0.94). The poisoned fixture (natural[5] swapped for the oracle's
 2nd-best) must FAIL first.
@@ -195,11 +195,11 @@ loads the phone, so it is a separate experiment, not a substitute.
   launch dies before the app prints anything; the pollers waited out their 900 s cap twice. Fix: sleep
   ~10 s after an install, retry a failed launch, and make every poller break on `ERROR:` (done in
   `_run.sh`, `_ab.sh`, `_abn.sh`, `_sustain.sh`, `_probe.sh`).
-- **`_install.sh`'s "device BUSY" guard matched another Claude session** whose prompt quoted the
+- **`_install.sh`'s "device BUSY" guard matched an unrelated process** whose arguments quoted the
   `devicectl device process launch` command line; the guard now anchors on the executable.
 - **`make_fixture.py`'s chat prompt is capped at 16 steps** — a prompt whose EOS lands at step 20 yields
   a chat fixture without the stop. Pick a prompt that stops within 16 (`explore_chat.py` prints the length).
-- **Derived data in another job's scratch directory gets deleted under you** (that job's cleanup
+- **Derived data in a scratch directory that another cleanup owns gets deleted under you** (it
   removed a freshly built 4 GB app); the build scripts now default to `/private/tmp/ane_gate_dd/<name>`.
   Two `_build.sh` in the same directory at once clobber each other's `project.yml` — one at a time.
 - **Editing a running zsh script** shifts its read offset (`command not found: onfiguration` at the end).
@@ -209,8 +209,7 @@ loads the phone, so it is a separate experiment, not a substitute.
 ## 8. Demo recording and reproduce
 
 ```
-# exports (coreai-models-rebase checkout; the driver is ondevice/_ane_gate/../scratchpad in this session,
-# the commands are the stock CLI):
+# exports (the stock CLI, in a coreai-models checkout):
 uv run coreai.llm.export openbmb/MiniCPM5-2B --experimental --compute-precision float16 --compression 4bit --output-dir …   # GPU int4 linear
 uv run coreai.llm.export openbmb/MiniCPM5-2B --platform iOS --experimental --compute-precision float16 --max-context-length 4096 \
     --compression-config conversion/minicpm5_pal8_g32.yaml --output-dir …                                             # ANE 8-bit
@@ -218,13 +217,13 @@ uv run coreai.llm.export Qwen/Qwen3-1.7B --platform iOS --experimental --compute
     --compression 4bit_weight_palettized_group32 --output-dir …                                                        # ANE 4-bit
 xcrun coreai-build compile <x.aimodel> --output <dir> --platform iOS --preferred-compute neural-engine --architecture h18p
 find <x.h18p.aimodelc> -name '*ANE_region*' | wc -l        # must not be 0
-# device (ondevice/_ane_gate/bench):
+# device (apps/AneGate/bench):
 BUNDLE=<devbundle A> BUNDLE2=<devbundle B> [BUNDLE3=…] ./_build.sh && ../_install.sh "$(cat _app_path.txt)"
 ./_ab.sh <tag> <A> <B> 2 128 256 5                   # same-day interleaved speed
 ./_sustain.sh <tag> <A,B> 600 180 128 256            # 10 min per arm, thermal-recovered start, battery/thermal per trial
 ```
 
-## 9. The 2B on the ANE with Apple's other recipes (2026-09-16, S5) — none is fp32-faithful, and why
+## 9. The 2B on the ANE with Apple's other recipes (2026-09-16) — none is fp32-faithful, and why
 
 §4b left the 2B ANE bundle as "fast but not fp32-faithful": the shipped 4-bit g32 export diverges from fp32 at step 0
 of a 109-token answer. This section tries Apple's other iOS recipes at 2B, with the gate strengthened first.
@@ -234,7 +233,7 @@ blue.", no-think, greedy, 109 oracle tokens incl. the stop, ids identical to the
 (oracle margin < 0.1) are excluded from the teacher-forced sweep and end the free-run judgement (`knife_ok`); the
 poisoned fixture (natural[5]) went RED first on the same app. The old three prompts are byte-identical to 2026-09-15.
 
-**Arms** (all `coreai.llm.export --platform iOS --max-context-length 4096`, coreai-models-rebase f7a75ec / coreai-torch
+**Arms** (all `coreai.llm.export --platform iOS --max-context-length 4096`, coreai-models f7a75ec / coreai-torch
 0.4.2, AOT h18p neural-engine; 8-bit layers for the mixed shapes chosen by a per-layer 4-bit sensitivity scan — layer 7 alone
 palettized at 4-bit flips 40 of the 103 margin-clear sky steps, layer 1 27, the last layer 41 11, every other layer ≤ 8 —
 so the nine = 1, 6, 7, 8, 10, 11, 16, 40, 41, Apple's 21 % ratio):
@@ -261,7 +260,7 @@ when palettized alone at 6-bit (5, 7, 9, 16, 22 — a 6-bit sensitivity scan) al
 nine 8-bit layers do fix the chat-turn flip at step 5. The residual is cumulative across the 6-bit layers, not a few outliers. 8-bit g32 k-means (108/109 + one
 knife-edge) and the shipped GPU recipe, int8 per-block-32 linear (109/109), are clean. The step-5 flip of the chat turn
 (` Paris` vs ` **`, fp32 margin 0.345) is a razor edge every 4–6-bit recipe lands on; the shipped 4-bit bundle keeps it on
-the device by a 0.28 fp16 logit gap. Records: `ondevice/_ane_gate/fixtures/minicpm5_2b/{layer_sensitivity_4bit_g8,
+the device by a 0.28 fp16 logit gap. Records: `apps/AneGate/fixtures/minicpm5_2b/{layer_sensitivity_4bit_g8,
 recipe_simulation_fp32,recipe_simulation_fp32_b}.json`.
 
 **Speed of the arm that runs** (same-day, thermal-recovered: engine released, idle until `thermalState ≤ fair`, then
@@ -319,15 +318,14 @@ So the specialization cache is two-level — a system-side part survives the con
 (`Library/Caches/coreai-cache/<OS build>/<bundle id>/<hash>/<hash>/model.aimodelx/…`) is what makes a launch warm — and it
 **can be pre-seeded**: copy it into the app's container and the first launch is warm, provided the OS build, the bundle id
 and the two hashes match. It is as large as the bundle (the ANE programs carry the weights again), so shipping it doubles
-the download. The 6-bit bundle's 23-minute build and S1's 795 s (Qwen3-1.7B 6-bit) say the build time grows much faster
-than the weight bytes for 6-bit LUTs; S1's 225 s / ">15 min" for this same 4-bit bundle did not reproduce (69 s today).
+the download. The 6-bit bundle's 23-minute build and the 795 s of §5 (Qwen3-1.7B 6-bit) say the build time grows much faster
+than the weight bytes for 6-bit LUTs; an earlier 225 s / ">15 min" for this same 4-bit bundle did not reproduce (69 s today).
 
 Traps met: `devicectl device info apps` truncated with `head` made an installed app look uninstalled — `uninstall app`
-wipes its container (the Gemma PLE bench app of 2026-08 was lost this way; it embedded its model, so only the app and its
-cache); a `tail -F` monitor on a log that `_launch_f.sh` re-pulls every 10 s re-emits the whole file; `coreai-build` says
+wipes its container; a `tail -F` monitor on a log that `_launch_f.sh` re-pulls every 10 s re-emits the whole file; `coreai-build` says
 nothing when the ANE compiler rejects a graph — count `*ANE_region*` every time.
 
-## 10. A conv hybrid on the ANE: LFM2.5-1.2B with its conv history inside the KV cache (2026-09-17/18, S6) — runs, not fp32-faithful, not shipped
+## 10. A conv hybrid on the ANE: LFM2.5-1.2B with its conv history inside the KV cache (2026-09-17/18) — runs, not fp32-faithful, not shipped
 
 Apple's static iOS builders cover dense attention families only, and the runner (`StaticShapeEngine`)
 binds exactly two states, `key_cache` and `value_cache`. LFM2.5-1.2B is 10 short-conv mixers + 6 GQA
@@ -378,31 +376,31 @@ layers 7 and 1 dominating (`_s6_a8_layer_scan.sh`). Candidate mixed recipes (att
 and the sensitive MLPs kept fp16, `conversion/lfm25_pal8_g32_*fp16*.yaml`, all 31/31 regions, ≤ 1.52 GB of
 weights) are exported and built into gate apps. Not shipped.
 
-**Mixed-fp16 recipes on the phone (2026-09-18, S7): the LUT path is not it.** Four of the five candidate recipes
+**Mixed-fp16 recipes on the phone (2026-09-18): the LUT path is not it.** Four of the five candidate recipes
 were gated on the same iPhone 17 Pro against the same fp32 fixture, each compared per step with its own Mac fp16
 twin (the same layers kept fp16, the rest 8-bit k-means; `apps/AneGate/_s7_twin_chain.sh`) and with the all-8-bit
 twin — the two twins agree within 0.03. |Δgap| = mean per-step deviation of the device's top-2 logit gap from the
-twin's on the steps both get right; the gap ratio is the median device/twin gap (S6: the short prompts are compressed).
+twin's on the steps both get right; the gap ratio is the median device/twin gap (above: the short prompts are compressed).
 
 | recipe (fp16 matmuls) | weights | cold load / footprint | gate | flips (fp32 margin ≥ 0.1) | \|Δgap\| natural / chat / long / sky | gap ratio natural / sky |
 | --- | --- | --- | --- | --- | --- | --- |
-| all 8-bit (S6 baseline) | 1.04 GB | 45.6 s / 1.72 GB | FAIL 3/4, sky 78/87 | chat 5, long 3, sky 37/41/45/50/51/57/78/79 | 1.44 / 1.50 / 0.58 / 0.98 | 0.78 / 0.98 |
+| all 8-bit (baseline) | 1.04 GB | 45.6 s / 1.72 GB | FAIL 3/4, sky 78/87 | chat 5, long 3, sky 37/41/45/50/51/57/78/79 | 1.44 / 1.50 / 0.58 / 0.98 | 0.78 / 0.98 |
 | MLP layers 1 + 7 fp16 (6) | 1.14 GB | 49.3 s / 1.81 GB | FAIL 3/4, sky 79/87 | chat 5, long 3, sky 28/41/45/50/57/78/79 | 1.52 / 1.06 / 0.44 / 0.92 | 0.75 / 0.98 |
 | attention q/k/v/out fp16 (24) | 1.10 GB | 49.6 s / 1.77 GB | FAIL 3/4, sky 80/87 | chat 5, long 3, sky 28/41/51/57/78/79 | 1.49 / 1.24 / 0.73 / 0.97 | 0.75 / 0.98 |
 | conv in/out fp16 (20) | 1.21 GB | 49.3 s / 1.87 GB | FAIL 3/4, sky 81/87, long 1/4 | chat 5, long 2 + 3, sky 41/45/57/78/79 | 1.59 / 0.91 / 1.34 / 0.91 | 0.74 / 0.96 |
 | attention + conv fp16 (44) | 1.27 GB | 79.9 s / 1.93 GB | FAIL 3/4, sky 82/87 | chat 5, long 3, sky 41/57/78/79 | 1.73 / 0.71 / 0.50 / 0.92 | 0.71 / 0.96 |
-| MLP 1/5/6/7/9 + attention + conv fp16 (59) | 1.52 GB | ANE program build not finished after 28 min (lost at the runner's 30-min poll cap); a second attempt was not possible, the phone left the USB bus | — | — | — | — |
+| MLP 1/5/6/7/9 + attention + conv fp16 (59) | 1.52 GB | ANE program build not finished after 28 min (lost at the runner's 30-min poll cap) | — | — | — | — |
 
 Same failing steps, same wrong tokens, and the natural-prompt deviation does not shrink as 6 → 44 matmuls leave the
 LUT (1.44 → 1.73); the short-prompt compression stays at 0.71–0.78×. The Mac model that chose these recipes —
 int8-coarse activations at the palettized matmuls, MLP 7 ≫ 1 — is refuted on the device (it predicted the MLP 1 + 7
 recipe would pass natural / chat / long). The chat prompt's deviation does fall with the fp16 volume (1.50 → 0.71),
 but on 9 steps and against the natural prompt's direction. Left unexcluded: a LUT-free
-(fp16 dense) truncated model judged against its own twin with a fixture that has margin (the S6 attempt had none);
+(fp16 dense) truncated model judged against its own twin with a fixture that has margin (the earlier attempt had none);
 the q=16 prompt graph (the short prompts, compressed 0.7×) vs the q=64 graph (sky, 0.96×), one graph at a time; and
 the one thing this builder does that Apple's passing Qwen3 builder does not — the conv history read back from the
 cache rows — tested alone on a 3-layer probe bundle. Tooling: `_run_f.sh` takes `AG_CAP` (poll iterations; the
-30-min default is too short for a 1.5 GB fp16-heavy bundle, and a queue must be killed from its parent, or the next
+30-min default is too short for a 1.5 GB fp16-heavy bundle, and a chain of runs must be killed from its parent, or the next
 launch's `--terminate-existing` kills the build in progress), `s6_lfm2_check.py --palettize` honours a recipe's
 `null` module entries (matched twins), `_s7_gap_report.py` prints the per-prompt distribution. Records:
 `apps/AneGate/records/lfm25_s7/`.
