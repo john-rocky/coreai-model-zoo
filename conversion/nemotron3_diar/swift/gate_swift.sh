@@ -1,9 +1,9 @@
 #!/bin/zsh
-# Round-3 gates of the Swift host (n3d-selftest) on this Mac, against the golden files of
+# Gates of the Swift host (n3d-selftest) on this Mac, against the golden files of
 # ../export_golden.py. Logs + JSON go to ../_work/r3/<part>.{log,json} (N3D_GATE_OUT=<dir> to write elsewhere).
 #
 #   ./gate_swift.sh                     # units,mel,s1,s2,s2chunks,s3,s4
-#   ./gate_swift.sh bench               # --bench 100 on the fp16 GPU bundle (takes ~/code/coreai/_GPU_LOCK if free)
+#   ./gate_swift.sh bench               # --bench 100 on the fp16 GPU bundle (takes the lock file ~/code/coreai/_GPU_LOCK if free)
 #
 #   units     teacher-forced N3DSpeakerCache.update vs the NumPy host, bit for bit (35 units, 17 compressions)
 #   mel       Swift log-mel vs mel_frontend.py (streaming chunks 0 / 1 / last and the offline mel), both fixtures

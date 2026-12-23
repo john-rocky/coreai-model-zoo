@@ -7,7 +7,7 @@ The host rewrites the 64 image-token positions to `V + slot` (slot 0..63 in patc
 binds `image_embeds` [64,1024] as a persistent static buffer (EngineOptions.staticInputBuffers).
 With image_embeds zeroed and no V+slot ids, the graph is a plain qwen3_5 text decoder.
 
-Run (GPU; _GPU_LOCK held):
+Run (GPU; run nothing else on the GPU meanwhile):
     coreai-models/.venv/bin/python ../coreai-models-community/conversion/export_minicpmv46_vlm_pipelined.py [int8lin|fp16]
 """
 from __future__ import annotations

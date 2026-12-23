@@ -1,14 +1,14 @@
 #!/bin/zsh
 # The device gate in one command, holding the phone for its whole length: take the device hold
 # (~/code/coreai/ondevice/.device_hold: one line "kev-0.8b device gate since <time>, session <name>"; while
-# another session holds it, wait in 60 s steps, and after 60 min stop as "contended"), install the app and the staged
+# another process holds it, wait in 60 s steps, and after 60 min stop as "contended"), install the app and the staged
 # assets (md5-checked), run the gate, release the hold (on any exit).
 # The hold file is shared by two conventions: the gate apps' text line,
 # and a JSON form {"pid": <keeper pid>, "started": ...} whose keeper sleeps 10 h. A JSON hold is never removed while its
 # pid is alive; it counts as stale (removed, with a line in the hold log) only when the pid is gone AND it was started
 # more than 10 h ago. Any other hold is waited for, never removed.
 # Build and staging come first and happen on the Mac only: ./_build.sh && ./_stage.sh
-# Copied from apps/DeciderVisionGate/_gate.sh (zoo main 2d214b3) with the lane's names.
+# Copied from apps/DeciderVisionGate/_gate.sh (zoo main 2d214b3) with Kev's names.
 #   KEV_SESSION=<session name> KEV_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid> [extra env JSON members]
 #   KEV_FRESH=1 ./_gate.sh <udid> ...          uninstall first: a cold container (./_install.sh)
 #   KEV_SKIP_INSTALL=1 ./_gate.sh <udid> ...   run again on what is already installed
@@ -69,7 +69,7 @@ sys.exit(0)
 PY
 }
 if ours; then
-  hsay "hold was already this lane's (left by an earlier run: $(head -1 $HOLD)); taking it over"
+  hsay "hold was already this gate's (left by an earlier run: $(head -1 $HOLD)); taking it over"
   holdline > $HOLD
   hsay "hold taken: $(head -1 $HOLD)"
 else
@@ -80,7 +80,7 @@ else
       rm -f $HOLD
       continue
     fi
-    (( waited == 0 )) && hsay "held by another session, waiting in 60 s steps (cap 60 min): $(head -c 200 $HOLD 2>/dev/null)"
+    (( waited == 0 )) && hsay "held by another process, waiting in 60 s steps (cap 60 min): $(head -c 200 $HOLD 2>/dev/null)"
     if (( waited >= 60 )); then
       hsay "contended: the phone is still held after 60 min ($(head -c 200 $HOLD 2>/dev/null)); stopping"; exit 2
     fi

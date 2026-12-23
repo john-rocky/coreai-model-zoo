@@ -17,7 +17,7 @@
 # Community port — NOT an Apple or Google model.
 """Time the reader bundles through the Core AI Python runtime, and run the whole transcriber on a long recording.
 
-    prepare     timing inputs for the reader alone, before any measurement window: 20 windows of 750 and of 250
+    prepare     timing inputs for the reader alone, before any timing run: 20 windows of 750 and of 250
                 soft tokens cut from the long fixture's continuous soft tokens (soft_tokens_continuous.npy),
                 token_mask all ones. Writes <out>/bench_inputs_reader_T<T>.npz.
     run         one process, one reader bundle: load (wall clock), 3 warm-up calls, then 20 timed calls cycling
@@ -25,12 +25,12 @@
                 x real time = window audio / ms, peak footprint). h-out forms also time the host read-out (table
                 product + argmax in numpy) of each call. --cold deletes this bundle's Core AI cache entry before the load.
     ab          runs `run` for every --config (form:tokens:backend) in turn, --reps rounds (A/B/A/B ...), so the
-                forms compared share one measurement window; writes <out>/<form>/timing_<backend>_T<T>.json and
+                forms compared share one timing run; writes <out>/<form>/timing_<backend>_T<T>.json and
                 <out>/timing_windows/<label>.json.
     long        the transcriber end to end on the long fixture, in one process: 30 s windows (3000 log-mel rows of
                 features.npy + half_mask) with 96 tokens of left overlap; encoder bundle -> soft tokens -> reader
                 bundle on the same window (token_mask) -> host labels. Each window contributes only its new tokens
-                and drops its last token (the lane's window contract; the last window keeps its end); the labels of
+                and drops its last token (this port's window contract; the last window keeps its end); the labels of
                 all windows are collapsed once. The log-mel rows are in memory before the clock starts (feature
                 extraction is outside the graphs). Records wall clock with and without loading the two bundles,
                 encoder / reader / host shares, x real time, the transcript and its WER against the fixture
@@ -45,9 +45,9 @@
                 encoder from the reader when the two paths' WER differ. Writes <pl>/pipeline_long_cross_<name>.json.
     score       re-count the WER of pipeline jsons with jiwer (needs jiwer, not Core AI).
 
-x real time = audio seconds / wall seconds. Run run / ab / long / a bundle cross inside a measurement window:
+x real time = audio seconds / wall seconds. Run run / ab / long / a bundle cross inside a timing run:
     <venv>/bin/python conversion/eg2_transcribe/bench_pipeline.py prepare
-    <venv>/bin/python conversion/eg2_transcribe/bench_pipeline.py ab --label r3b-reader30 \\
+    <venv>/bin/python conversion/eg2_transcribe/bench_pipeline.py ab --label reader30 \\
         --config fp32:750:gpu --config fp16:750:gpu --reps 8
     <venv>/bin/python conversion/eg2_transcribe/bench_pipeline.py long --reader <reader>/fp16/eg2_reader_fp16_T750_gpu_h16c.aimodelc
     <venv>/bin/python conversion/eg2_transcribe/bench_pipeline.py torch-long --checkpoint <run>/best_model.pt

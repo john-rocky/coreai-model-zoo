@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Held-out gate: decider-2b-vision end to end on 500 photo runs that no round used to choose anything.
 
-Round 6 kept decoder layers 0, 2 and 5 fp16 (the rest int8 per-block-32) because that set passed
+Decoder layers 0, 2 and 5 were kept fp16 (the rest int8 per-block-32) because that set passed
 the self-made fixture. This gate asks whether that choice generalizes, on the 250 photos of the
 grid-price table (visual7w 150 + vsr 100, the author's held-out subsets of The Cauldron) at both
 grids = 500 runs per bundle, prepared by `heldout_prepare.py` (thumbnailed PNG, Example, the
@@ -17,7 +17,7 @@ GPU, `SpecializationOptions.default()`, fresh zero states per run; a process tak
 runs + a re-run of its first one (15 prompts), whose tower output and slot logits must be
 bit-equal (state reset proof).
 
-Bar, per bundle, fixed before any result (round-7 brief):
+Bar, per bundle, fixed before any result:
   1. ids = the author's processor ids, 500/500;
   2. host patches vs the processor's `pixel_values` within 2 levels (1 level = 2/255), 500/500;
   3. letter argmax = the author's on every run whose author top-2 margin is >= 0.02 (runs below
@@ -422,7 +422,7 @@ def main_run(args) -> int:
                    "items_jsonl": {"path": str(HELDOUT / "items.jsonl"), "sha256": rg.sha256_file(HELDOUT / "items.jsonl")},
                    "script": "conversion/decider_vision/heldout_prepare.py",
                    "processor": prep["processor"], "versions": prep["versions"], "source": prep["source"]},
-        "environment": dict(rg.env_record(), gpu="shared with other sessions; no times are reported by this gate"),
+        "environment": dict(rg.env_record(), gpu="shared with other processes; no times are reported by this gate"),
     }
 
     # Bars 1-2 on all 500 runs, per bundle tokenizer, before any GPU run.

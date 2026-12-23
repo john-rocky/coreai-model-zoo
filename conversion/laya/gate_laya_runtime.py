@@ -21,7 +21,7 @@ wrong-pairing control (each row judged against another same-shape row's outputs)
 tensor bar vs the official batch-1 run (marker |d| <= 1e-3, act relative <= 1e-4) is reported; a miss
 is recorded as a finding, not hidden and not re-tuned. Timing: load ms and >= 30 warm samples of one
 whole question (main + act). A number measured while another GPU job runs is not recorded: gpu and
-neural_engine runs hold the machine-wide flock on _GPU_LOCK for their whole duration, start only when
+neural_engine runs hold the machine-wide flock on the lock file (path: ZOO_GPU_LOCK) for their whole duration, start only when
 no other GPU job is visible, and discard the result if one appears while they run.
 
 Results merge into <variant>/provenance/runtime-gate.json under the compute unit's key.
@@ -65,7 +65,7 @@ def _ps(pid: int, field: str) -> str:
 
 
 def other_gpu_jobs() -> list[str]:
-    """Other processes that may use the GPU. PIDs from `pgrep -f`, never its -l text: a Claude session's
+    """Other processes that may use the GPU. PIDs from `pgrep -f`, never its -l text: a claude process's
     argv holds its whole prompt (script names included, many lines). This process's own ancestors (the
     shell that launched it matches the pattern too) and Claude processes are skipped."""
     ancestors, pid = set(), os.getpid()
@@ -92,7 +92,7 @@ def lock_openers(path: Path) -> list[str]:
 
 
 def acquire_gpu_lock(max_wait_s: float):
-    """The machine-wide GPU lock is an fcntl.flock on _GPU_LOCK (coreai-kit scripts/with-gpu-lock.py); the
+    """The machine-wide GPU lock is an fcntl.flock on the lock file (coreai-kit scripts/with-gpu-lock.py); the
     0-byte file stays after release, so its existence means nothing. Try LOCK_EX without blocking every
     30 s; once held, run only if no other GPU job is visible. The file is never created fresh, touched
     or removed here beyond open(); the lock is released when the handle closes."""

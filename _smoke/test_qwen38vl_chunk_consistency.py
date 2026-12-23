@@ -16,7 +16,7 @@ each and compare. FAIL on: non-finite logits, a degenerate run (any token
 repeated >= 8 times in a row), or token disagreement beyond near-tie noise
 (> 25% of positions).
 
-Run (coreai-models/.venv, GPU, _GPU_LOCK held):
+Run (coreai-models/.venv, GPU; run nothing else on the GPU meanwhile):
     ../coreai-models/.venv/bin/python _smoke/test_qwen38vl_chunk_consistency.py \
         [--decoder-asset <.aimodelc>] [--images img1.jpg img2.jpg ...]
 Default images: the 3 suite tiles in _smoke/qwen38vl_images/.

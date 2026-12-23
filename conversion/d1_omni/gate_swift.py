@@ -7,15 +7,15 @@ the Python runtime on the same compiled graphs.
     $PY conversion/d1_omni/gate_swift.py rows        # d1omni rows (v1 / v2 / v3) + tokenize -> results/swift_rows_gate.json
     $PY conversion/d1_omni/gate_swift.py pyref       # the Python runtime on the fp16 AOTs (GPU) -> results/swift_ref/
     $PY conversion/d1_omni/gate_swift.py parity      # d1omni parity (aot, jit) -> results/swift_parity_gate.json
-    $PY conversion/d1_omni/gate_swift.py --ship pyref|parity|media   # round 10: the same on the stripped bundles
-    $PY conversion/d1_omni/gate_swift.py ship-summary                # round 10 -> results/ship_swift_parity.json
+    $PY conversion/d1_omni/gate_swift.py --ship pyref|parity|media   # the same on the stripped bundles
+    $PY conversion/d1_omni/gate_swift.py ship-summary                # -> results/ship_swift_parity.json
     <quiet tools>/quiet_hold.py d1d-r8-swift-run1 -- $PY conversion/d1_omni/gate_swift.py window --run run1 --cold
     <quiet tools>/quiet_hold.py d1d-r8-swift-run2 -- $PY conversion/d1_omni/gate_swift.py window --run run2
     $PY conversion/d1_omni/gate_swift.py timing      # d1omni time + the Python control, two windows -> ranking_r8.json
 
   rows    `d1omni rows` writes, for every record of a fixture version in text mode and in its media mode, each row's
           ids, markers, encode details and the sha256 of five graph inputs at the row's bucket. Against
-          results/encode_rows*.json (the publisher's prompt.encode, round 1 / 5 / 6, venv-d1): ids (json.dumps sha256),
+          results/encode_rows*.json (the publisher's prompt.encode, venv-d1): ids (json.dumps sha256),
           markers, prefix, positions, bucket, max_len, the cuts, budget, per, temperature; against host.py run here on
           the same fixtures: input_ids / pad_mask / prefix_mask / keep_right / qtype_onehot bit for bit (sha256 of the
           array bytes). Against the oracle (the publisher's model on the same fixtures): ids and markers; the Swift
@@ -24,7 +24,7 @@ the Python runtime on the same compiled graphs.
           sum, the float reprs, the usage). Control: the Swift v1 rows of the three image records rewritten in v2,
           judged against v2's rows, must differ (the comparator can go red). `d1omni tokenize` on the edge strings:
           plain and escaped ids against the `tokenizers` library.
-  pyref   the reference the Swift parity is judged against: every row of the round-2 oracle (ref/records_ref.json:
+  pyref   the reference the Swift parity is judged against: every row of the oracle (ref/records_ref.json:
           459 text rows + 11 media rows with the oracle's own prefix) through host.py and the Python Core AI runtime on
           the shipping fp16 AOT .aimodelc of the row's bucket (GPU preferred, explicit options), twice; per row the
           ids, the graph inputs' sha256, the marker logits and probabilities (and their bits), the scores' sha256, the
@@ -33,22 +33,22 @@ the Python runtime on the same compiled graphs.
   parity  `d1omni parity` (the same rows on the Swift runtime: AOT .aimodelc, and the .aimodel specialized by
           Swift = JIT): the ship bar against the oracle (_metrics.summarize), the wrong-pairing control (must
           FAIL), the Python runtime's logits / p (bit-equal rows, max |d|), JIT against AOT.
-  window  one measurement window (run it under quiet_hold.py; results/timing/ranking_rule_r8.md §5): the lock must
+  window  one timing run (run it under quiet_hold.py; results/timing/ranking_rule_r8.md §5): the lock must
           hold this run's label; snapshots of the lock, load, swap, GPU jobs and the busiest processes around each
-          process; up to 10 min of waiting for other lanes' GPU jobs that do not read the lock; `d1omni time` (W1-W3,
+          process; up to 10 min of waiting for other GPU jobs that do not read the lock; `d1omni time` (W1-W3,
           AOT and JIT alternated; --cold: the d1omni cache entries of its assets removed first), then the Python
           control (`timing_run.py main` on the same AOTs) -> run3_swift_<run>.json, r8-<run>-py_main.json,
           run3_swift_<run>_window.json.
-  timing  the two measurement windows of round 8 (`d1omni time` + `timing_run.py main` on the same fp16 bundles,
-          one quiet_hold window each): per workload and form the median of each window, the score (the mean of the
-          two medians), the co-candidates within 3 % (results/timing/ranking_rule_r8.md, written before the windows).
-  --ship  (round 10) pyref, parity and media on the stripped bundles (strip_ship.py: bundles/.../macos-ship/, their
+  timing  the two timing runs (`d1omni time` + `timing_run.py main` on the same fp16 bundles,
+          one quiet_hold run each): per workload and form the median of each run, the score (the mean of the
+          two medians), the co-candidates within 3 % (results/timing/ranking_rule_r8.md, written before the runs).
+  --ship  pyref, parity and media on the stripped bundles (strip_ship.py: bundles/.../macos-ship/, their
           AOT in compiled/ship-h16c/, aot_ship.py), every file and folder they read or write named ship_<name>
           (results/ship_swift_ref/, ship_swift_parity_{aot,jit}.json, ship_swift_ref_media/ ...).
-  ship-summary  (round 10) the Swift parity on the stripped bundles in one verdict, results/ship_swift_parity.json:
+  ship-summary  the Swift parity on the stripped bundles in one verdict, results/ship_swift_parity.json:
           text 470 + image 46 + audio 46 rows, AOT and JIT, bit for bit against the Python runtime on the same stripped
           AOT, the ship bar and the controls; and the stripped against the unstripped bundles (the Python references
-          of round 8 / 9 and the Swift outputs, bit for bit).
+          and the Swift outputs, bit for bit).
 """
 from __future__ import annotations
 
@@ -86,20 +86,20 @@ ROW_FIELDS = ("ids_sha256", "markers", "prefix", "n_ids", "positions", "bucket",
               "state_room", "state_cut", "instructions_tokens", "instructions_cut", "budget", "per_option", "option_cut",
               "row_cut", "calibrate", "type", "K")
 GRAPH_INPUTS = ("input_ids", "pad_mask", "prefix_mask", "keep_right", "qtype_onehot")
-# The shipped decision buckets: round 13 adds round 12's L64 / L128 (the ship decision, 2026-10-08) =
+# The shipped decision buckets: L64 / L128 included =
 # host.ALL_BUCKETS. A record of the ship form only: no subcommand routes by it (pyref routes by PYREF_BUCKETS below, the
-# Swift host by the folders it is given), so the round 8-12 runs and their results are unchanged.
+# Swift host by the folders it is given), so earlier runs and their results are unchanged.
 SHIP_BUCKETS = host.ALL_BUCKETS
-SHIP_MODE = False  # --ship (round 10): the stripped bundles (macos-ship/, compiled/ship-h16c/), results named ship_*
-# --small (round 12): the stripped small decision buckets (macos-ship-small/fp16-L64, -L128; their AOT in
+SHIP_MODE = False  # --ship: the stripped bundles (macos-ship/, compiled/ship-h16c/), results named ship_*
+# --small: the stripped small decision buckets (macos-ship-small/fp16-L64, -L128; their AOT in
 # compiled/ship-h16c/), the oracle rows whose bucket under host.ALL_BUCKETS is 64 or 128, results named small_*
 SMALL_MODE = False
 PYREF_BUCKETS = host.BUCKETS  # the bucket set pyref routes a row by (--small: host.ALL_BUCKETS)
 
 
 def rname(stem: str) -> str:
-    """A results file or folder name; --ship prefixes ship_ (round 10: the runs on the stripped bundles), --small
-    prefixes small_ (round 12: the small decision buckets)."""
+    """A results file or folder name; --ship prefixes ship_ (the runs on the stripped bundles), --small
+    prefixes small_ (the small decision buckets)."""
     return f"ship_{stem}" if SHIP_MODE else f"small_{stem}" if SMALL_MODE else stem
 
 
@@ -518,7 +518,7 @@ def cmd_parity(args) -> int:
             dp = max(dp, max(abs(p - q) for p, q in zip(r["probs"], x["probs"])))
         out["jit_vs_aot"] = {"rows": len(docs["jit"]["rows"]), "bit_equal": equal, "max_abs_dlogit": dl, "max_abs_dp": dp,
                              "first_different": first[:10]}
-    if SMALL_MODE:  # round 12: the verdict per small bucket, and its file name
+    if SMALL_MODE:  # the verdict per small bucket, and its file name
         from _metrics import row_record, summarize
 
         out["buckets"] = list(PYREF_BUCKETS)
@@ -564,7 +564,7 @@ def cmd_parity(args) -> int:
     return 0 if all(out[k]["status"] == "PASS" for k in ("aot", "jit") if k in out) else 1
 
 
-# =========================================================================== resize (round 9, venv-d1)
+# =========================================================================== resize (venv-d1)
 def media_images() -> list[dict]:
     """The 16 images of the fixtures (img_01..03, imgm_01..12 and the card's cats), in reference order, with their
     reference npz (the publisher's preprocess() output) and the fixture record."""
@@ -745,7 +745,7 @@ def cmd_resize(args) -> int:
     return 0 if status != "FAIL" else 1
 
 
-# =========================================================================== media (round 9)
+# =========================================================================== media
 MEDIA_REF = RESULTS / "swift_ref_media"
 
 
@@ -943,8 +943,8 @@ def run_logged(argv: list[str], log: Path) -> dict:
 
 
 def stopped_pids() -> set[int]:
-    """Processes in the stopped state (ps STAT T): another lane's job paused by its own window-yield wrapper while a
-    window is open (round 8's first try waited on two of them)."""
+    """Processes in the stopped state (ps STAT T): another job paused by its own wrapper while a
+    timing run is going."""
     out = subprocess.run(["ps", "-Ao", "pid=,stat="], capture_output=True, text=True).stdout
     return {int(p) for p, s in (line.split() for line in out.splitlines() if len(line.split()) == 2) if s.startswith("T")}
 
@@ -1026,7 +1026,7 @@ def rule_r9() -> dict:
 
 
 def cmd_media_window(args) -> int:
-    """The round-9 window (results/timing/ranking_rule_r9.md §5): `d1omni time --workloads W4,W5 --cold`, then the
+    """The media timing run (results/timing/ranking_rule_r9.md §5): `d1omni time --workloads W4,W5 --cold`, then the
     Python control on the same AOTs. Run it under quiet_hold.py d1d-r9-swift-media."""
     import timing_run as tr
 
@@ -1072,7 +1072,7 @@ def cmd_media_window(args) -> int:
 
 
 def cmd_media_timing(args) -> int:
-    """The round-9 window's numbers -> results/timing/ranking_r9.json (ranking_rule_r9.md §7)."""
+    """The media run's numbers -> results/timing/ranking_r9.json (ranking_rule_r9.md §7)."""
     sw = json.loads((RESULTS / "timing" / "run4_swift_media.json").read_text())
     py = json.loads((RESULTS / "timing" / "r9-py-media_main.json").read_text())
     win = json.loads((RESULTS / "timing" / "run4_swift_media_window.json").read_text())
@@ -1168,7 +1168,7 @@ def cmd_timing(args) -> int:
     return 0
 
 
-# =========================================================================== ship summary (round 10)
+# =========================================================================== ship summary
 def _same(new: list[dict], old: list[dict], key, fields: tuple) -> dict:
     """Items of two runs paired by key: how many agree on every field (bit-level fields: bits, sha256)."""
     o = {key(x): x for x in old}
@@ -1195,10 +1195,10 @@ def _media_vs_python(swift: dict, index: dict, mode: str, arm: str) -> dict:
 
 
 def cmd_ship_summary(args) -> int:
-    """Round 10: the Swift host on the stripped bundles in one verdict (results/ship_swift_parity.json): text 470 rows
+    """The Swift host on the stripped bundles in one verdict (results/ship_swift_parity.json): text 470 rows
     (ship_swift_parity_gate.json) + image 46 + audio 46 (ship_swift_media_{image,audio}.json and the raw parity-media
     outputs), AOT and JIT, each against the Python runtime on the same stripped AOT, the oracle's ship bar and the
-    controls; beside it, the stripped bundles against the unstripped ones (round 8 / 9): the Python references (every
+    controls; beside it, the stripped bundles against the unstripped ones: the Python references (every
     row's marker logits, p, graph inputs and the sha256 of all its scores; every media prefix and graph output) and the
     Swift outputs, bit for bit."""
     def load(name: str) -> dict:
@@ -1291,9 +1291,9 @@ def cmd_ship_summary(args) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--ship", action="store_true", help="pyref / parity / media on the stripped bundles (round 10: "
+    parser.add_argument("--ship", action="store_true", help="pyref / parity / media on the stripped bundles ("
                         "macos-ship/, compiled/ship-h16c/; results named ship_*)")
-    parser.add_argument("--small", action="store_true", help="pyref / parity on round 12's small decision buckets "
+    parser.add_argument("--small", action="store_true", help="pyref / parity on the small decision buckets "
                         "(macos-ship-small/, their AOT in compiled/ship-h16c/; the rows of bucket 64 / 128 under "
                         "host.ALL_BUCKETS; results named small_*, the verdict results/swift_parity_L64_128.json)")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -1301,9 +1301,9 @@ def main() -> int:
         sub.add_parser(name)
     m = sub.add_parser("media", help="the Swift media path (parity-media aot / jit) against the dump and the oracle")
     m.add_argument("--replace", action="store_true", help="write over an earlier verdict (the inputs are never replaced)")
-    w = sub.add_parser("window", help="one measurement window (under quiet_hold.py d1d-r8-swift-<run>)")
+    w = sub.add_parser("window", help="one timing run (under quiet_hold.py d1d-r8-swift-<run>)")
     w.add_argument("--run", required=True, choices=["run1", "run2"])
-    w.add_argument("--cold", action="store_true", help="d1omni time --cold (the first loads specialize in the window)")
+    w.add_argument("--cold", action="store_true", help="d1omni time --cold (the first loads specialize in the run)")
     args = parser.parse_args()
     if args.ship:
         if args.cmd not in ("pyref", "parity", "media"):

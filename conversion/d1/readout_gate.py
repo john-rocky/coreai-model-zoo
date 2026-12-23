@@ -19,8 +19,8 @@ Bar, fixed before any result (the transcript is opened with it before the first 
   (e) every hidden value of every row finite (and no row all zero)
 plus every expected row present.
 
-Red arms (`--red`, their own process): the five arms of `--arms` (default `fixtures/red_arms_r4.json`, round 4's set:
-a word, two grammatical "not"s, two state swaps; `fixtures/red_arms.json` is round 1's set, kept as its record, and the
+Red arms (`--red`, their own process): the five arms of `--arms` (default `fixtures/red_arms_r4.json`:
+a word, two grammatical "not"s, two state swaps; `fixtures/red_arms.json` is the first set, kept as its record, and the
 default for a toy bundle, whose arms oracle is built from it) rendered by the host from their requests with the
 bundle's tokenizer (`parity_decoder_torch.red_rows`, which also checks that the host reproduces the base records' rows),
 each perturbed row against its base row (the same question of the unperturbed record) run in the same process. The
@@ -39,8 +39,8 @@ pre-check is reported as not run and every arm is asked of the graph.
 Process split: the Python runtime leaks an IOSurface per call, so a process takes at most 40 rows + the reset re-run;
 the driver runs the processes one after another. Each worker writes `<work>/shard_NN.json` (per row: T, calls, the
 hidden rows' sha256, finite, per-call ms) and `.npz` (the slot's fp16 hidden row and the per-call ms; the full hidden
-rows of the records the oracle kept hidden rows for, for the position cosine). The GPU is shared with other sessions:
-the ms are contended reference values for the transcript only (timing.py measures in a quiet window).
+rows of the records the oracle kept hidden rows for, for the position cosine). The GPU is shared with other processes:
+the ms are only a rough reference for the transcript (timing.py measures with no other GPU job).
 
 `--toy-oracle <json>` (a toy bundle from `export_decoder.py --toy`): the oracle is the toy module's own fp32 forward
 (`parity_decoder_torch.build_toy_oracle`: each fixture row's ids folded into the toy vocabulary, random readout groups
@@ -54,8 +54,8 @@ of the real groups' shape from the toy table, probabilities by the host's arithm
     $Q $PY readout_gate.py run $ZOO_WORK_ROOT/_d1_3b/exports/bundles/d1_3b_decode_fp16_pf16 --red --transcript <json>
     $Q $PY readout_gate.py run .../d1_3b_decode_int8lin_pf16 --red --compare-with <fp16 transcript> --transcript <json>
     $Q $PY readout_gate.py red <bundle> --gate-transcript <json> --transcript <json>     # the arms alone
-    #   --arms $ZOO_WORK_ROOT/_d1_3b/fixtures/red_arms.json: round 1's set (its oracle: oracle/red/)
-    $PY readout_gate.py red-records          # round 3: fixtures/red_arms_records.json, the arms for oracle_d1.py:
+    #   --arms $ZOO_WORK_ROOT/_d1_3b/fixtures/red_arms.json: the first set (its oracle: oracle/red/)
+    $PY readout_gate.py red-records          # fixtures/red_arms_records.json, the arms for oracle_d1.py:
     #   oracle_d1.py --fixtures $K/fixtures/red_arms_records.json --out-dir $K/oracle/red --results-dir $K/oracle/red
     $Q $PY readout_gate.py merge <t1> <t2> .. --transcript <json>                    # disjoint row sets, one asset
 """
@@ -89,8 +89,8 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 LANE = work_path("_d1_3b")
 ORACLE = LANE / "oracle" / "records_oracle.json"
-RED_ARMS = LANE / "fixtures" / "red_arms_r4.json"         # round 4's set: the default
-RED_ARMS_ROUND1 = LANE / "fixtures" / "red_arms.json"     # round 1's set: its record, and a toy bundle's default
+RED_ARMS = LANE / "fixtures" / "red_arms_r4.json"         # the default set
+RED_ARMS_ROUND1 = LANE / "fixtures" / "red_arms.json"     # the first set: its record, and a toy bundle's default
 BAR = {"max_abs_dp": 0.02, "mean_of_run_mean_abs_dp": 0.002, "near_tie_top2_margin": 0.02,
        "argmax": "every question with an oracle top-2 margin above 0.02; near-ties listed apart",
        "max_abs_dp_applies_to": "every option of every question, near-ties included",
@@ -347,7 +347,7 @@ def env_record() -> dict:
             "runtime": "coreai python runtime, AOT h16c GPU .aimodelc, SpecializationOptions.default(), no JIT",
             "readout": "host.py: z = h_slot . E[id] in float64 over the group ids (head/option_rows, fp32), group max, "
                        "softmax over the options",
-            "gpu": "shared with other sessions, _GPU_LOCK read only (the ms are contended reference values)"}
+            "gpu": "shared with other processes, so the times are only a rough reference"}
 
 
 def split(runs: list, per: int = RUNS_PER_PROCESS) -> list[list]:
@@ -545,7 +545,7 @@ def resolve_oracle(args, b: Bundle) -> tuple[Path, dict, dict, Path | None]:
             raise SystemExit(f"{b.name} is a toy bundle: pass --toy-oracle")
         path = Path(args.oracle).expanduser().resolve()
         if not path.exists():
-            raise SystemExit(f"no oracle {path} (oracle_d1.py, round 3)")
+            raise SystemExit(f"no oracle {path} (oracle_d1.py)")
         doc, recs = load_oracle(path)
     hidden_dir = path.parent / "hidden"
     return path, doc, recs, hidden_dir if hidden_dir.exists() else None
@@ -580,7 +580,7 @@ def red_spec_runs(red: dict, recs: dict) -> list[dict]:
 
 
 def arms_path(args, b: Bundle) -> Path:
-    """--arms, else round 4's set (a toy bundle: round 1's, the set its arms oracle is built from)."""
+    """--arms, else the default set (a toy bundle: the first set, the one its arms oracle is built from)."""
     if args.arms:
         return Path(args.arms).expanduser().resolve()
     return RED_ARMS_ROUND1 if b.toy else RED_ARMS
@@ -1018,15 +1018,15 @@ def main() -> int:
     rd.add_argument("--transcript", required=True)
     rd.add_argument("--tag")
     for sp in (a, rd):
-        sp.add_argument("--oracle", default=str(ORACLE), help="records_oracle.json (oracle_d1.py; round 3)")
+        sp.add_argument("--oracle", default=str(ORACLE), help="records_oracle.json (oracle_d1.py)")
         sp.add_argument("--toy-oracle", help="a toy bundle's oracle JSON (built from the bundle when it does not exist)")
         sp.add_argument("--aimodelc", help="the compiled asset (default <bundles>_aotc/<name>.h16c.aimodelc)")
-        sp.add_argument("--arms", help="the red arms file (default <work>/fixtures/red_arms_r4.json, round 4's set; a toy "
-                                       "bundle: <work>/fixtures/red_arms.json, round 1's set)")
+        sp.add_argument("--arms", help="the red arms file (default <work>/fixtures/red_arms_r4.json; a toy "
+                                       "bundle: <work>/fixtures/red_arms.json)")
         sp.add_argument("--red-oracle", help="the arms' oracle, run on the --arms file (default: <toy oracle dir>/red/ for "
                                              "a toy bundle, built when absent; for the model the one "
                                              "<work>/oracle/*/records_oracle.json whose fixture file names the arms file)")
-    rr = sub.add_parser("red-records", help="round 3: the arms' requests as fixture records for oracle_d1.py")
+    rr = sub.add_parser("red-records", help="the arms' requests as fixture records for oracle_d1.py")
     rr.add_argument("--out", default=str(LANE / "fixtures" / "red_arms_records.json"))
     mg = sub.add_parser("merge", help="transcripts of one asset over disjoint row sets -> one")
     mg.add_argument("transcripts", nargs="+")

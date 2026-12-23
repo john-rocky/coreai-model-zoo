@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""d1 decision latency on the Mac GPU (the bundles' AOT `.aimodelc`, decide.py's path), for the card's columns, inside a quiet window.
+"""d1 decision latency on the Mac GPU (the bundles' AOT `.aimodelc`, decide.py's path), for the card's columns, with no other GPU job.
 
-The window is the caller's: `apps/D1/_time_mac.sh` (or `<quiet tools>/quiet_hold.py d1b-<label> --`)
-holds `~/code/coreai/_GPU_LOCK` for the whole command. This script never writes the lock; it records it (and whether
+The lock is the caller's: `apps/D1/_time_mac.sh`
+holds the lock file `~/code/coreai/_GPU_LOCK` for the whole command. This script never writes the lock; it records it (and whether
 its holder is one of this process's ancestors), the other GPU-capable processes, the one-minute load and
-`sysctl vm.swapusage` before, between and after the worker processes. A run outside a window is marked contended.
+`sysctl vm.swapusage` before, between and after the worker processes. A run without that lock is marked contended.
 
 The card's columns (one decoder bundle per invocation, the tower bundle with `--tower`; requests from
 `fixtures/records.json` and `fixtures/image_records.json`):
@@ -33,7 +33,7 @@ same decoder and tower assets) the picture item's. The ladder rows (`ladder_rows
 
     cd conversion/d1
     $PY timing.py run --dry-run [--bundle <bundle>]      # the plan (rows, calls, the shared prefix); S = the bundle's
-    <window holder> $PY timing.py run --bundle $ZOO_WORK_ROOT/_d1_3b/exports/bundles/d1_3b_decode_fp16_pf16 \\
+    <command that holds the lock file> $PY timing.py run --bundle $ZOO_WORK_ROOT/_d1_3b/exports/bundles/d1_3b_decode_fp16_pf16 \\
         --tower $ZOO_WORK_ROOT/_d1_3b/exports/vision/d1_3b_vision_fp16w32 --gate-transcript <readout gate json> \\
         [--e2e-transcript <e2e gate json>] --tag <tag>    # -> results/timing_<tag>.json + timing/<tag>/ (raw)
 
@@ -379,7 +379,7 @@ def cmd_run(args) -> int:
         doc = {"dry_run": True, "bundle": str(d1.dir) if d1 else None, "S": d1.S if d1 else 16, "warmup": args.warmup,
                "reps": args.reps, "processes": args.processes, "items": plan(items, d1, tok), "machine_now": machine_state(),
                "would_write": [str(LANE / "results" / "timing_<tag>.json"), str(LANE / "timing" / "<tag>/")],
-               "note": "no graph is loaded; run it inside a measurement window with --bundle and --tower to measure"}
+               "note": "no graph is loaded; run it inside a timing run with --bundle and --tower to measure"}
         print(json.dumps(doc, indent=1, ensure_ascii=False))
         return 0
     if not args.bundle:
@@ -490,7 +490,7 @@ def cmd_run(args) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run", help="measure (inside a measurement window), or --dry-run for the plan")
+    r = sub.add_parser("run", help="measure (inside a timing run), or --dry-run for the plan")
     r.add_argument("--bundle", help="the decoder bundle directory (its AOT asset beside it in <bundles>_aotc/)")
     r.add_argument("--aimodelc", help="the compiled asset (default <bundles>_aotc/<name>.h16c.aimodelc)")
     r.add_argument("--tower", help="the tower bundle (export_vision.py) for image_384px")

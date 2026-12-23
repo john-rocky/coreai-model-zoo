@@ -16,9 +16,9 @@
 # this script copies it before the build and, when the build changed it,
 # keeps the diff in _work/ and puts the copy back; the md5 of every other file of ../D1 (not .build / .swiftpm) is
 # compared before and after.
-# A Mac measurement window (~/code/coreai/_GPU_LOCK naming `timing`, its holder alive) is waited out first, in 30 s
+# A timing run on this Mac (the lock file ~/code/coreai/_GPU_LOCK names `timing`, its holder alive) is waited out first, in 30 s
 # steps, for at most D1_BUILD_WAIT_CAP s (default 2400; then exit 4 without building): a full-CPU build would disturb
-# the window's numbers. D1_BUILD_JOBS (default 4) caps xcodebuild's parallel jobs.
+# the run's numbers. D1_BUILD_JOBS (default 4) caps xcodebuild's parallel jobs.
 # Derived data, package checkouts and logs: _work/ (git-ignored).
 set -u
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-27.0.0-RC.app/Contents/Developer}
@@ -47,7 +47,7 @@ LOG=$W/xcodebuild_$TAG.log
 mkdir -p $W
 [ -f $LIB/Package.swift ] || { echo "no D1 package at $LIB"; exit 1; }
 
-# a measurement window: the lock names `timing` and its holder pid lives (quiet_wait.py's rule)
+# a timing run is going: the lock file names `timing` and its holder pid lives
 LOCK=$HOME/code/coreai/_GPU_LOCK
 window() {
   local c; c=$(cat $LOCK 2>/dev/null) || return 1
@@ -59,12 +59,12 @@ window() {
 t0=$SECONDS
 while window; do
   if (( SECONDS - t0 >= ${D1_BUILD_WAIT_CAP:-2400} )); then
-    echo "[$(date '+%H:%M:%S')] a measurement window is still open after $((SECONDS - t0)) s ($(head -c 120 $LOCK)): not building"; exit 4
+    echo "[$(date '+%H:%M:%S')] a timing run is still going after $((SECONDS - t0)) s ($(head -c 120 $LOCK)): not building"; exit 4
   fi
-  echo "[$(date '+%H:%M:%S')] waiting: a measurement window is open ($(head -c 120 $LOCK))"
+  echo "[$(date '+%H:%M:%S')] waiting: a timing run is going ($(head -c 120 $LOCK))"
   sleep 30
 done
-echo "[$(date '+%H:%M:%S')] no measurement window (waited $((SECONDS - t0)) s): building"
+echo "[$(date '+%H:%M:%S')] no timing run going (waited $((SECONDS - t0)) s): building"
 
 libsums() { (cd $LIB && find . -type f -not -path './.build/*' -not -path './.swiftpm/*' | LC_ALL=C sort | xargs md5 -r) }
 RES=$LIB/Package.resolved
@@ -94,7 +94,7 @@ libsums > $W/d1_lib_md5_after_$TAG.txt
 if cmp -s $W/d1_lib_md5_before_$TAG.txt $W/d1_lib_md5_after_$TAG.txt; then
   echo "../D1: every file md5-equal before and after the build ($(grep -c . $W/d1_lib_md5_after_$TAG.txt) files)"
 else
-  echo "../D1: CHANGED during the build (another session's edit, or the build — check the mtime and the content):"
+  echo "../D1: CHANGED during the build (another process's edit, or the build — check the mtime and the content):"
   diff $W/d1_lib_md5_before_$TAG.txt $W/d1_lib_md5_after_$TAG.txt | head -10
 fi
 

@@ -41,9 +41,9 @@ p by at most 0.057 and no argmax, and the fp32 torch module does the same: the m
 Process split: the Python runtime leaks one IOSurface per call, so a process takes at most 40 rows + the reset
 re-run. The driver runs the processes one after another; each worker writes `<work>/shard_NN.json` (per row:
 T, calls, ms) and `.npz` (the fp16 hidden rows and every call's wall ms); the driver scores them with the head
-and writes the transcript. The GPU is shared with other sessions: the times are contended reference values.
+and writes the transcript. The GPU is shared with other processes, so the times are only a rough reference.
 
-Round 14 (a bundle whose metadata names `language.query_len_range` [2, cap] instead of `prefill_chunk`: the
+A dynamic-S bundle (its metadata names `language.query_len_range` [2, cap] instead of `prefill_chunk`: the
 dynamic-S Metal-kernel graph): a row of T ids runs in pieces of the real ids, no padding (`dyn_pieces`: cap-sized pieces,
 the remainder last, a remainder of 1 takes one id from the piece before it), call k with position_ids 0..p+s-1; the
 hidden output is read as rows [0:s] (dynamic [1, s, H] or the padded [1, cap, H]). `--shared` groups the rows by record:
@@ -54,7 +54,7 @@ record the same way. A record whose state is 1 id runs direct (no 1-id call); it
 (<= cap): the ids are cut into cap-sized pieces and the last piece is padded with <|endoftext|> (248044) up to the next
 multiple of q, the padded rows' hidden discarded (`host_pieces`); --shared runs the first floor(Ls / q) * q state ids once
 (cap-sized calls, no padding: cap is a multiple of q) and each question's remaining state ids + branch on a copy.
-Round 15: q comes from the bundle's metadata (`language.query_len_multiple`, absent = 1, the round-14 bundles) and so
+q comes from the bundle's metadata (`language.query_len_multiple`, absent = 1) and so
 does the longest call L (`language.query_len_call_max`, absent = the graph's cap): the pieces are L ids, not the cap's,
 so the gate reads a bundle as its hosts do (host.plan, which test_host.py checks against `host_pieces` call for call);
 `--host-q` and `--call-max` override them.
@@ -75,11 +75,11 @@ chunk width) on the rows both have.
     $PY readout_gate.py red .../kev_0_8b_decode_fp16_pf16 --red-file $ZOO_WORK_ROOT/_kev/readout/red_arms_v2.json \\
         --gate-transcript .../readout_fp16_pf16.json --transcript .../readout_fp16_pf16_red_v2.json
 
-Kev-4B (round 4): `--model kev-4b` on `run` and `red` sets the contract (hidden 2560; KV [8, 1, 4, -1, 256] x 2,
+Kev-4B: `--model kev-4b` on `run` and `red` sets the contract (hidden 2560; KV [8, 1, 4, -1, 256] x 2,
 convState [24, 1, 8192, 3], recState [24, 1, 32, 128, 128]), the head (`<work>/oracle_4b/head`), the oracle
 (`<work>/oracle_4b`; the held-out run passes `--oracle <work>/oracle_4b/heldout`) and the shard directory
-(`<work>/readout_4b/<tag>`). The red rows file is round 2's `readout/red_arms_v2.json`: its ids are the oracle's rows,
-which the 4B tokenizer path reproduces id for id (round 4 tokenizer_check_4b.json).
+(`<work>/readout_4b/<tag>`). The red rows file is `readout/red_arms_v2.json`: its ids are the oracle's rows,
+which the 4B tokenizer path reproduces id for id (tokenizer_check_4b.json).
 """
 from __future__ import annotations
 
@@ -126,7 +126,7 @@ MODELS = {"kev-0.8b": {"hidden": HIDDEN, "states": STATE_SHAPES, "oracle": "orac
                                                 "convState": [24, 1, 8192, 3], "recState": [24, 1, 32, 128, 128]},
                      "oracle": "oracle_4b", "readout": "readout_4b"}}
 HEAD_DIR: Path | None = None                        # None = parity_decoder_torch's (the 0.8B oracle's head/)
-DYNAMIC: dict | None = None                         # round 14: {"min", "max", "padded"} for a dynamic-S bundle
+DYNAMIC: dict | None = None                         # {"min", "max", "padded"} for a dynamic-S bundle
 OTHER_GPU = re.compile(r"yardstick|litert|llm-bench|coreai_verify|coreai-build|readout_gate|gate_|parity_|mlx")
 COS_THRESHOLDS = (0.99, 0.9, 0.5)
 LOWEST_POSITIONS = 6
@@ -182,7 +182,7 @@ def contract(S: int) -> dict:
 
 
 def dyn_pieces(n: int, cap: int, qmin: int = 2) -> list[int]:
-    """Round 14: piece lengths of an n-id run on the dynamic-S graph: cap-sized pieces, the remainder last; a remainder
+    """piece lengths of an n-id run on the dynamic-S graph: cap-sized pieces, the remainder last; a remainder
     below qmin takes ids from the piece before it (no 1-id call)."""
     if n < qmin:
         raise SystemExit(f"a run of {n} ids is shorter than the graph's smallest call ({qmin})")
@@ -282,7 +282,7 @@ def worker(spec_path: Path) -> int:
         desc = fn_desc(fn)
         out["descriptor"] = desc
         dyn = spec.get("dynamic")
-        if dyn:   # round 14: names, dtypes and the fixed state shapes; the query / output dims are dynamic
+        if dyn:   # names, dtypes and the fixed state shapes; the query / output dims are dynamic
             want = contract(S)
             bad = [f"{part} names {sorted(desc[part])} != {sorted(want[part])}" for part in ("inputs", "outputs", "states")
                    if set(desc[part]) != set(want[part])]
@@ -312,7 +312,7 @@ def worker(spec_path: Path) -> int:
         HQ = int(dyn.get("q", 1)) if dyn else 1
 
         async def pieces(ids: np.ndarray, p0: int, state: dict) -> tuple[np.ndarray, list, list]:
-            """Round 14: the ids from position p0 on, in host_pieces (policy HQ); -> hidden rows, per-call ms, per-call
+            """the ids from position p0 on, in host_pieces (policy HQ); -> hidden rows, per-call ms, per-call
             length (padded calls count their pad)."""
             hid = np.zeros((len(ids), HIDDEN), np.float16)
             ms, ss, q = [], [], 0
@@ -342,7 +342,7 @@ def worker(spec_path: Path) -> int:
             return rec, {"hidden": hid, "call_ms": np.asarray(ms, np.float64)}
 
         async def group_shared(group: list[dict]) -> tuple[list[tuple[dict, dict]], dict]:
-            """Round 14 --shared: one record's questions; the state ids once, then each branch on a copy."""
+            """--shared: one record's questions; the state ids once, then each branch on a copy."""
             rows = [np.asarray(recs[r["id"]]["questions"][r["q"]]["row_ids"], np.int32) for r in group]
             Ls = int(np.flatnonzero(rows[0] == Q_ID)[0])
             if any(len(x) <= Ls or not np.array_equal(x[:Ls], rows[0][:Ls]) or x[Ls] != Q_ID for x in rows):
@@ -409,7 +409,7 @@ def worker(spec_path: Path) -> int:
 
         runs = spec["runs"]
         first = None
-        if dyn and spec.get("shared"):   # round 14: record groups, the reset re-run = the first group again
+        if dyn and spec.get("shared"):   # record groups, the reset re-run = the first group again
             groups: list[list[dict]] = []
             for run in runs:
                 if groups and groups[-1][0]["id"] == run["id"]:
@@ -507,12 +507,12 @@ def env_record() -> dict:
                                    text=True).stdout.strip(),
             "runtime": "coreai python runtime, AOT h16c GPU .aimodelc, SpecializationOptions.default(), no JIT",
             "head": "the pointer head from head.safetensors, fp32, CPU (parity_decoder_torch.KevHead)",
-            "gpu": "shared with other sessions, no _GPU_LOCK held (times are contended reference values)"}
+            "gpu": "shared with other processes, so the times are only a rough reference"}
 
 
 def shape_of(meta: dict) -> tuple[int, dict | None]:
-    """(S, None) for a static-S bundle; (cap, {"min", "max", "padded", "q"}) for round 14's dynamic-S bundle (q =
-    round 15's `query_len_multiple`, absent = 1)."""
+    """(S, None) for a static-S bundle; (cap, {"min", "max", "padded", "q"}) for a dynamic-S bundle (q =
+    `query_len_multiple`, absent = 1)."""
     global DYNAMIC
     lang = meta["language"]
     if "query_len_range" in lang:
@@ -526,7 +526,7 @@ def shape_of(meta: dict) -> tuple[int, dict | None]:
 
 
 def split_records(rows: list, per: int = RUNS_PER_PROCESS) -> list[list]:
-    """Round 14 --shared: whole records per process (a record's questions share one state run), <= per rows each."""
+    """--shared: whole records per process (a record's questions share one state run), <= per rows each."""
     groups: list[list] = []
     for r in rows:
         if groups and groups[-1][0][0] == r[0]:
@@ -704,7 +704,7 @@ def timing(runs: list[dict], procs: list[dict], S: int, recs: dict) -> dict:
     loads = [p["load_seconds"] for p in procs if "load_seconds" in p]
     wms = np.concatenate([r["_call_ms"] for r in warm] or [np.zeros(0)])
     rows_all = [q_["row_len"] for r in recs.values() for q_ in r["questions"]]
-    if DYNAMIC:   # round 14: no padding; the projection uses a least-squares a + b*s over the warm calls
+    if DYNAMIC:   # no padding; the projection uses a least-squares a + b*s over the warm calls
         cap = DYNAMIC["max"]
         pieces_all = [c for t in rows_all for c, _ in host_pieces(t, int(DYNAMIC.get("call_max", cap)), int(DYNAMIC.get("q", 1)),
                                                                   DYNAMIC["min"])]
@@ -1040,15 +1040,15 @@ def gate(args) -> int:
     meta = json.loads((bundle / "metadata.json").read_text())
     S, dyn = shape_of(meta)
     if args.shared and not dyn:
-        raise SystemExit("--shared: round 14's dynamic-S bundles only")
-    if dyn and args.host_q is not None:   # round 15: an override of the metadata's query_len_multiple
+        raise SystemExit("--shared: dynamic-S bundles only")
+    if dyn and args.host_q is not None:   # an override of the metadata's query_len_multiple
         dyn.update({"q": int(args.host_q), "q_from": "--host-q"})
     elif args.host_q is not None:
-        raise SystemExit("--host-q: round 14's dynamic-S bundles only")
-    if dyn and args.call_max is not None:   # round 15: an override of the metadata's query_len_call_max
+        raise SystemExit("--host-q: dynamic-S bundles only")
+    if dyn and args.call_max is not None:   # an override of the metadata's query_len_call_max
         dyn.update({"call_max": int(args.call_max), "call_max_from": "--call-max"})
     elif args.call_max is not None:
-        raise SystemExit("--call-max: round 14's dynamic-S bundles only")
+        raise SystemExit("--call-max: dynamic-S bundles only")
     if dyn and not (dyn["min"] <= dyn["call_max"] <= dyn["max"]):
         raise SystemExit(f"call max {dyn['call_max']} outside the graph's {dyn['min']}..{dyn['max']}")
     max_ctx = int(meta["language"]["max_context_length"])
@@ -1065,13 +1065,13 @@ def gate(args) -> int:
     if args.subset == "s80" and not s80_path.exists():
         write_s80(recs, s80_path)
     expected = subset_rows(recs, args.subset, s80_path)
-    if args.rows:   # round 6: a fixed list of [id, q] rows (the no-efr probes, which re-specialize per position length)
+    if args.rows:   # a fixed list of [id, q] rows (assets compiled without --expect-frequent-reshapes, which re-specialize per position length)
         want = [tuple(x) for x in json.loads(Path(args.rows).read_text())["rows"]]
         unknown = [x for x in want if x not in set(expected)]
         if unknown:
             raise SystemExit(f"{args.rows}: rows not in the oracle / subset: {unknown[:5]}")
         expected = want
-    if args.records:   # round 14: keep these records (or every own record) of the subset, in subset order
+    if args.records:   # keep these records (or every own record) of the subset, in subset order
         keep = ({rid for rid, r in recs.items() if r["source"].startswith("own_")} if args.records == "own"
                 else set(args.records.split(",")))
         expected = [x for x in expected if x[0] in keep]
@@ -1112,7 +1112,7 @@ def gate(args) -> int:
         item = {**r, "source": rec_o["source"], "qid": q["qid"], "type": q["type"], **sc,
                 "call_ms": a["call_ms"].tolist(), "_call_ms": a["call_ms"]}
         ref = (oracle_hidden(r["id"], r["q"]) if r["id"] in HIDDEN_RECORDS
-               or (DYNAMIC and (ORACLE / "hidden" / f"{r['id']}.npz").exists()) else None)   # r14: the longrow oracle too
+               or (DYNAMIC and (ORACLE / "hidden" / f"{r['id']}.npz").exists()) else None)   # the longrow oracle too
         if ref is not None:
             item["hidden"] = position_cos(a["hidden"], ref, q["row_ids"])
         scored.append(item)
@@ -1283,9 +1283,9 @@ def main() -> int:
     rd.add_argument("--tag", help="shard directory name under readout/ (default: from the bundle name)")
     rd.add_argument("--note")
     rd.add_argument("--oracle", help="oracle directory holding records_oracle.json (default: the --model's)")
-    rd.add_argument("--host-q", type=int, help="round 14: call lengths are multiples of q (1 = no padding); default: "
+    rd.add_argument("--host-q", type=int, help="call lengths are multiples of q (1 = no padding); default: "
                                                "the bundle's language.query_len_multiple (absent = 1)")
-    rd.add_argument("--call-max", type=int, help="round 15: the longest call; default: the bundle's "
+    rd.add_argument("--call-max", type=int, help="the longest call; default: the bundle's "
                                                  "language.query_len_call_max (absent = the graph's cap)")
     a = sub.add_parser("run", help="the gate: workers on the GPU, then the pointer head on their hidden rows")
     a.add_argument("bundle")
@@ -1297,11 +1297,11 @@ def main() -> int:
     a.add_argument("--rescore", action="store_true", help="re-score existing shards, no GPU runs")
     a.add_argument("--rows", help="a JSON file {\"rows\": [[id, q], ...]}: run only these rows (in this order)")
     a.add_argument("--shared", action="store_true",
-                   help="round 14 (dynamic-S bundles): the state ids once per record, every question's branch on a copy")
-    a.add_argument("--records", help="round 14: comma list of record ids (or 'own') to keep from the subset")
-    a.add_argument("--host-q", type=int, help="round 14: call lengths are multiples of q (1 = no padding); default: "
+                   help="dynamic-S bundles: the state ids once per record, every question's branch on a copy")
+    a.add_argument("--records", help="comma list of record ids (or 'own') to keep from the subset")
+    a.add_argument("--host-q", type=int, help="call lengths are multiples of q (1 = no padding); default: "
                                               "the bundle's language.query_len_multiple (absent = 1)")
-    a.add_argument("--call-max", type=int, help="round 15: the longest call; default: the bundle's "
+    a.add_argument("--call-max", type=int, help="the longest call; default: the bundle's "
                                                 "language.query_len_call_max (absent = the graph's cap)")
     a.add_argument("--note", help="free text kept in the transcript")
     a.add_argument("--oracle", help="oracle directory holding records_oracle.json (default <work>/oracle; the held-out "
@@ -1312,7 +1312,7 @@ def main() -> int:
         sp.add_argument("--head-dir", help="head.safetensors + kev_head.json (default: <the --model's oracle>/head)")
         sp.add_argument("--readout-dir", help="where the shard directories go (default <work>/readout[_4b])")
         sp.add_argument("--aimodelc", help="the compiled asset to load (default <bundles_aotc>/<name>.h16c.aimodelc; "
-                                           "round 6 gates assets compiled without --expect-frequent-reshapes this way)")
+                                           "assets compiled without --expect-frequent-reshapes are gated this way)")
     aw = sub.add_parser("worker")
     aw.add_argument("--spec", required=True)
     args = ap.parse_args()

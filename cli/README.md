@@ -105,7 +105,7 @@ at n=16, fp32 — the two obvious alternatives each fail somewhere:
 
 Which driver can run the bundle is a property of the **graph**: a dynamic-shaped logits
 output cannot be executed by the Python runtime, so it must go through `llm-runner` — which
-means the GPU, and therefore the machine-wide exclusive-GPU convention (`_GPU_LOCK`). Both
+means the GPU, and therefore one GPU job at a time: `verify` does not start while the lock file (`GPU_LOCK` in `coreai_verify.py`) exists. Both
 are checked before anything long-running starts; `--plan` prints what would run and what
 blocks it.
 

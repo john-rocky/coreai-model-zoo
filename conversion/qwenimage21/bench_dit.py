@@ -5,7 +5,7 @@ for specializing that shape — timed on its own, then ``--warm`` calls -> media
 Inputs are random latents / text features with the real RoPE tables (speed does not depend on
 the values). The clock covers the call and reading the output back.
 
-Take the machine-wide GPU lock (other sessions share this GPU):
+Take the machine-wide GPU lock (other processes share this GPU):
   python3 ~/code/coreai-kit/scripts/with-gpu-lock.py -- \\
       ~/code/coreai/coreai-models/.venv/bin/python bench_dit.py <bundle.aimodel>
 """
@@ -74,7 +74,7 @@ def main():
     args = ap.parse_args()
     t_load, rows = asyncio.run(run(args))
     json.dump(dict(bundle=str(args.bundle), unit="default", load_s=t_load, rows=rows,
-                   note="provisional: other sessions share this Mac"), open(args.json, "w"), indent=2)
+                   note="provisional: other processes share this Mac"), open(args.json, "w"), indent=2)
     print(f"[bench] -> {args.json}", flush=True)
     return 0
 

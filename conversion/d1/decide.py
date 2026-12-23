@@ -630,7 +630,7 @@ def env_record() -> dict:
             v[p] = repr(err)
     return {"versions": v, "macos_build": subprocess.run(["sw_vers", "-buildVersion"], capture_output=True, text=True).stdout.strip(),
             "runtime": "coreai python runtime, AOT h16c .aimodelc, SpecializationOptions.default() (GPU), no JIT",
-            "gpu": "shared with other sessions; _GPU_LOCK read only; the ms are contended"}
+            "gpu": "shared with other processes, so the times are only a rough reference"}
 
 
 def cmd_check(args) -> int:

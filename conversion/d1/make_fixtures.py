@@ -7,8 +7,8 @@ schema the provider's `api.as_question` reads; questions keep their request orde
 a criteria name for choice, "true" / "false" for noul, the level index as a string for score; d1 reports a noul's
 probabilities as [yes, no], so `host.gold_key` maps "true" -> "yes" and "false" -> "no". Four sources:
 
-* Kev's round-1 fixture (the LiteRT lane's `kev_work/fixtures/requests.json`, sha256 dfe55fb1…, 377 records), read from
-  the lane's copy `$ZOO_WORK_ROOT/_d1_3b/fixtures/src/requests.json`: 356 records copied as they are (id, source,
+* Kev's fixture (`requests.json`, sha256 dfe55fb1…, 377 records), read from
+  the copy `$ZOO_WORK_ROOT/_d1_3b/fixtures/src/requests.json`: 356 records copied as they are (id, source,
   request, gold, note, provenance; nothing in them changes). Left out: the 20 `tv4x_tweet_offensive_*` records
   (licence unknown on the Hub card, real public figures' names and profanity: Kev fixture README) and `red_arm_000`
   (a gate arm, not a fixture: its request is the first arm of red_arms.json). The 356 are tv4 60 (MMLU), tv4x 120
@@ -26,13 +26,13 @@ probabilities as [yes, no], so `host.gold_key` maps "true" -> "yes" and "false" 
   the checkpoint's tokenizer on `host.state_block(state)` and held within 5 % of the target.
 
     python make_fixtures.py        # -> $ZOO_WORK_ROOT/_d1_3b/fixtures/{records.json, red_arms.json, LICENSE-SemIf-MIT.txt}
-    python make_fixtures.py --heldout          # -> $ZOO_WORK_ROOT/_d1_3b/fixtures/heldout.json (round 5c)
+    python make_fixtures.py --heldout          # -> $ZOO_WORK_ROOT/_d1_3b/fixtures/heldout.json
 
-red_arms.json defines the pairs the round-2+ gates run (definitions only): Kev's word arm on tv4_000 ("correctly" ->
+red_arms.json defines the pairs to compare (definitions only): Kev's word arm on tv4_000 ("correctly" ->
 "incorrectly"), a grammatical "not" in one qnli and one paws noul, and two state swaps (tv4_000 <-> tv4_001, the
 first <-> the third SemIf record, which ask the same claim of opposite evidence).
 
-`--heldout` (round 5c) writes fixtures/heldout.json only: the Core AI Kev lane's held-out set
+`--heldout` writes fixtures/heldout.json only: the held-out set of the Core AI Kev port
 (`$ZOO_WORK_ROOT/_kev/fixtures/heldout.json`, sha256 8ec7ca4a…, 130 records: transfer-v4 development mmlu records
 61-100 as `tv4h_*`, records 21-30 of each other source as `tv4xh_<source>_*`, score records 21-40 as `tv4sh_*`) in
 d1's record form, ids kept: the 10 `tv4xh_tweet_offensive_*` left out (as in records.json), the request's `model` key
@@ -68,7 +68,7 @@ MODEL = {"hf_id": "LiquidAI/d1-3B", "revision": "da1fe36a861f24690f27f622dca1d86
 README_SHA256 = "cf063f71ce85"   # prefix; the full value is checked against the snapshot's README.md below
 KEV = {
     "local_copy": str(LANE / "fixtures" / "src" / "requests.json"),
-    "original": "litertlm-convert/kev_work/fixtures/requests.json (the LiteRT lane's Kev-0.8B round-1 fixture)",
+    "original": "requests.json, an earlier Kev-0.8B fixture (377 records)",
     "sha256": "dfe55fb145df7a3967ed7213ae24d67b5d4ec42da0315fdb409d5e4b702e3a48",
     "records": 377,
     "readme_sha256": "ec8164faa8e55d3d9e2a966d25272ce3e8b8b8da0830d80af6302adf011a76c0",
@@ -149,7 +149,7 @@ def kev_records() -> tuple[list[dict], dict, list[dict]]:
     return keep, by_id, dropped
 
 
-# --------------------------------------------------------------------------- the held-out set (round 5c)
+# --------------------------------------------------------------------------- the held-out set
 TV4_FILE = "evals/v4/transfer-v4/development.jsonl"
 
 

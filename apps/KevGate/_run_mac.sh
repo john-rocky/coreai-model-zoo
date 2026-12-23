@@ -1,13 +1,13 @@
 #!/bin/zsh
 # Run the macOS build of KevGate on this Mac on the Mac's own AOT asset (h16c), short, and print its summary: the check
-# that the harness scores what the Mac's Swift gate (round 7) scored, before the phone. It does NOT take the machine-wide
-# GPU lock: it runs only while the lock is free — no tag in ~/code/coreai/_GPU_LOCK, no process holding the file open
-# (lsof: the kit's with-gpu-lock.py and the clef-flash scripts hold a flock(2) on it), no other GPU job of the lanes
-# (readout gates, timing, decide workers, the LiteRT GPU parity, benches) and the GPU not busy (ioreg "Device
+# that the harness scores what the Mac's Swift gate scored, before the phone. It does NOT take the machine-wide
+# GPU lock: it runs only while the lock file is free — no tag in ~/code/coreai/_GPU_LOCK, no process holding the file open
+# (lsof: coreai-kit's with-gpu-lock.py and the clef-flash scripts hold a flock(2) on it), no other GPU job
+# (readout gates, timing, decide workers, other GPU checks, benches) and the GPU not busy (ioreg "Device
 # Utilization %" >= 50 in 3 of 5 samples 1 s apart) — polled every 30 s for KEV_LOCK_WAIT s (default 1800), then it gives
 # up (exit 4) rather than run contended. While the app runs, the same readings every 5 s go to gpu_lock.json.
 # Adapted from apps/DeciderVisionGate/_run_mac.sh (zoo main 2d214b3), which takes the lock; this one only reads it.
-#   ./_run_mac.sh                  KEV_STAGES=load_aot,e2e_fixture KEV_LIMIT=20 on the stage directory, KEV_AOT = the lane's
+#   ./_run_mac.sh                  KEV_STAGES=load_aot,e2e_fixture KEV_LIMIT=20 on the stage directory, KEV_AOT = the
 #                                  h16c asset (never the phone's h19p: the app refuses it on macOS)
 #   ./_run_mac.sh --red            the same with an oracle_slim whose tv4_000 q0 probabilities are reversed: the bar must fail
 #   any KEV_* knob of GateRunner.swift passes through the environment

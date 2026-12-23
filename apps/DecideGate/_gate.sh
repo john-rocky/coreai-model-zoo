@@ -1,7 +1,7 @@
 #!/bin/zsh
 # The device gate in one command, holding the phone for its whole length: take the device hold
 # (~/code/coreai/ondevice/.device_hold: one line "GLiNER2.5-Decide device gate since <time>, session <name>"; while
-# another session holds it, wait in 60 s steps, and after 60 min stop as "contended"), install the app and the
+# another process holds it, wait in 60 s steps, and after 60 min stop as "contended"), install the app and the
 # staged assets (md5-checked), run the gate, release the hold (on any exit).
 # Build and staging come first and happen on the Mac only: ./_build.sh && ./_stage.sh
 #   DECIDE_SESSION=<session name> DECIDE_ALLOWED_DEVICES=<udid>,<coredevice id> ./_gate.sh <udid> [extra env JSON members]
@@ -27,13 +27,13 @@ holdline() { print -r -- "$MARK since $(date '+%Y-%m-%d %H:%M:%S %Z'), session $
 ours() { [ -f $HOLD ] && head -1 $HOLD | grep -q "^$MARK"; }
 take() { ( setopt noclobber; holdline > $HOLD ) 2>/dev/null; }
 if ours; then
-  hsay "hold was already this lane's (left by an earlier run: $(head -1 $HOLD)); taking it over"
+  hsay "hold was already this gate's (left by an earlier run: $(head -1 $HOLD)); taking it over"
   holdline > $HOLD
   hsay "hold taken: $(head -1 $HOLD)"
 else
   waited=0
   until take; do
-    (( waited == 0 )) && hsay "held by another session, waiting in 60 s steps (cap 60 min): $(head -c 200 $HOLD 2>/dev/null)"
+    (( waited == 0 )) && hsay "held by another process, waiting in 60 s steps (cap 60 min): $(head -c 200 $HOLD 2>/dev/null)"
     if (( waited >= 60 )); then
       hsay "contended: the phone is still held after 60 min ($(head -c 200 $HOLD 2>/dev/null)); stopping"; exit 2
     fi

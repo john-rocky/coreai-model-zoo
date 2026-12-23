@@ -18,7 +18,7 @@ Writes (default `_smoke/lfm25vl_ref/`):
 
 and prints the two Swift `ModelSpec` arrays to paste into PipelinedBench.
 
-Run (in coreai-models/.venv, GPU, _GPU_LOCK held):
+Run (in coreai-models/.venv, GPU; run nothing else on the GPU meanwhile):
     ../coreai-models/.venv/bin/python _smoke/dump_lfm25vl_device_ref.py
 """
 from __future__ import annotations

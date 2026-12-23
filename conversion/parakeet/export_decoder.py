@@ -18,7 +18,7 @@ Gate ladder:
      and per-step logits must match oracle['step_logits'].
   2. engine: same loop driving the two .aimodels -> transcript token-for-token vs golden.
 
-Run (MAIN venv; _GPU_LOCK held for the engine gate):
+Run (MAIN venv; run nothing else on the GPU during the engine gate):
     coreai-models/.venv/bin/python export_decoder.py [--dtype float32] [--skip-export]
 """
 from __future__ import annotations

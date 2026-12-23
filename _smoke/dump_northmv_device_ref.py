@@ -13,7 +13,7 @@ The embeds come from the exported bundle rather than the fp32 oracle because on
 device that is what feeds the decoder; a fixture built from fp32 would gate a
 chain nobody runs.
 
-Run (coreai-models/.venv, GPU, _GPU_LOCK held):
+Run (coreai-models/.venv, GPU; run nothing else on the GPU meanwhile):
     ../coreai-models/.venv/bin/python _smoke/dump_northmv_device_ref.py
 """
 from __future__ import annotations

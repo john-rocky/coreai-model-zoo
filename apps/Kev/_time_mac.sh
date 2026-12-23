@@ -1,12 +1,12 @@
 #!/bin/zsh
-# Time the Release `kev` CLI on this Mac in one _GPU_LOCK window — conversion/kev/timing.py's protocol (round 5), so the
+# Time the Release `kev` CLI on this Mac back to back, with no other GPU job — conversion/kev/timing.py's protocol, so the
 # rows line up with results/timing_r5.json:
-#   * the lock (~/code/coreai/_GPU_LOCK, ZOO_GPU_LOCK overrides) is taken only when it is empty, no other process
-#     holds it open (lsof; the clef-flash scripts hold a flock(2) on it) and no other GPU job runs (the lane's readout gates / timing / decide workers, the LiteRT lane's GPU parity, which does not read the
-#     lock, the shared benches); polled every 30 s for KEV_LOCK_WAIT seconds (default 1800), then this script gives up
-#     with exit 3 (no contended run). Held: a flock(2) on the file (the kit's convention) and the file says "kev timing
-#     r7 pid <pid> since <time>" (the lane's); emptied (0 B) and unlocked at the end, a failed run included.
-#   * in the window, one process each, in order: Swift Kev-0.8B, Swift Kev-4B, the Python reference's two same-window
+#   * the lock file (~/code/coreai/_GPU_LOCK, ZOO_GPU_LOCK overrides) is taken only when it is empty, no other process
+#     holds it open (lsof; the clef-flash scripts hold a flock(2) on it) and no other GPU job runs (readout gates / timing /
+#     decide workers and benches, by the GPU pattern below; some of them do not read the lock); polled every 30 s for KEV_LOCK_WAIT seconds (default 1800), then this script gives up
+#     with exit 3 (no contended run). Held: a flock(2) on the file (coreai-kit's convention) and the file says "kev timing
+#     r7 pid <pid> since <time>"; emptied (0 B) and unlocked at the end, a failed run included.
+#   * then, one process each, in order: Swift Kev-0.8B, Swift Kev-4B, the Python reference's two same-run
 #     items on Kev-0.8B and Kev-4B (`gate_swift.py pytime`: tv4_000:q0 and own_m01's first 5 questions shared), Swift
 #     Kev-0.8B, Swift Kev-4B — the Swift processes A B A B. A Swift process (`kev time`) loads the AOT asset twice
 #     (cold, warm) and runs timing.py's items, one warm-up each, then KEV_REPS (10) decisions.
@@ -14,17 +14,17 @@
 #     processes and any other GPU job.
 #   ./_time_mac.sh            -> ~/code/coreai/_kev/swift/timing/<run id>/{p<slot>_<model>.json, py_<model>.json, *.log, window.json}
 #   then: python conversion/kev/gate_swift.py timing --run-dir <that dir>   -> results/swift_timing_r7.json
-# Round 11 (all optional; unset = the round-7 window above, unchanged):
+# More options (all optional; unset = the run above, unchanged):
 #   KEV_FORMS="U16=kev_0_8b_decode_fp16_pf16 K64=kev_0_8b_decode_fp16_metal_pf64 ..."  label=bundle (a name under
-#       <lane>/exports/bundles or an absolute path): the Swift processes run the forms A B C ... A B C ... (KEV_ROUNDS
+#       <work dir>/exports/bundles or an absolute path): the Swift processes run the forms A B C ... A B C ... (KEV_ROUNDS
 #       rounds, default 2), `kev time --model-label <label>`, files p<slot>_<label>.json
 #   KEV_JIT="U16 @rank1"   after those rounds: one `kev time --asset jit` process per label (jit_<label>.json); @rank1 =
 #       the first form of `gate_swift.py timing-r11 --print-rank1` on this run (KEV_CANDIDATES = the labels it may pick)
 #   KEV_PYTIME="@rank1"    then `gate_swift.py pytime --model $KEV_MODEL --bundle <its bundle> --label <label>`
-#   KEV_TAG="kev speed r11 timing"   the lock's tag before " pid <pid> since <time>" (default "kev timing r7")
-#   KEV_GPU_EXTRA='export_decoder\.py|coreai-build'   more GPU job patterns to wait for (another lane's exports)
+#   KEV_TAG="kev speed timing"   the lock's tag before " pid <pid> since <time>" (default "kev timing r7")
+#   KEV_GPU_EXTRA='export_decoder\.py|coreai-build'   more GPU job patterns to wait for (another job's exports)
 #   then: python conversion/kev/gate_swift.py timing-r11 --run-dir <that dir> --out <json>
-# Round 15 (all optional; unset = the windows above, unchanged):
+# Further options (all optional; unset = the runs above, unchanged):
 #   KEV_FORMS entries take options after the bundle, comma-separated: "D=kev_0_8b_decode_fp16_metal_dyn128,asset=jit,
 #       call_max=128,multiple=16,warm" -> `kev time --asset jit --call-max 128 --multiple 16 --warm` (asset aot|jit; warm =
 #       every call length of the plan once after the load; a dynamic-S bundle's L and q default to its metadata)
@@ -32,8 +32,8 @@
 #       1-minute load average was <= KEV_LOAD_MAX (12) at its start and its end; the rounds A B C ... go on, only for the
 #       forms with fewer than 2 clean processes, up to KEV_MAX_ROUNDS (4); every process is kept in window.json with its
 #       verdict and reasons (`clean`), and after the lock is taken a load above KEV_LOAD_MAX is waited out for up to 10 min
-#   KEV_TURN_KEY="r15 timing"   take the lock only while the lane's queue (<lane>/logs/gpu_turn.txt) starts with this
-#       line, and remove the line after the window
+#   KEV_TURN_KEY="my timing"   take the lock only while the queue file (<work dir>/logs/gpu_turn.txt) starts with this
+#       line, and remove the line after the run
 set -u
 L=${KEV_LANE:-$HOME/code/coreai/_kev}
 BIN=${KEV_BIN:-$L/swift/.build/release/kev}
@@ -55,7 +55,7 @@ B = {"kev-0.8b": f"{lane}/exports/bundles/kev_0_8b_decode_fp16_pf16", "kev-4b": 
 GPU = re.compile(r"readout_gate\.py|timing\.py (run|worker)|decide\.py (check|worker|run)|--accel gpu|gpu_gate_subprocess|"
                  r"litert_parity\.py .*gpu|llm-bench|yardstick|coreai_verify|mlx_lm|/kev (fixture|time|run) |gate_swift\.py (pytime|longrow-python)|"
                  r"litert-lm (run|benchmark)|--backend gpu|gsm8k_cli_k\.py|gate8q_full\.py|conv_gate\.py|"
-                 r"r13_probe\.py|/kev(_pregate)? (fixture|time|run|warm) "   # round 15: round 13's Mac probe, `kev warm`, the pregate copy
+                 r"r13_probe\.py|/kev(_pregate)? (fixture|time|run|warm) "   # a Mac probe, `kev warm`, the pregate copy
                  + ("|" + os.environ["KEV_GPU_EXTRA"] if os.environ.get("KEV_GPU_EXTRA") else ""))
 TURN = os.path.join(lane, "logs", "gpu_turn.txt")
 TURN_KEY = os.environ.get("KEV_TURN_KEY", "")
@@ -75,12 +75,12 @@ def gpu_jobs(skip=()):
             continue
         if any(w in p[2] for w in ("_window.py", "timing_when_quiet", "timing_retry", "timing_mac.py", "r11_locked.py",
                                    "/bin/zsh ./r13_run.sh ")):
-            continue   # round 11: a driver waiting for its turn, not a GPU job (round 15: also the LiteRT lane's
-                       # wrapper, which waits in wait_gpu_quiet before it starts its GPU child)
+            continue   # a driver waiting for its turn, not a GPU job (also a wrapper
+                       # that waits before it starts its GPU child)
         if "--backend cpu" in p[2]:
-            continue   # round 14: a CPU-backend gate is not GPU work
+            continue   # a CPU-backend gate is not GPU work
         if re.search(r"xcodebuild|swift-frontend|swift-build|platform=iOS|devicectl|[0-9A-F]{8}-[0-9A-F]{16}", p[2]):
-            continue   # round 14/15: an iOS build or anything carrying an iPhone UDID is not Mac GPU work
+            continue   # an iOS build or anything carrying an iPhone UDID is not Mac GPU work
         if GPU.search(p[2]):
             rows.append(ln.strip()[:200])
     return rows
@@ -107,7 +107,7 @@ def holders():
     return [int(x) for x in r if int(x) != me]
 
 def turn_head():
-    """round 15: the first line of the lane's GPU queue ('' when there is none)."""
+    """the first line of the GPU queue file ('' when there is none)."""
     try:
         lines = [x.strip() for x in open(TURN).read().splitlines() if x.strip()]
     except FileNotFoundError:
@@ -115,7 +115,7 @@ def turn_head():
     return lines[0] if lines else ""
 
 def turn_pop():
-    """round 15: remove the queue's first line when it is ours (temp file + rename)."""
+    """remove the queue's first line when it is ours (temp file + rename)."""
     try:
         lines = open(TURN).read().splitlines()
     except FileNotFoundError:
@@ -132,19 +132,19 @@ win = {"run_id": os.path.basename(out), "order": [], "swift_processes": [], "pyt
 FORMS_MODE = bool(os.environ.get("KEV_FORMS", "").split())
 
 def ps_top():
-    """round 11: the 15 busiest processes, full command lines (to find a GPU job the patterns miss)"""
+    """the 15 busiest processes, full command lines (to find a GPU job the patterns miss)"""
     r = subprocess.run(["ps", "-axo", "pid,pcpu,command", "-r"], capture_output=True, text=True).stdout.splitlines()
     return [ln[:220] for ln in r[:16]]
 t0 = time.time()
 waits = []
-# Round 11: the file is opened only at the moment of taking it (held, with its flock, until the end of the window). A
-# waiter that keeps it open shows up in lsof, and two such waiters wait for each other (round 12's r12_window.py too).
+# The file is opened only at the moment of taking it (held, with its flock, until the end of the run). A
+# waiter that keeps it open shows up in lsof, and two such waiters wait for each other.
 lockf = None
 while True:
     held, jobs, others = lock_text().strip(), gpu_jobs(), holders()
-    if FORMS_MODE:   # round 11: the lock first (its tag stops the other lanes' new GPU steps), the GPU jobs after
+    if FORMS_MODE:   # the lock first (its tag stops other jobs' new GPU steps), the GPU jobs after
         jobs, others = [], []
-    if TURN_KEY and not turn_head().startswith(TURN_KEY):   # round 15: not our turn in the lane's queue yet
+    if TURN_KEY and not turn_head().startswith(TURN_KEY):   # not our turn in the queue file yet
         others = list(others) + [f"turn: {turn_head()!r}"]
     if not held and not jobs and not others:
         lockf = open(lock, "a+")
@@ -181,7 +181,7 @@ if FORMS_MODE:
         time.sleep(5)
     win["drain"] = {"seconds": round(time.time() - t_d), "clear": not gpu_jobs(), "waits": drain[-20:]}
     print(f"GPU drain: {win['drain']['seconds']} s, clear {win['drain']['clear']}", flush=True)
-if CLEAN:   # round 15: a load above KEV_LOAD_MAX is waited out (10 min at most) before the first process
+if CLEAN:   # a load above KEV_LOAD_MAX is waited out (10 min at most) before the first process
     t_l = time.time()
     while os.getloadavg()[0] > LOAD_MAX and time.time() - t_l < 600:
         time.sleep(15)
@@ -189,12 +189,12 @@ if CLEAN:   # round 15: a load above KEV_LOAD_MAX is waited out (10 min at most)
 plan = [("swift", "kev-0.8b", 0), ("swift", "kev-4b", 1), ("python", "kev-0.8b", None), ("python", "kev-4b", None),
         ("swift", "kev-0.8b", 2), ("swift", "kev-4b", 3)]
 FORMS = os.environ.get("KEV_FORMS", "").split()
-OPTS = {}   # round 15: per form, the extra `kev time` arguments
-if FORMS:   # round 11: label=bundle pairs, A B C ... A B C ..., then the JIT and Python processes
+OPTS = {}   # per form, the extra `kev time` arguments
+if FORMS:   # label=bundle pairs, A B C ... A B C ..., then the JIT and Python processes
     B = {}
     for f in FORMS:
         lab, b = f.split("=", 1)
-        b, *opts = b.split(",")   # round 15: bundle,asset=jit,call_max=128,multiple=16,warm
+        b, *opts = b.split(",")   # bundle,asset=jit,call_max=128,multiple=16,warm
         B[lab] = b if b.startswith("/") else f"{lane}/exports/bundles/{b}"
         extra = []
         for o in opts:
@@ -204,7 +204,7 @@ if FORMS:   # round 11: label=bundle pairs, A B C ... A B C ..., then the JIT an
         OPTS[lab] = extra
     rounds = int(os.environ.get("KEV_ROUNDS", "2"))
     plan = [("swift", lab, r * len(B) + i) for r in range(rounds) for i, lab in enumerate(B)]
-    if CLEAN:   # round 15: one round at a time; more rounds only for the forms short of 2 clean processes
+    if CLEAN:   # one round at a time; more rounds only for the forms short of 2 clean processes
         plan = [("swift", lab, i) for i, lab in enumerate(B)] + [("clean-round", 1, None)]
     if os.environ.get("KEV_JIT") or os.environ.get("KEV_PYTIME"):
         plan.append(("resolve", None, None))
@@ -227,11 +227,11 @@ def resolve():
     pyt = list(dict.fromkeys(sub(x) for x in os.environ.get("KEV_PYTIME", "").split() if sub(x)))
     return [("swift-jit", lab, 90 + i) for i, lab in enumerate(jit)] + [("python", lab, None) for lab in pyt]
 
-clean_count = {}   # round 15: label -> clean processes so far
+clean_count = {}   # label -> clean processes so far
 next_slot = len(plan)
 
 def process_clean(rec):
-    """round 15: the clean-process rule -> (clean, reasons)."""
+    """the clean-process rule -> (clean, reasons)."""
     reasons = []
     if rec.get("other_gpu_jobs_during"):
         reasons.append(f"other GPU jobs: {rec['other_gpu_jobs_during'][:3]}")
@@ -252,7 +252,7 @@ try:
         if kind == "resolve":
             plan += resolve()
             continue
-        if kind == "clean-round":   # round 15: another round for the forms short of 2 clean processes
+        if kind == "clean-round":   # another round for the forms short of 2 clean processes
             short = [lab for lab in B if clean_count.get(lab, 0) < 2]
             more = []
             if short and model < int(os.environ.get("KEV_MAX_ROUNDS", "4")):
@@ -288,7 +288,7 @@ try:
                     lock_others.add(h)
                 if lock_text().strip() != tag:
                     lock_others.add("tag gone: " + lock_text().strip()[:120])
-                    if FORMS:   # round 11: put the tag back (r12 holds its heavy work while the lock says timing)
+                    if FORMS:   # put the tag back (other jobs hold their heavy work while the lock says timing)
                         lockf.seek(0)
                         lockf.truncate()
                         lockf.write(tag + "\n")
@@ -301,7 +301,7 @@ try:
         if FORMS_MODE:
             win["order"][-1].update({"start": t1, "load_1min_start": load_start, "load_1min_end": os.getloadavg()[0],
                                      "ps_top_start": top_start, "ps_top_end": ps_top()})
-        if CLEAN:   # round 15
+        if CLEAN:
             ok, why = process_clean(win["order"][-1])
             win["order"][-1].update({"clean": ok, "reasons": why})
             if ok and kind == "swift":
@@ -332,7 +332,7 @@ finally:
     finally:
         lockf.close()
     print(f"lock: {win['release']}", flush=True)
-    if TURN_KEY and win["release"].get("emptied"):   # round 15: our queue line goes
+    if TURN_KEY and win["release"].get("emptied"):   # our queue line goes
         win["turn_popped"] = turn_pop()
     json.dump(win, open(f"{out}/window.json", "w"), indent=1)
 sys.exit(rc_all)

@@ -3,13 +3,13 @@
 # from the hold's take to its release: take the device hold (~/code/coreai/ondevice/.device_hold), record the phone,
 # install the app and the staged assets (sizes checked; the app md5-checks the bytes), run the gate with a deadline that
 # ends the window in time, launch once more for the stages a killed launch left, release the hold (on any exit).
-# Adapted from apps/KevGate/_gate.sh with the d1-3b lane's window budget (apps/D1Gate/_gate.sh, 2026-10-08).
+# Adapted from apps/KevGate/_gate.sh with d1-3b's window budget (apps/D1Gate/_gate.sh, 2026-10-08).
 # The hold file is shared by two conventions: the gate apps' text line
 # ("d1-omni device gate since <time>, session <name>"), and a JSON form {"pid": <keeper pid>, "started": ...} whose keeper
-# runs while its lane uses the phone. The take: every 5 s, the file must be absent, the last JSON holder's keeper pid
-# gone (`kill -0`), and no other process may name the phone (its UDID or CoreDevice id: devicectl, xcodebuild, another
-# lane's script — this script and its parents excluded, and a Claude session whose prompt quotes the id is not a device
-# job) — all three for 60 s in a row; then this lane's line is written with noclobber. The processes and the holder
+# runs while its owner uses the phone. The take: every 5 s, the file must be absent, the last JSON holder's keeper pid
+# gone (`kill -0`), and no other process may name the phone (its UDID or CoreDevice id: devicectl, xcodebuild, or any
+# other script — this script and its parents excluded, and a claude process whose prompt quotes the id is not a device
+# job) — all three for 60 s in a row; then this gate's line is written with noclobber. The processes and the holder
 # last seen go to the hold log. A JSON hold is never removed while its pid is alive; it counts as stale (removed, with a
 # line in the hold log) only when the pid is gone AND it was started more than 10 h ago. Any other hold is waited for,
 # never removed; after D1_HOLD_CAP_MIN minutes (default 60) the script stops as "contended" (exit 2).
@@ -96,7 +96,7 @@ while :; do
   [ -z "$p" ] || [ "$p" -le 1 ] && break
   MINE+=($p)
 done
-# other processes that name the phone: "<pid> <command>" lines (Claude sessions and grep excluded; so are this script, its
+# other processes that name the phone: "<pid> <command>" lines (claude processes and grep excluded; so are this script, its
 # parents, and its own children — a command substitution forks a copy of this script with the same command line)
 foreign() {
   ps -axo pid=,ppid=,command= | grep -E -- "(${(j:|:)IDS})" | grep -v -E "grep|/claude( |$)|\.local/bin/claude|node .*claude" \
@@ -107,7 +107,7 @@ foreign() {
 }
 
 if ours; then
-  hsay "hold was already this lane's (left by an earlier run: $(head -1 $HOLD)); taking it over"
+  hsay "hold was already this gate's (left by an earlier run: $(head -1 $HOLD)); taking it over"
   holdline > $HOLD
 else
   t0=$SECONDS; lastpid=""; clear_since=-1; lastsay=-60; lastholder=""; lastforeign=""
@@ -124,7 +124,7 @@ else
         continue
       fi
       if (( SECONDS - lastsay >= 60 )); then
-        hsay "held by another session, waiting (cap ${D1_HOLD_CAP_MIN:-60} min): $lastholder"
+        hsay "held by another process, waiting (cap ${D1_HOLD_CAP_MIN:-60} min): $lastholder"
         lastsay=$SECONDS
       fi
     elif [ -n "$lastpid" ] && kill -0 $lastpid 2>/dev/null; then

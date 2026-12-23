@@ -25,7 +25,7 @@ read (pass the file with `--image`). Every asset is the AOT `.aimodelc` for the 
     $PY decide.py run --request req.json [--image x.png --grid 448] --out resp.json [--trace trace.json]
     $PY decide.py check --runs own_t01:text,img_04:g448,... --out e2e.json   # vs the oracle's systemone_response
 
-Asset defaults are the lane's ($ZOO_WORK_ROOT/_clefflash/exports/...): the fp16 S=64 decoder bundle and
+Asset defaults are in the work directory ($ZOO_WORK_ROOT/_clefflash/exports/...): the fp16 S=64 decoder bundle and
 its AOT asset, the head bucket bundle (its metadata names its AOT asset), lm_head_fp16.bin, the two
 tower AOT assets.
 """
@@ -350,7 +350,7 @@ def cmd_check(args) -> int:
            "fixtures": str(fixtures / "records.json"), "summary": tot,
            "script_sha256": {"decide.py": sha256_file(Path(__file__).resolve()), "clef_head.py": sha256_file(HERE / "clef_head.py"),
                              "host.py": sha256_file(HERE / "host.py")},
-           "timing_note": "contended GPU (other sessions); first request of the process includes warm-up",
+           "timing_note": "GPU shared with other processes, so the times are only a rough reference; first request of the process includes warm-up",
            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "runs": results}
     Path(args.out).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     print(json.dumps(tot))

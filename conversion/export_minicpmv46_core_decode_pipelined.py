@@ -6,7 +6,7 @@ the GPU decode core holds ONLY the qwen3_5 hybrid transformer and takes `inputs_
 is exactly `Qwen3_5DecodeCore` (already in the overlay). The vision features are spliced into
 inputs_embeds on the host, so NO image-token / static-buffer wiring is needed in this graph.
 
-Run (GPU; _GPU_LOCK held):
+Run (GPU; run nothing else on the GPU meanwhile):
     coreai-models/.venv/bin/python ../coreai-models-community/conversion/export_minicpmv46_core_decode_pipelined.py [int8lin|fp16]
 """
 from __future__ import annotations

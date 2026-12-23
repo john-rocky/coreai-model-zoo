@@ -1,14 +1,13 @@
 #!/bin/zsh
 # Run the macOS build of D1OmniGate on this Mac on the stage directory, and check it against the Mac's earlier Swift run
-# (round 10's apps/D1Omni parity on the same stripped graphs) before the phone: the check that the gate app scores what
+# (the apps/D1Omni parity on the same stripped graphs) before the phone: the check that the gate app scores what
 # the library scored, row for row and bit for bit. The JIT form reads the stage's jit/ (the bytes the phone gets); the AOT
 # form reads the Mac's own h16c AOT of the same bundles ($D1_WORK/mac/aot, ./_stage.sh --mac): the app refuses an iPhone
 # AOT (.h19p.) on a Mac, so the stage's aot/ and ane/ are never opened here. --ane adds the Neural Engine stage on the
-# Mac's own ANE AOT ($D1_WORK/mac/ane: round 7's compile of the same graphs) to try the stage's code; its numbers are
+# Mac's own ANE AOT ($D1_WORK/mac/ane: an earlier compile of the same graphs) to try the stage's code; its numbers are
 # not the phone's. The bench is short (D1_BENCH_TIMED 5, 1 s rests): a dry run of the code, not a measurement.
-# Adapted from apps/KevGate/_run_mac.sh. This script takes no lock and waits for nothing: run it through
-#   <quiet tools>/quiet_wait.py -- <K>/scripts/r11_run.sh <tag> -- ./_run_mac.sh
-# (quiet_wait at the start, r7_yield stops the app while another lane's Mac timing window is open).
+# Adapted from apps/KevGate/_run_mac.sh. This script takes no lock and waits for nothing: run it through a wrapper that
+# waits at the start and stops the app while another timing run on this Mac is going.
 #   ./_run_mac.sh            D1_STAGES=assets,parity_jit,parity_aot,bench
 #   ./_run_mac.sh --ane      + ane
 #   any D1_* knob of GateRunner.swift passes through the environment

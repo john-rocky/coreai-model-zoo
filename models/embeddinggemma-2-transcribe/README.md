@@ -102,7 +102,7 @@ only).
   the host casts `hidden` to float16; the body (layers 8–11 + `embed_audio`, float16, loaded with the Neural Engine
   preferred) maps it to `soft_tokens [1, 750, 512]`. Issue the front of window i + 1 together with the body of window
   i (two bundles; never two calls of one bundle's function at once): 20 windows in a row then take 30.96 ms per
-  window against 40.04 ms for the one-bundle encoder in the same measurement window, while one window alone takes
+  window against 40.04 ms for the one-bundle encoder in the same timing run, while one window alone takes
   57.40 ms. It is not for the iPhone: on the iPhone 18 Pro the body is placed on the GPU, and two windows in flight
   take 144.0–144.6 ms per window against 58.4–60.9 ms for the one-bundle fp16 encoder in the same launch. On the 20
   fixture clips the published bundles (their MLIR debug locations removed) return hidden states and soft tokens

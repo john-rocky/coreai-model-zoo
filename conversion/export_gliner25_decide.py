@@ -328,7 +328,7 @@ def write_side_files(out_dir, snapshot, S, MMAX, dtype, ref_case, ref_inputs, re
     # Route DebertaV2Tokenizer -> XLMRobertaTokenizer for swift-transformers (as export_gliner2_pii.py does): it
     # has no DeBERTa-v2 class (AutoTokenizer.from(modelFolder:) throws unsupportedTokenizer; non-strict falls back
     # to BPE), and DeBERTa-v3's SentencePiece Unigram model is the one it runs under that name. tokenizer.json is
-    # unchanged; with it the kit's TextClassifier collates all 454 oracle cases bit-identical (_gliner25_decide/kit_r3).
+    # unchanged; with it the kit's TextClassifier collates all 454 oracle cases bit-identical.
     tcfg["tokenizer_class"] = "XLMRobertaTokenizer"
     (tok_dir / "tokenizer_config.json").write_text(json.dumps(tcfg, indent=2, ensure_ascii=False))
     ii, am, li = ref_inputs
@@ -566,7 +566,7 @@ def main():
                    "MMAX": MMAX, "relpos": args.relpos,
                    "path": "AOT .aimodelc (coreai-build macOS h16c gpu), default()" if args.aot
                    else "JIT, SpecializationOptions.from_preferred_compute_unit_kind(gpu)",
-                   "timing_note": "contended: the Mac GPU is shared with other sessions; call_ms is wall time "
+                   "timing_note": "contended: the Mac GPU is shared with other processes; call_ms is wall time "
                                   "per call, not a benchmark",
                    "env": info, "fixtures": fx_headers, "convert_times_s": convert_times,
                    "gate3": "decisions 100% equal vs the gliner2 2.0.0 fp32 oracle; max|dlogit| and max|dprob| "

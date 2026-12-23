@@ -8,8 +8,8 @@ fixture steps, cycled; the graph is static, so every call costs the same) -> ms/
 then the whole 97.6 s recording through host_loop.run (NumPy mel per chunk, embed, packing, graph,
 speaker cache) -> wall, RTF = wall / 97.6 s, and the host share (wall minus the graph calls).
 
-GPU lock: if ~/code/coreai/_GPU_LOCK is absent it is created here and removed at the end; if it is
-present (another session holds it) it is left alone and every number is marked contended.
+GPU lock file: if ~/code/coreai/_GPU_LOCK is absent it is created here and removed at the end; if it is
+present (another process holds it) it is left alone and every number is marked contended.
 Numbers go to _work/bench_mac.json.
 """
 from __future__ import annotations
@@ -91,7 +91,7 @@ def main():
     try:
         env = {"machine": sh(["sysctl", "-n", "machdep.cpu.brand_string"]),
                "macos": f"{platform.mac_ver()[0]} ({sh(['sw_vers', '-buildVersion'])})",
-               "gpu_lock": "held by another session (contended)" if contended else "taken by this run",
+               "gpu_lock": "held by another process (contended)" if contended else "taken by this run",
                "load_avg_start": os.getloadavg()}
         print(f"[bench] {env}", flush=True)
         io = np.load(WORK / "chunk_io_diarization_example_ll.npz")

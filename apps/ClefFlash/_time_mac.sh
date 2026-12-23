@@ -6,11 +6,12 @@
 # everything dropped and loaded again (--reload).
 #   ./_time_mac.sh
 #   CF_BUNDLES="clef_flash_decode_int8mix_pf64" ./_time_mac.sh
-# The lock protocol is apps/DeciderVision/_time_mac.sh's (apps/FunASRGate/_run_mac.sh's): ~/code/coreai/_GPU_LOCK
-# (COREAI_GPU_LOCK overrides) is an advisory file two conventions share — the kit's scripts/with-gpu-lock.py holds
-# flock(2) on it for the length of a command (and leaves the 0-byte file behind); the zoo's tools read its existence as
-# "held", write a tag and remove it. This script takes the flock, writes a tag line while it runs, and leaves the file
-# as it found it (a 0-byte file stays; a file that did not exist goes). Another session counts as using the GPU while
+# The lock protocol is apps/DeciderVision/_time_mac.sh's (apps/FunASRGate/_run_mac.sh's): the lock file ~/code/coreai/_GPU_LOCK
+# (COREAI_GPU_LOCK overrides) is an advisory file two conventions share — coreai-kit's scripts/with-gpu-lock.py holds
+# flock(2) on it for the length of a command (and leaves the 0-byte file behind); some of this repository's Python tools
+# (conversion/zoo_smoke.py, conversion/nemotron3_diar/bench_mac.py) read its existence as "held" and remove it when they
+# finish. This script takes the flock, writes a tag line while it runs, and leaves the file
+# as it found it (a 0-byte file stays; a file that did not exist goes). Another process counts as using the GPU while
 # it holds the flock, while the file carries a tag naming a live process, or while the GPU reads busy ("Device
 # Utilization %" >= 50 in 3 of 5 samples 1 s apart); then this script waits in 30 s steps up to CF_LOCK_WAIT s
 # (default 1800), and after that runs anyway and records "contended". The decision, the readings, a process snapshot
@@ -109,7 +110,7 @@ while True:
         state = (f"contended: after {time.time() - t0:.0f} s, flock {'free' if have else 'held'}, tag {tag!r} (live {live}), "
                  f"GPU utilization {vals}; running anyway")
         break
-    print(f"GPU in use by another session (flock {'free' if have else 'held'}, tag {tag!r}, live {live}, GPU {vals}); "
+    print(f"GPU in use by another process (flock {'free' if have else 'held'}, tag {tag!r}, live {live}, GPU {vals}); "
           f"waiting 30 s ({time.time() - t0:.0f} s so far, cap {wait_cap:.0f} s)", flush=True)
     time.sleep(30)
 rec.update({"state": state, "waited_s": round(time.time() - t0, 1), "readings": readings})

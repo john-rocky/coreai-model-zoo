@@ -1,15 +1,15 @@
 #!/bin/zsh
 # Run the macOS build of D1Gate on this Mac on the Mac's own AOT assets (h16c), short, and print its summary: the check
-# that the harness scores what the Mac's gates scored (round 5c's readout gate, round 8's picture reference), before the
-# phone. A correctness run, not a timing: it never takes the machine-wide GPU lock (~/code/coreai/_GPU_LOCK) and starts
-# only while no measurement window is open (the lock names `timing` and its holder lives) and no process holds the
-# lock file open (lsof: a kit flock); the other GPU jobs of the lanes and the GPU's utilization are recorded, not waited
-# for. Polled every 30 s for D1_LOCK_WAIT s (default 1800), then it gives up (exit 4). While the app runs, a window that
-# opens stops it (SIGSTOP within 0.2 s) until the window closes (SIGCONT): every stop is in gpu_lock.json.
+# that the harness scores what the Mac's gates scored (the readout gate, the picture reference), before the
+# phone. A correctness run, not a timing: it never takes the machine-wide GPU lock file (~/code/coreai/_GPU_LOCK) and starts
+# only while no timing run is going (the lock file names `timing` and its holder lives) and no process holds the
+# lock file open (lsof: a coreai-kit flock); other GPU jobs and the GPU's utilization are recorded, not waited
+# for. Polled every 30 s for D1_LOCK_WAIT s (default 1800), then it gives up (exit 4). If a timing run starts while the app runs, this
+# script stops the app (SIGSTOP within 0.2 s) and continues it (SIGCONT) when that run ends; every stop is in gpu_lock.json.
 # Adapted from apps/KevGate/_run_mac.sh (zoo d1-3b 4955a23).
 #   ./_run_mac.sh                  D1_STAGES=load_aot,red,e2e_images,e2e_fixture,reset on the stage directory, the 20
 #                                  text records of D1_IDS and the 3 picture records of D1_IMAGE_IDS (defaults below);
-#                                  D1_AOT = the lane's h16c decoder asset, D1_TOWER = the lane's tower bundle with
+#                                  D1_AOT = the h16c decoder asset, D1_TOWER = the tower bundle with
 #                                  D1_TOWER_ASSET=aot (its h16c asset beside it) — never the phone's h19p: the app
 #                                  refuses it on macOS
 #   ./_run_mac.sh --red            the same with an oracle_slim whose tv4_000 answer probabilities are reversed: the bar
@@ -38,7 +38,7 @@ export D1_TOWER=${D1_TOWER:-$L/exports/vision/d1_3b_vision_fp16w32} D1_TOWER_ASS
 # load_tower_aot on the Mac: the tower's h16c AOT (the phone's h19p is refused here)
 export D1_TOWER_AOT=${D1_TOWER_AOT:-$L/exports/vision_aotc/d1_3b_vision_fp16w32.h16c.aimodelc}
 # 20 text records over every source, the red arms' bases, int8mlp's worst row (tv4x_composition_holdout_12), the refused
-# request (own_email_03), multi-question requests (shared), a 1.4k-token state (long_15k); round 3b's 3 picture records
+# request (own_email_03), multi-question requests (shared), a 1.4k-token state (long_15k); the 3 picture records
 export D1_IDS=${D1_IDS:-tv4_000,tv4_001,tv4_002,tv4x_qnli_00,tv4x_paws_00,tv4x_emotion_00,tv4x_composition_holdout_12,tv4s_00,tv4s_01,semif_a3f18f3a63d45345942b,semif_0b43ea8e24e74d621f1b,semif_33d6e5da58f0fee2490d,semif_8e8c3804a3c15ebb31e3,own_ticket_01,own_email_03,own_order_06,own_fiveq_09,card_refund,card_ticket_00,long_15k}
 export D1_IMAGE_IDS=${D1_IMAGE_IDS:-img01_shapes_384x384,img06_grid_1024x768,img12_small_300x300}
 if (( RED )); then
@@ -73,7 +73,7 @@ GPU = re.compile(r"readout_gate\.py|timing\.py (run|worker)|decide\.py (check|wo
 me = os.getpid()
 
 def window():
-    """the lock's content when a live measurement window is open (quiet_wait.py's rule), else None"""
+    """the lock's content when a timing run is going, else None"""
     try:
         st = os.stat(lock)
         c = open(lock, encoding="utf-8", errors="replace").read().strip()
@@ -114,8 +114,8 @@ def reading():
             "load1": round(load1, 2), "free": not w and not lsof}
 
 rec = {"lock": lock, "started": time.strftime("%Y-%m-%d %H:%M:%S %Z"),
-       "policy": "a correctness run: start only while no measurement window is open and no process holds the lock; never "
-                 "take it; a window that opens while the app runs stops it (SIGSTOP) until it closes (SIGCONT)"}
+       "policy": "a correctness run: start only while no timing run is going and no process holds the lock; never "
+                 "take it; a timing run that starts while the app runs stops it (SIGSTOP) until that run ends (SIGCONT)"}
 t0 = time.time()
 waits = []
 while True:
@@ -126,12 +126,12 @@ while True:
     if time.time() - t0 >= wait_cap:
         rec.update({"state": f"not free after {time.time() - t0:.0f} s: not run", "waits": waits})
         json.dump(rec, open(f"{out}/gpu_lock.json", "w"), indent=1)
-        print(f"not free after {time.time() - t0:.0f} s (window {r['window']!r}, lsof {len(r['lsof'])}): not running", flush=True)
+        print(f"not free after {time.time() - t0:.0f} s (timing run {r['window']!r}, lsof {len(r['lsof'])}): not running", flush=True)
         sys.exit(4)
-    print(f"waiting 30 s: window {r['window']!r}, lsof {len(r['lsof'])} ({time.time() - t0:.0f} s so far, cap {wait_cap:.0f} s)", flush=True)
+    print(f"waiting 30 s: timing run {r['window']!r}, lsof {len(r['lsof'])} ({time.time() - t0:.0f} s so far, cap {wait_cap:.0f} s)", flush=True)
     time.sleep(30)
 rec.update({"state": f"free after {time.time() - t0:.0f} s", "waited_s": round(time.time() - t0, 1), "waits": waits})
-print(f"no window, lock not held ({rec['state']}; other GPU jobs {len(r['gpu_jobs'])}, util {r['gpu_util']}, load {r['load1']}): "
+print(f"no timing run, lock not held ({rec['state']}; other GPU jobs {len(r['gpu_jobs'])}, util {r['gpu_util']}, load {r['load1']}): "
       f"running the app", flush=True)
 during, stops = [], []
 t1 = time.time()
@@ -156,11 +156,11 @@ with open(f"{out}/app.stdout", "w") as so:
             os.kill(p.pid, signal.SIGSTOP)
             stopped_at = time.time()
             stops.append({"window": w[:120], "stop": time.strftime("%H:%M:%S"), "t_s": round(stopped_at - t1, 1)})
-            print(f"window opened ({w[:80]}): app stopped", flush=True)
+            print(f"timing run started ({w[:80]}): app stopped", flush=True)
         elif not w and stopped_at is not None:
             os.kill(p.pid, signal.SIGCONT)
             stops[-1].update({"cont": time.strftime("%H:%M:%S"), "stopped_s": round(time.time() - stopped_at, 1)})
-            print(f"window closed: app continued after {time.time() - stopped_at:.0f} s", flush=True)
+            print(f"timing run ended: app continued after {time.time() - stopped_at:.0f} s", flush=True)
             stopped_at = None
         if now - last_reading >= 10:
             rr = reading()
@@ -173,7 +173,7 @@ rec.update({"app_exit": p.returncode, "app_s": round(time.time() - t1, 1), "duri
             "stopped_s_total": round(sum(s.get("stopped_s", 0) for s in stops), 1),
             "finished": time.strftime("%Y-%m-%d %H:%M:%S %Z")})
 json.dump(rec, open(f"{out}/gpu_lock.json", "w"), indent=1)
-print(f"app exit {p.returncode} after {rec['app_s']} s; stopped by windows {len(stops)} times, {rec['stopped_s_total']} s; "
+print(f"app exit {p.returncode} after {rec['app_s']} s; stopped by timing runs {len(stops)} times, {rec['stopped_s_total']} s; "
       f"readings while it ran: {len(during)}", flush=True)
 sys.exit(0 if p.returncode == 0 else 1)
 PY

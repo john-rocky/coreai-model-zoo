@@ -10,7 +10,7 @@ Static layout (fixed-buffer / async convention):
   -> preds  [1, 378, 4]             speaker activity; host reads spkcache-preds [0:spkcache_len]
                                     and chunk-preds [188 : 188+chunk_pe_len].
 
-Run (MAIN coreai-models venv; _GPU_LOCK for the engine gate):
+Run (MAIN coreai-models venv; run nothing else on the GPU during the engine gate):
     coreai-models/.venv/bin/python export_sortformer.py [--dtype float16] [--skip-export]
 """
 from __future__ import annotations

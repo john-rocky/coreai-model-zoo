@@ -9,7 +9,7 @@ and fills the gap.
 It is **dry-run by default**: it prints exactly what it would do and exits. Gating a model
 runs the engine and an fp32 oracle, which loads the machine — pass `--run` only when nothing
 else needs it. `--run` also refuses to start while the shared Mac-GPU lock is held, so a
-parallel session measuring energy or throughput is not disturbed.
+parallel process measuring energy or throughput is not disturbed.
 
     python3 conversion/backfill_gate_transcripts.py              # the plan
     python3 conversion/backfill_gate_transcripts.py --run        # do it
@@ -144,7 +144,7 @@ def main() -> None:
 
     lock = gpu_lock()
     if lock.exists():
-        sys.exit(f"\nthe shared GPU lock is held ({lock}) — another session is using the machine.\n"
+        sys.exit(f"\nthe shared GPU lock is held ({lock}) — another process is using the machine.\n"
                  "  Gating now would perturb its measurements. Wait, or clear the lock if stale.")
 
     failures = []

@@ -53,7 +53,7 @@ The iOS cliff is a real raise site: `raise ValueError("Model 'gemma3' does not s
 variant")` at `export/pipeline.py:150`, reached only after `AutoConfig` has read the
 checkpoint. `export` is convert-only — no `AIModel.load`, no `SpecializationOptions`
 anywhere in `export/pipeline.py` — so it does not need the GPU. Running the
-*bundle* does, which is why `verify` checks the `_GPU_LOCK` file and `export` does not.
+*bundle* does, which is why `verify` checks the lock file named by `GPU_LOCK` in `coreai_verify.py` and `export` does not.
 
 | log | what it shows |
 |---|---|

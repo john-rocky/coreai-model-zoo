@@ -30,14 +30,14 @@ listed; each compiled asset's `*.mpsgraph` files are read for their region names
 `ane --graphs tower --tower <another tower bundle> --tower-gate <its gate> --no-control --tag <t>` probes one graph.
 
 Never the JIT: only compiled `.aimodelc` assets are loaded. Every asset this script compiles shares the source
-`.aimodel` with a shipped GPU asset, and the Python runtime names its cache entry by the asset's main.hash (round 5a's
+`.aimodel` with a shipped GPU asset, and the Python runtime names its cache entry by the asset's main.hash (a
 trap: an entry made by another asset of the same name runs that asset's graph, silently). So before a probe asset is
 loaded, an entry under its main.hash that holds another asset is renamed aside (`<hash>__aside_r6a_<label>`); after
 the run the entry's manifest.plist sha256 set is checked against the probe asset's, the probe's entry is renamed
-`<hash>__probe_r6a_<label>` (removed at the round's close, by name) and the aside entry gets its name back. A compile
-that runs past its limit (`--compile-limit`, counted only while no measurement window is open) is killed and recorded.
+`<hash>__probe_r6a_<label>` (removed at the end, by name) and the aside entry gets its name back. A compile
+that runs past its limit (`--compile-limit`, counted only while no timing run is going) is killed and recorded.
 The transcript opens with the rules (the subsets, what is compared, the words a result maps to) before any compile.
-The GPU is shared with other sessions: every ms here is a contended reference value, never the ladder.
+The GPU is shared with other processes: every ms here is only a rough reference, not a speed result.
 
     cd conversion/d1
     export DEVELOPER_DIR=/Applications/Xcode-27.0.0-RC.app/Contents/Developer PY=<coreai-models venv>/bin/python
@@ -183,8 +183,8 @@ def window() -> str | None:
 
 
 def run_limited(cmd: list[str], limit_s: float, stdout_path: Path, stderr_path: Path, env: dict | None = None) -> dict:
-    """Run cmd with stdout / stderr to files; kill it when it has run `limit_s` seconds outside measurement windows,
-    or when the data volume's free space falls under MIN_FREE_BYTES. A window's guard stops this whole job tree
+    """Run cmd with stdout / stderr to files; kill it when it has run `limit_s` seconds outside timing runs,
+    or when the data volume's free space falls under MIN_FREE_BYTES. The wrapper of a timing run stops this whole job tree
     (this driver too), so a poll gap longer than STOP_GAP_S is stopped time and does not count, nor does time seen
     with a window open."""
     t0 = time.monotonic()
@@ -953,8 +953,8 @@ def static_cmd(args) -> int:
            "rows": [{k: v for k, v in r.items() if k != "ids"} | {"tokens": len(r["ids"]),
                                                                   "calls": -(-len(r["ids"]) // dec.S)} for r in rows],
            "oracle": {"path": str(oracle_path), "sha256": sha256_file(oracle_path)}, "work": str(work),
-           "tag": args.tag, "note": args.note, "gpu": "shared with other sessions: every ms is a contended reference "
-                                                    "value, never the ladder's"}
+           "tag": args.tag, "note": args.note, "gpu": "shared with other processes: every ms is only a rough "
+                                                    "reference, not a speed result"}
     open_transcript(out, doc)
     doc["environment"] = env_record()
     doc["asset_tree"] = {k: v for k, v in asset_tree(asset).items() if k != "graph_strings"}
@@ -1070,9 +1070,9 @@ def main() -> int:
         sp.add_argument("--decoder-gate", default=str(DECODER_GATE))
         sp.add_argument("--work", default=str(LANE / "readout" / f"r6a_{wd}"), help="the workers' records and arrays")
         sp.add_argument("--compile-limit", type=float, default=COMPILE_LIMIT_S,
-                        help="seconds a compile may run outside measurement windows before it is killed")
+                        help="seconds a compile may run outside timing runs before it is killed")
         sp.add_argument("--run-limit", type=float, default=RUN_LIMIT_S,
-                        help="seconds a worker process may run outside measurement windows before it is killed")
+                        help="seconds a worker process may run outside timing runs before it is killed")
     w = sub.add_parser("worker")
     w.add_argument("--spec", required=True)
     args = ap.parse_args()

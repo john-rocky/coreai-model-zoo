@@ -20,7 +20,7 @@ Four roots, each overridable by an environment variable:
                     fallbacks, in that order)
 
 `ZOO_SMOKE` (ad-hoc gates, default `<repo>/_smoke`) and `ZOO_GPU_LOCK` (the
-advisory Mac-GPU lock shared by parallel sessions) follow the same rule.
+advisory lock file that keeps parallel Mac-GPU jobs apart) follow the same rule.
 
 Records (export manifests, gate records, fixtures) are published next to the
 bundles they describe, so a path goes into one through `record_path` /
@@ -108,7 +108,7 @@ def smoke_dir() -> Path:
 
 
 def gpu_lock() -> Path:
-    """Advisory lock file serializing Mac-GPU work across parallel sessions."""
+    """Advisory lock file serializing Mac-GPU work across parallel processes."""
     return _env_path("ZOO_GPU_LOCK", work_path("_GPU_LOCK"))
 
 

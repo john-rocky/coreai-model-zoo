@@ -7,11 +7,12 @@
     $PY conversion/d1_omni/zoo_transcripts.py --check    # rebuild, compare, run the controls; write
                                                          # <work>/results/zoo_fixtures_check.json; exit 1 on FAIL
 
-Each transcript is a summary of the lane's gate records ($ZOO_WORK_ROOT/_d1_omni/results/..., "the lane"): what was
-gated, the source files (path in the lane, bytes, sha256), the bar, the status, and the summary numbers. The numbers are
+Each transcript is a summary of the gate records in the work directory ($ZOO_WORK_ROOT/_d1_omni/results/...; the transcripts
+call that directory "the lane"): what was
+gated, the source files (path in the work directory, bytes, sha256), the bar, the status, and the summary numbers. The numbers are
 computed here from the source files' per-row (per-image, per-clip, per-call) values, the way the gate scripts compute
 them (conversion/d1_omni/_metrics.py, timing_run.py `stats`), and checked against the summary each source file wrote;
-the per-row values stay in the lane files the sources list names. No model runs here.
+the per-row values stay in the files the sources list names. No model runs here.
 
   eager            the re-authored modules in fp32 torch on the CPU against the publisher's code (decision graph,
                    L4096's key blocks, vision tower, audio tower and mel), the host rows and resize in NumPy, the
@@ -19,19 +20,19 @@ the per-row values stay in the lane files the sources list names. No model runs 
   runtime-decide   the shipped decision graph (fp16, stripped, AOT h16c) at L64 ... L4096 on the Mac GPU against the
                    publisher's fp32 model, and the stripped vs unstripped comparison
   runtime-vision   the vision graph's prefix and the image rows end to end (vision fp16 -> decision fp16)
-  runtime-audio    the audio graph's prefix per clip bucket and the audio rows end to end, routed by the round-10
+  runtime-audio    the audio graph's prefix per clip bucket and the audio rows end to end, routed by the 256 / 512
                    buckets and by host.ALL_BUCKETS (L64 / L128 included)
   swift            the Swift host (apps/D1Omni): token rows, parity against the Python runtime (AOT and the .aimodel),
                    the media path, the L1024 probe, the small buckets
   strip            the debug-location strip of every shipped bundle (op counts, bytes, hashes, the byte scans) and the
                    compiles of the stripped bundles
-  timing-mac       time per decision on the Mac GPU in measurement windows (Python runtime and Swift host), medians
+  timing-mac       time per decision on the Mac GPU in timing runs (Python runtime and Swift host), medians
                    recomputed from the per-call samples
   forms            every form measured on the way (precision x compute unit x bucket): its gate and its time
-  iphone           round 11 on the iPhone 18 Pro (the gate app apps/D1OmniGate): parity of the .aimodel (JIT) and
+  iphone           the runs on the iPhone 18 Pro (the gate app apps/D1OmniGate): parity of the .aimodel (JIT) and
                    the h19p compiles on a subset of the fixture, one decision's ms recomputed from the samples, the
                    loads, the L4096 compile killed at the per-process memory limit, the Neural Engine attempts, the
-                   hold and the transfer (round 14)
+                   hold and the transfer
 
 Records the HF repository does not publish are named nowhere here: an item that names one (a row id, a per-source
 aggregate of a source with no public record) is dropped by stage_hf.Scrub, and local paths become tokens. --check also
@@ -579,7 +580,7 @@ def t_timing_mac() -> dict:
     out["python_runtime"]["round7_two_windows"] = {"rule": "results/timing/ranking_rule.md (+ addendum 1): score = the mean "
                                                            "of the two windows' medians", "workloads": py}
     b.note("results/timing/ranking_rule.md")
-    # round 12: one window, the stripped buckets incl. L64 / L128
+    # one run, the stripped buckets incl. L64 / L128
     r12 = b.load("results/timing/ranking_r12.json")
     m12 = b.load("results/timing/run5_r12_main.json")
     out["windows"]["run5_r12"] = window(b.load("results/timing/run5_r12_window.json"))
@@ -596,7 +597,7 @@ def t_timing_mac() -> dict:
     out["python_runtime"]["round12_one_window"] = {"rule": "results/timing/ranking_rule_r12.md: score = the window's "
                                                             "median", "workloads": py12}
     b.note("results/timing/ranking_rule_r12.md")
-    # Swift host: round 8 (text, two windows), round 9 (media, one window)
+    # Swift host: text (two runs), media (one run)
     r8 = b.load("results/timing/ranking_r8.json")
     swift8 = {}
     s8 = {"run1": b.load("results/timing/run3_swift_run1.json"), "run2": b.load("results/timing/run3_swift_run2.json")}
@@ -689,7 +690,7 @@ def t_forms() -> dict:
                 gates[rel] = gate_brief(b, rel)
             timing.setdefault(row["form"], {})[w] = {"score_ms": row["score_ms"], "parity_json": rel,
                                                      "ship_candidate": row["ship_candidate"]}
-    for L in (512, 1024, 2048, 4096):  # gated precisions that the round-7 windows timed under other names
+    for L in (512, 1024, 2048, 4096):  # gated precisions that the r7-set runs timed under other names
         for p in ("wfp16", "fp16"):
             rel = f"results/runtime_{p}_L{L}_gpu.json"
             if rel not in gates:
@@ -736,7 +737,7 @@ def t_forms() -> dict:
                          "(2026-10-08: the fastest form that passes)"}
 
 
-# =========================================================================== iPhone (round 11)
+# =========================================================================== iPhone
 def close(a, b, tol: float = 1e-9) -> bool:
     return a == b or (a is not None and b is not None and abs(a - b) <= tol * max(1.0, abs(b)))
 
@@ -993,7 +994,7 @@ def path_of(name: str) -> Path:
 
 def scans(texts: dict[str, str]) -> dict:
     """The published files must not hold a local path, the user name, an unpublished id or the
-    measured-only material; round 14 adds the measured-only speech corpus's name and the tilde-slash home shorthand
+    measured-only material; they also cover the measured-only speech corpus's name and the tilde-slash home shorthand
     (stage_hf's --final needles)."""
     scrub = scrubber()
     home, user = str(Path.home()), Path.home().name

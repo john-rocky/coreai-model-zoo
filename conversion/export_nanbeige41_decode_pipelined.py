@@ -26,8 +26,7 @@ Run:  cd ~/code/coreai/coreai-models && .venv/bin/python \
           ../coreai-models-community/conversion/export_nanbeige41_decode_pipelined.py \
           int4hu --head-sym
       # smoke first:  ... int8hu --head-sym --num-layers 4
-GPU exclusivity: grab the community-repo _GPU_LOCK; this is GPU-gated behind any
-running diffgemma / coder-next export.
+GPU exclusivity: run nothing else on the GPU meanwhile.
 
 Nanbeige4.2-3B (`model_type: "nanbeige"`) reuses the same physical Llama blocks
 twice, with a norm after each pass and disjoint 22-layer cache ranges. Its pinned

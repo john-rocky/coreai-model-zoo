@@ -8,7 +8,7 @@
 #                                    com.daisukemajima.d1demo with the capability and fetches its profile (the team's
 #                                    wildcard profile cannot carry the key: apps/D1Gate README, "Signing")
 #   ./_build.sh --mac                macOS (arm64)                  -> _work/app_path_mac.txt
-# A Mac measurement window (~/code/coreai/_GPU_LOCK naming `timing`, its holder alive) is waited out first, in 30 s steps,
+# A timing run on this Mac (the lock file ~/code/coreai/_GPU_LOCK names `timing`, its holder alive) is waited out first, in 30 s steps,
 # for at most D1_BUILD_WAIT_CAP s (default 2400; then exit 4 without building). D1_BUILD_JOBS (default 4) caps
 # xcodebuild's parallel jobs. The library's Package.resolved is put back if package resolution rewrote it, and the md5 of
 # every other file of ../D1 is compared before and after (the library is read, never changed). Derived data, package
@@ -47,9 +47,9 @@ window() {
 t0=$SECONDS
 while window; do
   if (( SECONDS - t0 >= ${D1_BUILD_WAIT_CAP:-2400} )); then
-    echo "[$(date '+%H:%M:%S')] a measurement window is still open after $((SECONDS - t0)) s: not building"; exit 4
+    echo "[$(date '+%H:%M:%S')] a timing run is still going after $((SECONDS - t0)) s: not building"; exit 4
   fi
-  echo "[$(date '+%H:%M:%S')] waiting: a measurement window is open ($(head -c 120 $LOCK))"
+  echo "[$(date '+%H:%M:%S')] waiting: a timing run is going ($(head -c 120 $LOCK))"
   sleep 30
 done
 

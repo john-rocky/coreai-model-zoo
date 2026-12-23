@@ -18,24 +18,24 @@ tokenizer, the row form, the AOT graph in its chunk order (direct, and the share
             G1 ids / row ids / decide / opts / keys = the oracle's on every row;
             G2 the bar of the readout gate (argmax per question = the oracle's outside near-ties, max |dp| <= 0.02
                over every option, mean over records of the record's mean |dp| <= 0.002; finite; the reset re-run);
-            G3 Swift vs Python on the same AOT asset: each row's hidden sha256 vs the readout gate's hidden rows (which
-               round 5 showed equal to decide.py's, bit for bit), p vs the Python host's p (decide.py check), the
+            G3 Swift vs Python on the same AOT asset: each row's hidden sha256 vs the readout gate's hidden rows (equal
+               to decide.py's, bit for bit), p vs the Python host's p (decide.py check), the
                answers' json.dumps vs the Python host's, byte for byte; shared = direct
   negative  one word of one question's instructions changed -> `kev rows` on it: G1 must go red
   jit       `kev fixture --asset jit` (the .aimodel specialized by Swift) vs the AOT pass on the same records
   longrow   the graph's longest rows (diagnosis, not part of the gate): a fixture of rows of about 3,000 and 4,030 -
             4,080 tokens built from the fixture's own long states, the author's fp32 oracle on it (oracle_kev.py, with
             the hidden rows kept), the Python graph run (decide.Kev) and the Swift pass -> results/longrow_<model>.json
-  timing    `_time_mac.sh`'s window -> results/swift_timing_r7.json, beside round 5's Python numbers
+  timing    `_time_mac.sh`'s run -> results/swift_timing_r7.json, beside the Python numbers of timing_r5.json
 
-Round 15 (a dynamic-S bundle, round 14's `query_len_range` with `query_len_multiple` q): `score --bundle` reads the
+A dynamic-S bundle (`query_len_range` with `query_len_multiple` q): `score --bundle` reads the
 bundle's call plan (host.graph_shape / plan) and checks every pass's call lengths against it. Its shared prefix is cut
 at other places than the direct run, so its hidden rows are not the direct run's: G3 then compares the Swift shared
 rows with the Python reference's shared rows (`--shared-gate-fixture` / `--shared-gate-heldout`: readout_gate.py
 --shared of the same asset; the shared p and answers with decide.py check --shared), and G2 adds the shared p's bar.
 `--swift-dir` (before the command) moves the Swift work directory (the binary `<dir>/.build/release/kev`, `<dir>/gate`,
 `<dir>/longrow`; `--bin` names another binary); `negative --out`, `longrow-python / longrow-score --bundle --tag` and
-`pytime --warm` (Kev.warm_up before the items) keep a round's records apart from round 7's.
+`pytime --warm` (Kev.warm_up before the items) keep these records apart from the default ones.
 
 Run from conversion/kev with the shared venv (`longrow-oracle` with the oracle venv):
     PY=~/code/coreai/coreai-models/.venv/bin/python
@@ -85,7 +85,7 @@ CHECKPOINTS = {"kev-0.8b": ("jaredpalmer/kev-0.8b@788ddbdd65715bb03a56788c822f6c
                "kev-4b": ("jaredpalmer/kev-4b@591dcb5bd6d05eb0b5131ea6608f93f10243335c",
                           "Qwen/Qwen3.5-4B-Base@1001bb4d826a52d1f399e183466143f4da7b741b")}
 LONGROW = LANE / "fixtures" / "longrow.json"
-SHARED_GATES: dict = {}   # round 15: (model, set) -> readout_gate.py --shared transcript of a dynamic-S bundle
+SHARED_GATES: dict = {}   # (model, set) -> readout_gate.py --shared transcript of a dynamic-S bundle
 LONGROW_ORACLE = {"kev-0.8b": LANE / "oracle" / "longrow", "kev-4b": LANE / "oracle_4b" / "longrow"}
 
 
@@ -361,7 +361,7 @@ def score_set(model: str, set_name: str, sw_path: Path, only: list[str] | None =
     import host
     sw = json.loads(sw_path.read_text())
     oracle = {r["id"]: r for r in json.loads(ORACLES[(model, set_name)].read_text())["records"]}
-    if only:   # round 15: a subset of the records (a short window's pass)
+    if only:   # a subset of the records (a short pass)
         oracle = {i: oracle[i] for i in only}
     gate = json.loads(GATES[(model, set_name)].read_text())
     gate_rows = {(r["id"], r["q"]): r for r in gate["runs"] if r.get("variant", "base") == "base"}
@@ -375,7 +375,7 @@ def score_set(model: str, set_name: str, sw_path: Path, only: list[str] | None =
     dyn = shape["dynamic"]
     sgate_path = SHARED_GATES.get((model, set_name)) if dyn else None
     sgate_rows, sgate_npz = {}, {}
-    if sgate_path:   # round 15: readout_gate.py --shared of the same asset (the Python reference's shared rows)
+    if sgate_path:   # readout_gate.py --shared of the same asset (the Python reference's shared rows)
         sgate = json.loads(sgate_path.read_text())
         sgate_rows = {(r["id"], r["q"]): r for r in sgate["runs"] if r.get("variant", "base") == "base"}
         sgate_npz = {p["shard"]: p["npz"] for p in sgate["processes"] if "shard" in p}
@@ -400,7 +400,7 @@ def score_set(model: str, set_name: str, sw_path: Path, only: list[str] | None =
         mf_ans += model_free[rid].get("answers_json_from_oracle_p") == json.dumps(o["response"]["answers"])
         mf_out += model_free[rid].get("output_tokens_from_oracle_p") == o["response"]["usage"]["output_tokens"]
         e = e2e[rid]
-        if "direct" in s and "call_lengths" in s["direct"]:   # round 15: the calls = host.plan's
+        if "direct" in s and "call_lengths" in s["direct"]:   # the calls = host.plan's
             plan_eq["records"] += 1
             Ts = [len(q["row_ids"]) for q in o["questions"]]
             plan_eq["direct"] += s["direct"]["call_lengths"] == [c for T in Ts for c in lengths(T)]
@@ -433,7 +433,7 @@ def score_set(model: str, set_name: str, sw_path: Path, only: list[str] | None =
                 row.update({"shared_hidden_bit_equal_direct": bool(r["shared_hidden_bit_equal_direct"]),
                             "shared_p_bit_equal_direct": bool(r["shared_p_bit_equal_direct"]),
                             "shared_p_bit_equal_python_host_shared": bool(ps_py is not None and np.array_equal(ps_sw.view(np.uint32), ps_py.view(np.uint32)))})
-                if "prepared_p_bits" in r:   # round 15: the prepared state = the shared run (Swift), = Python's prepared p
+                if "prepared_p_bits" in r:   # the prepared state = the shared run (Swift), = Python's prepared p
                     pp_py = np.asarray(er["p_host_prepared"], np.float32) if "p_host_prepared" in er else None
                     row.update({"prepared_hidden_bit_equal_shared": bool(r["prepared_hidden_bit_equal_shared"]),
                                 "prepared_p_bit_equal_shared": bool(r["prepared_p_bit_equal_shared"]),
@@ -441,7 +441,7 @@ def score_set(model: str, set_name: str, sw_path: Path, only: list[str] | None =
                                 "prepared_p_bit_equal_python_prepared": (bool(np.array_equal(np.asarray(r["prepared_p_bits"], np.uint32),
                                                                                              pp_py.view(np.uint32)))
                                                                          if pp_py is not None else None)})
-                if (rid, k) in sgate_rows:   # round 15: the shared rows of the Python reference (same asset, same plan)
+                if (rid, k) in sgate_rows:   # the shared rows of the Python reference (same asset, same plan)
                     gs = sgate_rows[(rid, k)]
                     znpz = sgate_npz[gs["shard"]]
                     if znpz not in npzs:
@@ -499,7 +499,7 @@ def score_set(model: str, set_name: str, sw_path: Path, only: list[str] | None =
               "G3_p": summ["G3_p_bit_equal_python_host"] == n_rows,
               "G3_answers": ans_eq == n_rec and usage_eq == n_rec}
     pr_rows = [r for r in rows_out if "prepared_hidden_bit_equal_shared" in r]
-    if pr_rows:   # round 15: the prepared state
+    if pr_rows:   # the prepared state
         py_pr = [r for r in pr_rows if r["prepared_p_bit_equal_python_prepared"] is not None]
         pr_recs = [x for x in sw["records"] if "prepared" in x]
         summ["G4_prepared"] = {"rows": len(pr_rows),
@@ -521,7 +521,7 @@ def score_set(model: str, set_name: str, sw_path: Path, only: list[str] | None =
     if "swift_shared" in bars and not dyn:
         checks["G3_shared"] = (summ["G3_shared_hidden_bit_equal_direct"] == n_rows and summ["G3_shared_p_bit_equal_direct"] == n_rows
                                and summ["G3_shared_answers_json_equal_direct"] == n_rec)
-    elif "swift_shared" in bars:   # round 15: shared = the Python reference's shared run, and on the oracle's bar
+    elif "swift_shared" in bars:   # shared = the Python reference's shared run, and on the oracle's bar
         sh_rows = [r for r in rows_out if "shared_hidden_sha256_equal_python_shared" in r]
         summ.update({"G3_shared_hidden_sha256_equal_python_shared": f"{sum(r['shared_hidden_sha256_equal_python_shared'] for r in sh_rows)}/{len(sh_rows)}",
                      "G2_shared_bar_pass": bool(bars["swift_shared"]["pass"])})
@@ -555,10 +555,10 @@ def package_record() -> dict:
 
 
 def cmd_score(args) -> int:
-    if args.bundle:   # round 11: another form of the same checkpoint, scored against its own gate / e2e transcripts
+    if args.bundle:   # another form of the same checkpoint, scored against its own gate / e2e transcripts
         BUNDLES[args.model] = Path(args.bundle).expanduser().resolve()
         for set_name, g in (("fixture", args.shared_gate_fixture), ("heldout", args.shared_gate_heldout)):
-            if g:   # round 15
+            if g:
                 SHARED_GATES[(args.model, set_name)] = Path(g).expanduser().resolve()
         for set_name, g, e in (("fixture", args.gate_fixture, args.e2e_fixture), ("heldout", args.gate_heldout, args.e2e_heldout)):
             if g:
@@ -617,7 +617,7 @@ def cmd_negative(args) -> int:
     path = SWIFT / "gate" / "negative_records.json"
     path.write_text(json.dumps({"records": [changed, recs[NEGATIVE_RECORD]]}, ensure_ascii=False) + "\n")
     rows = {r["id"]: r for r in []}
-    if getattr(args, "bundle", None):   # round 15
+    if getattr(args, "bundle", None):
         BUNDLES["kev-0.8b"] = Path(args.bundle).expanduser().resolve()
     out = run_rows("kev-0.8b", "fixture", records=path, tag="negative")
     oracle = {r["id"]: r for r in json.loads(ORACLES[("kev-0.8b", "fixture")].read_text())["records"]}[NEGATIVE_RECORD]
@@ -811,7 +811,7 @@ def cmd_longrow_score(args) -> int:
 
 # --------------------------------------------------------------------------- timing
 def cmd_pytime(args) -> int:
-    """The Python reference's two same-window items (timing.py's protocol): tv4_000:q0 and own_m01's first 5 questions
+    """The Python reference's two same-run items (timing.py's protocol): tv4_000:q0 and own_m01's first 5 questions
     shared, one warm-up each, then --reps decisions."""
     import asyncio
     import time
@@ -836,7 +836,7 @@ def cmd_pytime(args) -> int:
     async def go():
         doc["load_cold"] = await e.load()
         doc["load_warm"] = await e.load()
-        if args.warm:   # round 15: every call length of the plan once before the items
+        if args.warm:   # every call length of the plan once before the items
             doc["warm_up"] = await e.warm_up()
         items = []
         for name, req, shared in (("tv4_000:q0", timing.sub_request(recs["tv4_000"]["request"], [0]), False),
@@ -902,13 +902,13 @@ def cmd_timing(args) -> int:
                          "python_load_s": [d["load_cold"]["seconds"], d["load_warm"]["seconds"]]})
     doc = {"schema": "kev-swift-timing/1", "generated_at": now(),
            "what": "the Swift host's decision latency (`kev time`, Release, AOT .aimodelc, SpecializationOptions.default): "
-                   "latency_ms = state resets + graph calls + the float64 head (decide.py's latency_ms), A B A B processes in "
-                   "one _GPU_LOCK window; beside round 5's Python numbers (a different window: reference only) and, when "
-                   "present, the Python reference's two items run in the same window",
+                   "latency_ms = state resets + graph calls + the float64 head (decide.py's latency_ms), A B A B processes "
+                   "back to back, with no other GPU job; beside the earlier Python numbers (a different run: reference only) and, when "
+                   "present, the Python reference's two items timed in the same run",
            "window": window, "raw": {"dir": str(run_dir), "files": sorted(p.name for p in run_dir.iterdir())},
            "binary_sha256": sha256_file(BIN), "summary": summary, "table": table, "python_same_window": same,
            "python_r5": {"file": str(RESULTS / "timing_r5.json"), "window": r5["window"].get("lock"), "contended": r5.get("contended"),
-                         "note": "round 5's window (21:45-22:17, CPU saturated by other lanes): a different window, reference only"}}
+                         "note": "the Python timing in timing_r5.json: a different run, reference only"}}
     out = Path(args.out)
     out.write_text(json.dumps(doc, indent=1) + "\n")
     for t in table:
@@ -919,12 +919,12 @@ def cmd_timing(args) -> int:
         else:
             print(t)
     for s in same:
-        print("same window:", s)
+        print("same run:", s)
     print(f"-> {out}")
     return 0
 
 
-# --------------------------------------------------------------------------- round 11: forms in one timing window
+# --------------------------------------------------------------------------- forms in one timing run
 R11_ITEMS = (("single", "tv4_000:q0", None), ("single", "own_j03:q0", None), ("single", "own_L02:q0", None),
              ("single", "own_L01:q2", None), ("multi", "b_m01_first5", "direct"), ("multi", "b_m01_first5", "shared"),
              ("multi", "c_m01_all8", "direct"), ("multi", "c_m01_all8", "shared"), ("multi", "d_L02_all4", "direct"),
@@ -937,7 +937,7 @@ R11_RULES = {"candidates": "the forms that passed round 11's full gate (fixture 
 
 
 def summarize_forms(procs: list[dict]) -> dict:
-    """timing.summarize per form label (the `--model-label` of `kev time`), in the window's order, with each process's
+    """timing.summarize per form label (the `--model-label` of `kev time`), in the run's order, with each process's
     median graph ms per call over its one-question decisions."""
     import numpy as np
 
@@ -984,7 +984,7 @@ def r11_item(m: dict, item: tuple) -> dict:
 
 
 def r11_rank(summary: dict, chunks: dict, candidates: list[str], base: str = "U16") -> dict:
-    """The fixed ranking rules (R11_RULES) on one window's summary."""
+    """The fixed ranking rules (R11_RULES) on one run's summary."""
     import functools
     b = summary[base]
     ratios, excluded = {}, {}
@@ -1054,8 +1054,8 @@ def cmd_timing_r11(args) -> int:
         u16_check = {"tv4_000_q0_median_per_process": meds, "spread": max(meds) / min(meds) - 1,
                      "within_5pct": max(meds) / min(meds) - 1 <= 0.05}
     doc = {"schema": "kev-r11-swift-timing/1", "generated_at": now(), "run_dir": str(run_dir), "window": window,
-           "what": "round 11: the Swift host's decision latency (`kev time`, Release, AOT .aimodelc, SpecializationOptions.default) "
-                   "per GDN-scan form x S, the forms A B C ... A B C ... in one _GPU_LOCK window, 2 processes x 10 decisions "
+           "what": "the Swift host's decision latency (`kev time`, Release, AOT .aimodelc, SpecializationOptions.default) "
+                   "per GDN-scan form x S, the forms A B C ... A B C ... back to back with no other GPU job, 2 processes x 10 decisions "
                    "per item; then the JIT processes (.aimodel specialized by Swift) and the Python reference",
            "binary_sha256": sha256_file(BIN), "summary": summary, "chunk": chunks, "ranking": rank, "u16_processes": u16_check,
            "clean": clean, "files_in_medians": files,
@@ -1087,9 +1087,9 @@ def cmd_timing_r11(args) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--swift-dir", help="round 15: the Swift work directory (default <work>/_kev/swift): its "
+    ap.add_argument("--swift-dir", help="the Swift work directory (default <work>/_kev/swift): its "
                                         ".build/release/kev, gate/ and longrow/")
-    ap.add_argument("--bin", help="round 15: the kev binary (default <swift dir>/.build/release/kev)")
+    ap.add_argument("--bin", help="the kev binary (default <swift dir>/.build/release/kev)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("render")
     s = sub.add_parser("score")
@@ -1097,43 +1097,43 @@ def main() -> int:
     s.add_argument("--fixture")
     s.add_argument("--heldout")
     s.add_argument("--transcript")
-    s.add_argument("--bundle", help="round 11: another bundle of --model; then the --gate-* / --e2e-* transcripts of it")
+    s.add_argument("--bundle", help="another bundle of --model; then the --gate-* / --e2e-* transcripts of it")
     s.add_argument("--gate-fixture")
     s.add_argument("--gate-heldout")
     s.add_argument("--e2e-fixture")
     s.add_argument("--e2e-heldout")
-    s.add_argument("--records", help="round 15: score only these records (comma list; a short window's pass)")
-    s.add_argument("--shared-gate-fixture", help="round 15: readout_gate.py --shared of the bundle (dynamic S)")
-    s.add_argument("--shared-gate-heldout", help="round 15: the same for the held-out set")
+    s.add_argument("--records", help="score only these records (comma list; a short pass)")
+    s.add_argument("--shared-gate-fixture", help="readout_gate.py --shared of the bundle (dynamic S)")
+    s.add_argument("--shared-gate-heldout", help="the same for the held-out set")
     ng = sub.add_parser("negative")
-    ng.add_argument("--out", help="round 15: the record (default results/swift_negative_control.json)")
-    ng.add_argument("--bundle", help="round 15: the bundle whose tokenizer `kev rows` reads")
+    ng.add_argument("--out", help="the record (default results/swift_negative_control.json)")
+    ng.add_argument("--bundle", help="the bundle whose tokenizer `kev rows` reads")
     j = sub.add_parser("jit")
     j.add_argument("--aot", required=True)
     j.add_argument("--jit", required=True)
-    j.add_argument("--out", help="round 11: the record (default results/swift_jit_kev-0.8b.json)")
-    j.add_argument("--label", help="round 11: the form (kept in the record)")
+    j.add_argument("--out", help="the record (default results/swift_jit_kev-0.8b.json)")
+    j.add_argument("--label", help="the form (kept in the record)")
     sub.add_parser("longrow-fixture")
     for name in ("longrow-oracle", "longrow-python", "longrow-score"):
         o = sub.add_parser(name)
         o.add_argument("--model", choices=sorted(BUNDLES), required=True)
         if name != "longrow-oracle":
-            o.add_argument("--bundle", help="round 15: another bundle of --model")
-            o.add_argument("--tag", help="round 15: py_/sw_<tag> files and results/r15_longrow_<tag>.json")
+            o.add_argument("--bundle", help="another bundle of --model")
+            o.add_argument("--tag", help="py_/sw_<tag> files and results/r15_longrow_<tag>.json")
     t = sub.add_parser("pytime")
     t.add_argument("--model", choices=sorted(BUNDLES), required=True)
-    t.add_argument("--bundle", help="round 11: another bundle of --model (default: the lane's fp16 pf16)")
-    t.add_argument("--label", help="round 11: the form label written as the file's `model` (default --model)")
+    t.add_argument("--bundle", help="another bundle of --model (default: the fp16 pf16 bundle)")
+    t.add_argument("--label", help="the form label written as the file's `model` (default --model)")
     t.add_argument("--reps", type=int, default=10)
-    t.add_argument("--warm", action="store_true", help="round 15: Kev.warm_up (every call length) before the items")
+    t.add_argument("--warm", action="store_true", help="Kev.warm_up (every call length) before the items")
     t.add_argument("--out", required=True)
     w = sub.add_parser("timing")
     w.add_argument("--run-dir", required=True)
     w.add_argument("--out", default=str(RESULTS / "swift_timing_r7.json"))
-    w11 = sub.add_parser("timing-r11", help="round 11: one window of forms (KEV_FORMS) -> per-form summary and ranking")
+    w11 = sub.add_parser("timing-r11", help="one run of forms (KEV_FORMS) -> per-form summary and ranking")
     w11.add_argument("--run-dir", required=True)
     w11.add_argument("--candidates", default="", help="comma list of the forms that passed the full gate (U16 always)")
-    w11.add_argument("--print-rank1", action="store_true", help="print the rank-1 form's label (the window's @rank1)")
+    w11.add_argument("--print-rank1", action="store_true", help="print the rank-1 form's label (the run's @rank1)")
     w11.add_argument("--out")
     args = ap.parse_args()
     global SWIFT, BIN, LONG_WORK

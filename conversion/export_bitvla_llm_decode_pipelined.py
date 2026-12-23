@@ -5,12 +5,12 @@ The autoregressive action-token generator. The 7 per-layer linears run the gener
 [1,1,2560] (host-side embed lookup + spliced 256 vision embeds), so the graph injects image
 features. Static-ids S=1 (M=1 ternary kernel is decode-only; prefill = loop one position).
 
-  # smoke export (2 layers, GPU — grab _GPU_LOCK):
+  # smoke export (2 layers, GPU):
   cd ~/code/coreai/coreai-models && .venv/bin/python \
     ../coreai-models-community/conversion/export_bitvla_llm_decode_pipelined.py --num-layers 2
   # full export:
   ... export_bitvla_llm_decode_pipelined.py
-GPU exclusivity: grab the community-repo _GPU_LOCK before the export path.
+GPU exclusivity: run nothing else on the GPU during the export path.
 """
 from __future__ import annotations
 

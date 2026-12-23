@@ -44,7 +44,7 @@ hidden vs torch float32) and the body alone (torch float32 hidden, cast to float
 i+1 issued together with the body of clip i) and compares those soft tokens with the sequential pass.
 
 Writes ``<out>/<form>/gate_<backend>_T<Tb>.json`` (two-bundle: ``<body dir>/gate_split<s>_T<Tb>.json``). Run it
-inside a measurement window (it uses the GPU / ANE):
+inside a timing run (it uses the GPU / ANE):
     <venv>/bin/python conversion/eg2_transcribe/gate_encoder.py --bundle <x>.aimodelc --backend gpu
     <venv>/bin/python conversion/eg2_transcribe/gate_encoder.py --front <split>/eg2_front_layer8_fp32_T3000_gpu_h16c.aimodelc \\
         --body <split>/eg2_body_layer8_fp16_T3000_ane_h16c.aimodelc --backend ane
@@ -349,7 +349,7 @@ async def main() -> None:
     ap.add_argument("--function", help="default: main (eg2stt) or audio_<Tb> (everpaper)")
     ap.add_argument("--fixtures")
     ap.add_argument("--out", help="default: <bundle dir>/gate_<backend>_T<Tb>.json")
-    ap.add_argument("--label", default="", help="free text recorded in the json (e.g. the measurement window)")
+    ap.add_argument("--label", default="", help="free text recorded in the json (e.g. the timing run)")
     ap.add_argument("--jit", action="store_true",
                     help="gpu / ane on the JIT .aimodel (preferred compute unit); ANE regions are then counted in "
                          "this process's Core AI cache entry")

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Kev decision latency on the Mac GPU (AOT `.aimodelc`, decide.py's path), in one _GPU_LOCK window.
+"""Kev decision latency on the Mac GPU (AOT `.aimodelc`, decide.py's path), back to back, with no other GPU job.
 
 Protocol:
-  * the lock (`_paths.gpu_lock()`, ~/code/coreai/_GPU_LOCK): when it is empty, write `kev timing r5 pid <pid> since
-    <time>`, measure, and empty it (0 B) at the end, a failed run included; when another session holds it, poll for up
-    to 15 minutes, then measure without it and mark the run contended; with the lock taken, a GPU job another session
+  * the lock file (`_paths.gpu_lock()`, ~/code/coreai/_GPU_LOCK): when it is empty, write `kev timing r5 pid <pid> since
+    <time>`, measure, and empty it (0 B) at the end, a failed run included; when another process holds it, poll for up
+    to 15 minutes, then measure without it and mark the run contended; with the lock taken, a GPU job another process
     started before it (a readout gate, ...) is waited out, up to 15 minutes, before the first process;
   * the other GPU-capable processes (agent CLIs and shells left out), `top`'s load line and the busiest processes,
-    before and after the window, and between processes;
-  * four processes in the window, Kev-0.8B, Kev-4B, Kev-0.8B, Kev-4B (A B A B); each loads the AOT asset twice
+    before and after the run, and between processes;
+  * four processes, Kev-0.8B, Kev-4B, Kev-0.8B, Kev-4B (A B A B); each loads the AOT asset twice
     (cold = the first load after the process starts, warm = the second) and then measures, each item after one warm-up:
       (a) one decision = one question = one row: tv4_000 q0 (94 tokens), own_j03 q0 (380), own_L02 q0 (1,518) and the
           fixture's longest row, own_L01 q2 (1,802); 10 decisions each;
@@ -17,7 +17,7 @@ Protocol:
     A decision's `latency_ms` is decide.py's: the graph calls and the head, state allocations and copies included,
     tokenizing and the answers not; `e2e_ms` is request in -> response out.
 Medians with p10 / p90 over the 20 decisions of the two processes of a model (and per process). The numbers are this
-machine's in this window and are not compared with any other runtime.
+machine's in this run and are not compared with any other runtime.
 
     cd conversion/kev
     $PY timing.py run                    # -> $ZOO_WORK_ROOT/_kev/timing/<tag>/ (raw) + results/timing_r5.json
@@ -170,7 +170,7 @@ def take_lock(tag: str) -> dict:
         if time.monotonic() - t0 > LOCK_WAIT_MINUTES * 60:
             return {"taken": False, "content": None, "waited_seconds": round(time.monotonic() - t0, 1),
                     "held_by_before": seen, "contended": True}
-        print(f"_GPU_LOCK held ({seen!r}); waiting", flush=True)
+        print(f"GPU lock file held ({seen!r}); waiting", flush=True)
         time.sleep(30)
 
 
@@ -179,8 +179,8 @@ GPU_JOBS = re.compile(r"readout_gate\.py|/gate_[a-z0-9_]*\.py|coreai_verify|llm-
 
 
 def gpu_jobs() -> list[str]:
-    """GPU work another session started before our lock (a gate in progress is not stopped by a lock it never read;
-    the LiteRT lane's correctness gates run on the Mac GPU without the lock by their own rule)."""
+    """GPU work another process started before our lock (a job that does not read the lock is not
+    stopped by it)."""
     return [p for p in decide.other_gpu_processes() if GPU_JOBS.search(p)]
 
 
@@ -222,7 +222,7 @@ GATE_REFERENCE = {"kev-0.8b": "readout_fp16_pf16.json", "kev-4b": "readout_fp16_
 
 def per_call_check(model: str, ps: list[dict]) -> dict:
     """Each process's median graph ms per call over its one-row decisions, beside the readout gate's warm median of
-    the same asset (rounds 2 / 4, no lock window): a process far above it ran on a busy GPU."""
+    the same asset (earlier runs, without the lock): a process far above it ran on a busy GPU."""
     ref = json.loads((LANE / "results" / GATE_REFERENCE[model]).read_text())["timing"]["ms_per_call_warm_runs"]
     mine = [float(np.median([r["graph_ms"] / r["calls"] for it in p["single"] for r in it["reps"]])) for p in ps]
     return {"ms_per_call_median_per_process": mine, "gate_warm_median": ref["median"],
@@ -301,7 +301,7 @@ def cmd_run(args) -> int:
 
 def write_summary(out_dir: Path, procs: list[dict], window: dict, res: Path) -> int:
     doc = {"schema": "kev-timing/1",
-           "what": "decide.py's decision latency (graph + head) per model, A B A B processes in one _GPU_LOCK window",
+           "what": "decide.py's decision latency (graph + head) per model, A B A B processes back to back",
            "machine": {"chip": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip(),
                        "memory_bytes": int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True).stdout),
                        "macos_build": subprocess.run(["sw_vers", "-buildVersion"], capture_output=True, text=True).stdout.strip(),

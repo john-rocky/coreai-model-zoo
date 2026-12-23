@@ -8,7 +8,7 @@ Two recipes are gated so we lock the right one for arbitrary-length app clips:
   X (oracle):   pre-pad the audio to the bucket, normalize over speech+silence (reproduces how
                 gen_oracle built oracle_30s — a known-good control).
 
-Run (MAIN venv, _GPU_LOCK held):
+Run (MAIN venv; run nothing else on the GPU meanwhile):
     coreai-models/.venv/bin/python gate_mel_swift.py
 """
 from __future__ import annotations

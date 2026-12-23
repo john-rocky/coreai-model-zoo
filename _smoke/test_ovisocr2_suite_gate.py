@@ -22,7 +22,7 @@ export without editing constants.
 Oracle: _smoke/dump_ovisocr2_oracle.py (system python — the overlay venv's
 transformers has no `qwen3_5`).
 
-Run (coreai-models/.venv, GPU, _GPU_LOCK held, python-GPU SOLO):
+Run (coreai-models/.venv, GPU; run nothing else on the GPU meanwhile):
     ../coreai-models/.venv/bin/python _smoke/test_ovisocr2_suite_gate.py
 """
 from __future__ import annotations

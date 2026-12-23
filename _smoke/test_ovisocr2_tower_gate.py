@@ -17,7 +17,7 @@ target is HF **fp32** — never a bf16 full-model dump.
 
   torch   — re-authored fp32 tower, eager CPU.       cos >= 0.999
   aimodel — exported fp16 .aimodel, GPU delegate.    cos >= 0.999
-            (GPU run: hold _GPU_LOCK, python-GPU SOLO.)
+            (GPU run: run nothing else on the GPU meanwhile.)
 
 A negative control runs in both stages: the same pixels in raster patch order
 instead of merge-block-major. If that does NOT fail, the gate cannot go red and

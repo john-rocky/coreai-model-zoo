@@ -13,7 +13,7 @@ checks them against `_smoke/north_micro_vision_instruct_ref_512x512.npz`:
      rope-shift pair carries the Qwen3-VL contract this checkpoint shares.
      Token-exact against the oracle's greedy ids, or it failed.
 
-Run (in coreai-models/.venv, GPU, _GPU_LOCK held; AOT-compiled decoder assumed —
+Run (in coreai-models/.venv, GPU; run nothing else on the GPU meanwhile; AOT-compiled decoder assumed —
 a raw .aimodel re-specializes per prompt length and thrashes):
     ../coreai-models/.venv/bin/python _smoke/test_northmv_aimodel_gate.py --mode int8lin
 """

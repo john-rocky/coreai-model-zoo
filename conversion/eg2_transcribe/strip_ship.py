@@ -537,7 +537,7 @@ def main() -> int:
                                                      "--target h16c-gpu h16c-ane)")
     p.add_argument("--record", default="compare_mac.json", help="file name under <ship>/provenance/")
     p.add_argument("--fixtures")
-    p.add_argument("--label", default="", help="free text recorded in the json (e.g. the measurement window)")
+    p.add_argument("--label", default="", help="free text recorded in the json (e.g. the timing run)")
     args = ap.parse_args()
     if args.cmd == "strip":
         return cmd_strip(args)

@@ -396,7 +396,7 @@ def env_record() -> dict:
                        "no JIT",
             "readout": "host.py: z = h_slot . E[id] in float64 over the group ids (head/option_rows, fp32), group max, "
                        "softmax over the options",
-            "gpu": "shared with other sessions, _GPU_LOCK read only (the ms are contended reference values)",
+            "gpu": "shared with other processes, so the times are only a rough reference",
             "loadavg": os.getloadavg()}
 
 

@@ -134,7 +134,7 @@ do {
         "machine": sysctlString("machdep.cpu.brand_string"), "hw_model": sysctlString("hw.model"),
         "os": ProcessInfo.processInfo.operatingSystemVersionString, "os_build": sysctlString("kern.osversion"),
         "coreai_architecture": DecideGraph.deviceArchitecture,
-        "timing_note": "contended: the Mac GPU is shared with other sessions; call_ms is wall time per call, not a benchmark"]
+        "timing_note": "contended: the Mac GPU is shared with other processes; call_ms is wall time per call, not a benchmark"]
 
     let (cases, files) = try loadFixtures(fixtureURLs)
     log("fixtures: \(files.map { "\($0["set"] ?? "?") \($0["cases"] ?? 0) cases / \($0["tasks"] ?? 0) tasks" }.joined(separator: ", ")); "

@@ -7,7 +7,7 @@ state — NO KV cache). Teacher-forcing isolates per-step numerical fidelity fro
 path divergence (a borderline EOS near-tie flips one argmax and forks the whole tail).
 
 GPU compute unit (the CPU delegate rejects the graph: CoreAICompiler error 3); the engine
-runs under ~/code/coreai/_GPU_LOCK (macOS-27 beta GPU panic under parallel load).
+runs holding the GPU lock (path: ZOO_GPU_LOCK; macOS-27 beta GPU panic under parallel load).
 
   cd ~/code/coreai/coreai-models && .venv/bin/python \
     ../coreai-models-community/conversion/rwkv7/gate.py <aimodel_path> [n]
@@ -51,7 +51,7 @@ def acquire_gpu_lock(timeout=240):
             return
         except FileExistsError:
             time.sleep(2)
-    raise TimeoutError("could not acquire _GPU_LOCK")
+    raise TimeoutError("could not acquire the GPU lock")
 
 
 @torch.no_grad()

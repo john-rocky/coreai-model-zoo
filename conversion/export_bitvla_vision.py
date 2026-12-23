@@ -11,7 +11,7 @@ Modes:
   int8lin — int8 per-block-16 on SigLIP linears (block 16 since FFN 4304 % 32 != 0); norms/conv/
             posembed + the fp projector stay fp16. ~0.4GB. Lossless on the ternary weights.
 
-Run (GPU; _GPU_LOCK held):
+Run (GPU; run nothing else on the GPU meanwhile):
   cd ~/code/coreai/coreai-models && .venv/bin/python \
     ../coreai-models-community/conversion/export_bitvla_vision.py [fp16|int8lin]
 """

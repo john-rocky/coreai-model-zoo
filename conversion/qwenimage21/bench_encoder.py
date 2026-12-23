@@ -4,7 +4,7 @@ Per L (default 32 and 128): the first call — which pays for that shape's speci
 its own, then ``--warm`` calls -> median (min / max shown). Inputs are random token ids (speed does
 not depend on the values). The clock covers the call and reading the ``hidden`` output back.
 
-Take the machine-wide GPU lock (other sessions share this GPU):
+Take the machine-wide GPU lock (other processes share this GPU):
   python3 ~/code/coreai-kit/scripts/with-gpu-lock.py -- \\
       ~/code/coreai/coreai-models/.venv/bin/python bench_encoder.py <name>.h16c.aimodelc
 """
@@ -67,7 +67,7 @@ def main():
     t_load, rows = asyncio.run(run(args))
     js = Path(args.json or HERE / "_work" / f"bench_encoder_{Path(args.bundle).name.split('.')[0]}.json")
     json.dump(dict(bundle=str(args.bundle), unit="default(aot)", load_s=t_load, rows=rows,
-                   note="provisional: other sessions share this Mac"), open(js, "w"), indent=2)
+                   note="provisional: other processes share this Mac"), open(js, "w"), indent=2)
     print(f"[bench] -> {js}", flush=True)
     return 0
 

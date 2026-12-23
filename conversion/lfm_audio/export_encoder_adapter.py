@@ -10,7 +10,7 @@ Module names mirror the raw-NeMo checkpoint keys (pre_encode / layers.N.self_att
 conv.batch_norm / audio_adapter.model.N) so a stripped `conformer.` prefix loads strict.
 Offline (att_context [-1,-1]) single clip -> full attention, no mask. bias ON everywhere.
 
-Run (coreai-models/.venv, _GPU_LOCK held for gate):
+Run (coreai-models/.venv; run nothing else on the GPU during the gate):
     coreai-models/.venv/bin/python export_encoder_adapter.py [--dtype float16] [--skip-export]
 """
 from __future__ import annotations

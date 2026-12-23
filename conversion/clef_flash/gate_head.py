@@ -22,7 +22,7 @@ H2  end to end in Python: the decoder bundle's fp16 hidden rows of a readout-gat
 
 Every Core AI call runs in a worker process (at most 40 runs + a re-run of its first run, which must
 reproduce its logits bit for bit: the state-free graph's determinism / reset check). Times are
-contended reference values (the GPU is shared; no _GPU_LOCK held): every run is called twice in a row
+only a rough reference (the GPU is shared with other processes): every run is called twice in a row
 and both calls are kept (the first call of a new input shape includes any re-specialization).
 
     cd conversion/clef_flash

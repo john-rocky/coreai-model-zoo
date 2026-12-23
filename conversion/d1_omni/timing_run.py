@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """d1-omni-600M decision latency on the Mac (Core AI Python runtime, AOT .aimodelc): every form of every workload in
-one process, the forms of a workload alternated, two measurement windows -> the speed ladder's numbers.
+one process, the forms of a workload alternated, two timing runs -> the numbers of the speed table.
 
     PY=~/code/coreai/coreai-models/.venv/bin/python
     <quiet tools>/quiet_hold.py d1d-r7-run1 -- $PY conversion/d1_omni/timing_run.py window --run run1
@@ -26,9 +26,9 @@ the workloads, the forms, what one decision counts and how the forms are ranked.
              neural_engine; never default() or cpu_only()); each workload: 35 rounds over its forms, forward on
              even rounds and reversed on odd ones, the first 5 are warm-up; 30 decisions per form; then its
              preprocessing 5 + 30 times. Every decision's probabilities are checked against the oracle row
-  window     `window` is the measurement window's driver (run it under quiet_hold.py): snapshots of the lock (+ lsof),
-             uptime, swap, the other GPU jobs and the busiest processes; up to 10 min of waiting for the other lanes'
-             GPU jobs (the exception rule of memory #9 for jobs that do not read the lock); the main process; one
+  window     `window` is the timing run's driver (run it under quiet_hold.py): snapshots of the lock (+ lsof),
+             uptime, swap, the other GPU jobs and the busiest processes; up to 10 min of waiting for the other
+             GPU jobs (those that do not read the lock); the main process; one
              fresh process per bundle (its load seconds and footprint); snapshots again
   ranking    `summarize`: score = the mean of the two windows' medians; ship candidates = forms whose every bundle
              passed its parity gate and whose every timed decision matched the oracle row (argmax, |dp| <= 0.02);
@@ -70,12 +70,12 @@ import host  # noqa: E402
 WORK = work_path("_d1_omni")
 OUT = WORK / "results" / "timing"
 RULE = OUT / "ranking_rule.md"
-REFERENCES = {  # the oracle rows (rounds 2, 5, 6), pinned
+REFERENCES = {  # the oracle rows, pinned
     "main": ("ref/records_ref.json", "e7dba6f44d0452a6aea3e401746d417503056d6f468ff72b56c5511883436c5f"),
     "images": ("ref/records_ref_images.json", "681d2d10eef35ecb8980a3caf93d922a77a17e88ee58795468e78b915ac91b08"),
     "audio": ("ref/records_ref_audio.json", "c483f8c511cfcdb05a8211e495a7476b11f9318899a1125c387c9e722a6d8fbc"),
 }
-FIXTURES_SHA256 = "18b4ddff73a8044b63f949c69245210e1af8a26c48c5fdb785fd91a7807ead5b"  # v3 (round 6)
+FIXTURES_SHA256 = "18b4ddff73a8044b63f949c69245210e1af8a26c48c5fdb785fd91a7807ead5b"  # v3
 DEC_INPUTS = ("input_ids", "prefix_embeds", "pad_mask", "prefix_mask", "keep_right", "qtype_onehot")
 ROUNDS, WARMUP = 35, 5
 GPU_JOB_WAIT_S = 600
@@ -86,15 +86,15 @@ GPU_JOBS = re.compile(r"readout_gate|coreai_gate|/gate_[a-z0-9_]*\.py|export_[a-
 WRAPPERS = re.compile(r"quiet_wait\.py|quiet_hold\.py|\bgrep\b|\bpgrep\b"
                       r"|--platform (android|ios)\b|/android/|\badb\b|devicectl|BENCH_ANDROID")  # + phone jobs (exempt)
 # A GPU job is a process that can drive the GPU: an interpreter or a tool binary. A log viewer, a shell or a timeout
-# wrapper whose arguments only mention such a path is not (round 7's first window waited on `tail -f …llm-bench…/x.log`).
+# wrapper whose arguments only mention such a path is not.
 GPU_CAPABLE = re.compile(r"^(python[\d.]*|Python|swift.*|coreai-build|xcodebuild|llm-runner|llm-benchmark|decide-cli|"
                          r"litert.*|.*_gate|.*-gate|.*bench.*|mlx.*)$", re.I)
 
 
 # =========================================================================== registry: bundles and workloads
 def bundle_registry() -> dict[str, dict]:
-    """Every bundle the round times, by id: its compiled folder (AOT, rounds 3 and 7) and the compute unit it runs on.
-    The two Neural Engine probes of round 7 join only when their compile kept a .aimodelc (regions > 0)."""
+    """Every bundle that is timed, by id: its compiled folder (AOT) and the compute unit it runs on.
+    The two Neural Engine probes join only when their compile kept a .aimodelc (regions > 0)."""
     reg: dict[str, dict] = {}
 
     def add(bid: str, folder: str, compute: str, kind: str, **extra):
@@ -117,7 +117,7 @@ def bundle_registry() -> dict[str, dict]:
         for s in (5, 10, 20, 30):
             add(f"aud-{p}-{s}s-gpu", f"audio-{p}-{s}s-h16c-r7", "gpu", "audio", precision=p, sec=s)
     add("aud-fp16-10s-ane", "audio-fp16-10s-ane-r7", "neural_engine", "audio", precision="fp16", sec=10, probe=True)
-    # round 12: the stripped ship AOTs (aot_ship.py, compiled/ship-h16c/), the small decision buckets among them
+    # the stripped ship AOTs (aot_ship.py, compiled/ship-h16c/), the small decision buckets among them
     for L in (64, 128, 256):
         add(f"dec-fp16-L{L}-ship-gpu", f"ship-h16c/fp16-L{L}", "gpu", "decide", precision="fp16", L=L, stripped=True)
     for s in (5, 10):
@@ -169,7 +169,7 @@ def workload_registry(reg: dict) -> dict[str, dict]:
 
 
 def workload_registry_r12(reg: dict) -> dict[str, dict]:
-    """Round 12's workloads (ranking_rule_r12.md §2): round 7's rows on the stripped fp16 ship AOTs, the decision graph
+    """The --set r12 workloads (ranking_rule_r12.md §2): the r7 set's rows on the stripped fp16 ship AOTs, the decision graph
     at L64 / L128 / L256 where the row fits (W5s's 98 positions not at L64; W5's 184 only at L256)."""
     dec = [f"dec-fp16-L{L}-ship-gpu" for L in (64, 128, 256)]
     return {
@@ -313,10 +313,10 @@ def process_table() -> list[dict]:
 
 
 def gpu_jobs(table: list[dict] | None = None, stopped: list | None = None) -> list[str]:
-    """Other lanes' GPU-capable jobs by command line (read only): this process's ancestors and descendants, agent
-    CLIs, shells and the lock wrappers (a waiter is not a job, memory #9) are left out. With `stopped` (a list), a job
-    in the stopped state (ps STAT T: paused by its lane's wrapper while a window is open) goes there instead
-    (ranking_rule_r8_addendum_1.md: it cannot drive the GPU while the window lasts)."""
+    """Other GPU-capable jobs by command line (read only): this process's ancestors and descendants, agent
+    CLIs, shells and the lock wrappers (a waiter is not a job) are left out. With `stopped` (a list), a job
+    in the stopped state (ps STAT T: paused by its own wrapper while a timing run is going) goes there instead
+    (ranking_rule_r8_addendum_1.md: it cannot drive the GPU while the run lasts)."""
     table = table if table is not None else process_table()
     mine = _ancestors(os.getpid())
     children = {r["pid"]: r["ppid"] for r in table}
@@ -436,7 +436,7 @@ class Case:
         self.describe = {"record": spec["record"], "mode": spec["mode"], "qids": spec["qids"],
                          "positions": [r.positions for r in self.rows], "prefix": [r.prefix_len for r in self.rows],
                          "native_bucket": [host.bucket_for(r.positions) for r in self.rows], **self.media_info}
-        if SET != "r7":  # round 12: the bucket each row takes when the host also ships L64 / L128
+        if SET != "r7":  # the bucket each row takes when the host also ships L64 / L128
             self.describe["native_bucket_with_small"] = [host.bucket_for(r.positions, host.ALL_BUCKETS) for r in self.rows]
 
     # ---- preprocessing (timed apart, never inside a decision)
@@ -762,9 +762,9 @@ def cmd_solo(args) -> int:
     return 0
 
 
-# =========================================================================== the window driver
+# =========================================================================== the timing run's driver
 def wait_gpu_quiet(max_s: float, skip_stopped: bool = False) -> dict:
-    """Wait up to max_s for the other lanes' GPU jobs to end; skip_stopped (round 12, ranking_rule_r8_addendum_1.md):
+    """Wait up to max_s for the other GPU jobs to end; skip_stopped (ranking_rule_r8_addendum_1.md):
     a stopped job is recorded in stopped_jobs, not waited on."""
     t0 = time.monotonic()
     seen: list[str] = []
@@ -787,7 +787,7 @@ def wait_gpu_quiet(max_s: float, skip_stopped: bool = False) -> dict:
 def cmd_window(args) -> int:
     label = args.run
     lock_label = args.lock_label or f"d1d-r7-{label}"
-    sub_set = ["--set", SET] if SET != "r7" else []  # the form set, passed on to every process of the window
+    sub_set = ["--set", SET] if SET != "r7" else []  # the form set, passed on to every process of the run
     out_dir = Path(args.out_dir) if args.out_dir else OUT
     out_dir.mkdir(parents=True, exist_ok=True)
     doc = {"schema": "d1-omni-timing-window/1", "run": label, "set": SET, "started": now(), "rule": rule_info(),
@@ -798,7 +798,7 @@ def cmd_window(args) -> int:
         print(f"the lock holds {content!r}, not {lock_label}: run this under quiet_hold.py", flush=True)
         return 2
     doc["snapshots"]["before"] = snapshot()
-    # round 12: a stopped job of another lane is recorded, not waited on (ranking_rule_r8_addendum_1.md)
+    # a stopped job of another process is recorded, not waited on (ranking_rule_r8_addendum_1.md)
     doc["gpu_quiet_wait"] = wait_gpu_quiet(GPU_JOB_WAIT_S if not args.no_wait else 0, skip_stopped=SET != "r7")
     doc["contended"] = not doc["gpu_quiet_wait"]["quiet"]
     doc["snapshots"]["after_wait"] = snapshot()
@@ -991,11 +991,11 @@ def cmd_summarize(args) -> int:
     return 0
 
 
-# =========================================================================== the ranking of round 12 (ranking_rule_r12.md)
+# =========================================================================== the ranking of the r12 set (ranking_rule_r12.md)
 def parity_r12(form: tuple, reg: dict) -> dict:
-    """The parity verdict of a round-12 form (ranking_rule_r12.md §5): the gates of the stripped bundles. A decision
+    """The parity verdict of an r12-set form (ranking_rule_r12.md §5): the gates of the stripped bundles. A decision
     form = its bucket's runtime gate; an audio form = the end-to-end gate whose routing put rows on the form's decision
-    bucket (round 12's small_runtime_audio_e2e_fp16.json for L64 / L128, round 10's ship_runtime_audio_e2e_fp16.json
+    bucket (small_runtime_audio_e2e_fp16.json for L64 / L128, ship_runtime_audio_e2e_fp16.json
     for L256), with the rows it ran at that bucket."""
     res = WORK / "results"
     dec = reg[form[-1]]
@@ -1111,10 +1111,9 @@ def main() -> int:
     s = sub.add_parser("solo", help="one bundle in a fresh process: load seconds and footprint")
     s.add_argument("--bundle", required=True)
     s.add_argument("--out", required=True)
-    w = sub.add_parser("window", help="the measurement window's protocol (run under quiet_hold.py)")
+    w = sub.add_parser("window", help="the timing run's protocol (run under quiet_hold.py)")
     w.add_argument("--run", required=True, choices=["run1", "run2", "dry", "run5_r12", "dry_r12"])
-    w.add_argument("--lock-label", default=None, help="the window's label in the lock (default d1d-r7-<run>; round 12: "
-                   "d1d-r12)")
+    w.add_argument("--lock-label", default=None, help="the run's label in the lock (default d1d-r7-<run>)")
     w.add_argument("--workloads", default=None)
     w.add_argument("--rounds", type=int, default=ROUNDS)
     w.add_argument("--warmup", type=int, default=WARMUP)
@@ -1124,11 +1123,11 @@ def main() -> int:
     w.add_argument("--no-smoke", action="store_true", help="skip the in-window pass of every form once")
     w.add_argument("--summarize", action="store_true", help="after the window's work: summarize run1 + run2")
     w.add_argument("--out-dir", default=None, help="default: <work>/results/timing (a dry run writes elsewhere)")
-    z = sub.add_parser("summarize", help="run1 + run2 -> ranking.json and r7_table.md (--set r12: one window -> "
+    z = sub.add_parser("summarize", help="run1 + run2 -> ranking.json and r7_table.md (--set r12: one run -> "
                        "ranking_r12.json and r12_table.md)")
     z.add_argument("--run1", default=None)
     z.add_argument("--run2", default=None)
-    z.add_argument("--main", default=None, help="--set r12: the window's main JSON (default results/timing/run5_r12_main.json)")
+    z.add_argument("--main", default=None, help="--set r12: the run's main JSON (default results/timing/run5_r12_main.json)")
     z.add_argument("--out-dir", default=None)
     for p in (m, s, w, z):
         p.add_argument("--set", choices=sorted(SETS), default="r7", help="the form set and its rule file (r7: "

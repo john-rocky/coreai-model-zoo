@@ -31,7 +31,7 @@ Process split: the Python runtime leaks one IOSurface per call, so a process tak
 + the reset re-run. The driver runs the processes one after another; each worker writes
 `<work>/shard_NN.json` (per run: T, calls, ms) and `.npz` (the fp16 hidden rows and every call's
 wall ms); the driver scores them with the head and writes the transcript. The GPU is shared with
-other sessions: the times are contended reference values.
+other processes, so the times are only a rough reference.
 
 `--subset s64` = the 80-run set of the chunk-width trial (own_text, own_text_long, own_json, the
 g448 arms of own_image and cc0_photo, the first 38 SemIf records); `s64rest` = the other 133 runs;
@@ -322,7 +322,7 @@ def env_record() -> dict:
                                    text=True).stdout.strip(),
             "runtime": "coreai python runtime, AOT h16c GPU .aimodelc, SpecializationOptions.default(), no JIT",
             "head": "the author's JointSchemaHead, fp32, CPU (parity_decoder_torch.AuthorHead)",
-            "gpu": "shared with other sessions, no _GPU_LOCK held (times are contended reference values)"}
+            "gpu": "shared with other processes, so the times are only a rough reference"}
 
 
 def split(runs: list, per: int = RUNS_PER_PROCESS) -> list[list]:

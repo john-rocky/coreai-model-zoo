@@ -280,7 +280,7 @@ def main() -> None:
     AutoTokenizer.from_pretrained(args.hf_id).save_pretrained(out_dir / "tokenizer")
     print(f"bundle ready: {out_dir}")
     print(f"state names: {DECODE_STATE_NAMES}")
-    print("gate: _smoke/test_qwen38vl_suite_gate.py (python runtime, _GPU_LOCK held)")
+    print("gate: _smoke/test_qwen38vl_suite_gate.py (python runtime; run nothing else on the GPU meanwhile)")
 
 
 if __name__ == "__main__":

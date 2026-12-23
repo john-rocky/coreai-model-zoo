@@ -10,7 +10,7 @@ Compare bundles by cases-exact, and always against an **fp16 baseline** rather
 than fp32 alone: greedy decoding turns any near-tie into a different tail, so an
 uncompressed bundle diverging on a case is the control, not a bug.
 
-Run (in coreai-models/.venv, GPU, _GPU_LOCK held):
+Run (in coreai-models/.venv, GPU; run nothing else on the GPU meanwhile):
     ../coreai-models/.venv/bin/python _smoke/test_northmv_suite_gate.py --mode int8lin
 """
 from __future__ import annotations

@@ -47,7 +47,7 @@ Subcommands:
     attrib     run the prefix bundles on the ANE (AOT), the GPU (AOT) and the CPU (JIT, cpu_only) on fixture
                clips; per stage, per-token cosine and max |delta| against the float32 reference -> json.
 
-Run with the shared Core AI venv (torch 2.9, coreai-torch, coreai-core); GPU / ANE runs inside a measurement window:
+Run with the shared Core AI venv (torch 2.9, coreai-torch, coreai-core); GPU / ANE runs inside a timing run:
     <venv>/bin/python conversion/eg2_transcribe/split_encoder.py reference --bucket 1000 --clips attrib --torch-fp16
     <venv>/bin/python conversion/eg2_transcribe/split_encoder.py export --part prefix --stage layer4 --bucket 1000 \\
         --aot gpu,neural-engine
@@ -84,8 +84,8 @@ HIDDEN = 1024
 STAGES = ("sub",) + tuple(f"layer{i}" for i in range(N_LAYERS)) + ("head",)
 PREFIX_STAGES = ("sub", "layer0", "layer2", "layer4", "layer6", "layer8", "layer10", "layer11", "head")
 PARTS = ("prefix", "front", "body")
-# The clips whose near-silent tokens miss the per-token minimum on every fp16 Neural Engine / CPU form (round 3 of
-# this port: the same positions on every backend and form), with those tokens; and two control clips.
+# The clips whose near-silent tokens miss the per-token minimum on every fp16 Neural Engine / CPU form (the same
+# positions on every backend and form), with those tokens; and two control clips.
 SENSITIVE = {"1188-133604-0001": [217, 218], "121-121726-0001": [52, 53], "121-121726-0000": [160],
              "1995-1826-0000": [108]}
 CONTROL = ("1089-134686-0002", "2300-131720-0000")
@@ -424,7 +424,7 @@ async def warm(args) -> None:
     print(json.dumps({"bundle": bundle.name, "backend": args.backend, "ane_regions": len(X.ane_regions(bundle))
                       if bundle.suffix == ".aimodelc" else None, "load_s": round(load_s, 2),
                       "first_call_s": round(time.perf_counter() - t1, 3), "finished": time.strftime("%H:%M:%S"),
-                      "note": "warm-up only (outside a measurement window); not a timing"}), flush=True)
+                      "note": "warm-up only (outside a timing run); not a timing"}), flush=True)
 
 
 def stage_row(out: np.ndarray, ref: np.ndarray, clip_id: str) -> dict:
@@ -599,7 +599,7 @@ def main() -> None:
     a.add_argument("--clips", default="attrib")
     a.add_argument("--stages", default=",".join(PREFIX_STAGES))
     a.add_argument("--backends", default="ane,gpu,cpu")
-    a.add_argument("--label", default="", help="the measurement window (recorded in the json)")
+    a.add_argument("--label", default="", help="the timing run (recorded in the json)")
     a.add_argument("--out", required=True, help="json; the raw outputs go to <stem>_outputs.npz next to it")
     p = sub.add_parser("propagate", help="carry attrib's prefix outputs through the rest in torch float32")
     p.add_argument("--attrib", required=True, help="the json written by attrib (updated in place)")

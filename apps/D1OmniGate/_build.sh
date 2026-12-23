@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Build D1OmniGate: xcodegen generate + xcodebuild Release, automatic signing (your team, from DEVELOPMENT_TEAM), no entitlements. Build
-# only: no install, no launch. Copied from apps/KevGate/_build.sh with the lane's names.
+# only: no install, no launch. Copied from apps/KevGate/_build.sh with d1-omni's names.
 #   ./_build.sh             generic iOS            -> $D1_WORK/app_path.txt
 #   ./_build.sh --mac       macOS (arm64)          -> $D1_WORK/app_path_mac.txt
 # D1_WORK (default ~/code/coreai/_d1_omni/device) holds derived data, package checkouts and logs (build/), outside the
@@ -10,7 +10,7 @@
 # (project.yml: ../D1Omni). A first build that resolves packages can write the path dependency's Package.resolved:
 # this script copies it before the build and, when the build
 # changed it, keeps the diff in $D1_WORK/build/ and puts the copy back; the md5 of every other file of ../D1Omni (not
-# .build / .swiftpm) is compared before and after. A full-CPU build disturbs another lane's Mac timing window: run it
+# .build / .swiftpm) is compared before and after. A full-CPU build disturbs a timing run going on this Mac: run it
 # through <quiet tools>/quiet_wait.py --.
 set -u
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-27.0.0-RC.app/Contents/Developer}

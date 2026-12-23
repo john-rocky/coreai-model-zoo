@@ -12,7 +12,7 @@ identical cos values from the authored tower and HF-fp32 vs the bf16 dump):
             Proves the wiring: patch-linear collapse, block-major positional
             constants, bilinear pos-embed, 2D rope, merger. cos >= 0.999.
   aimodel — the exported fp16 .aimodel on the GPU delegate. Same bar.
-            (GPU run: hold _GPU_LOCK, python-GPU SOLO.)
+            (GPU run: run nothing else on the GPU meanwhile.)
 
 Run (coreai-models/.venv):
     ../coreai-models/.venv/bin/python _smoke/test_qwen38vl_tower_gate.py            # torch

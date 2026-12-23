@@ -65,7 +65,7 @@ the reader's release note: `RELEASE.md` of
 - Small graphs probed alone on the Neural Engine can err where the same ops inside the full graph do not (relative error 13 % against 0.1 %): check an op-level probe against the full graph before reading it.
 - The reader + table in float16 forms 2 ANE regions that hold no weights (the weights stay in the MPSGraph package): 45.55 ms against 22.45 ms on the GPU, peak footprint 7.0 GB against 1.0 GB.
 - The Mac's Neural Engine pays off for the reader beside the GPU encoder: encoder GPU ∥ reader ANE, two windows in flight, 5.68 s against 10.68 s one window at a time for a 3,257.4 s recording.
-- A Neural Engine AOT bundle's initial load on the Mac specializes for minutes (encoder 116–240 s), later loads 0.01 s: warm it outside a measurement window.
+- A Neural Engine AOT bundle's initial load on the Mac specializes for minutes (encoder 116–240 s), later loads 0.01 s: warm it outside a timing run.
 - iPhone 18 Pro (h19p) at 30 s runs no graph of this port on the Neural Engine: Neural-Engine-preferred JIT bundles are placed on the GPU (outputs bit-identical to the GPU route).
 - The encoder's Neural Engine AOT h19p (1 region, offline compile exit 0) is refused at load with `failedToSpecialize`.
 - The reader's Neural Engine AOT h19p loads in 0.88 s and jetsam then ends the app at 3.77 GB (the default per-process limit, no increased-memory-limit entitlement).

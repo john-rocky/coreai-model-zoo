@@ -3,7 +3,7 @@ exported Core AI .aimodel (Mac GPU) instead of eager torch, and compare total_pr
 forward_streaming. This validates the actual fixed-buffer graph + host contract together — the real
 proof that "Streaming Sortformer diarizes correctly on Core AI".
 
-Run (MAIN coreai-models venv; _GPU_LOCK for the engine):
+Run (MAIN coreai-models venv; run nothing else on the GPU during the engine run):
     coreai-models/.venv/bin/python gate_e2e_engine.py
 """
 from __future__ import annotations

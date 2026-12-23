@@ -509,7 +509,7 @@ def lock_state() -> dict:
 
 
 def wait_for_lock_release(max_minutes: float = 20.0) -> dict:
-    """Another session's timing window (a non-empty _GPU_LOCK) is not disturbed: wait for it to clear before the
+    """Another timing run on this machine (a non-empty lock file) is not disturbed: wait for it to clear before the
     next GPU process starts (checked before every shard). -> what was waited for."""
     t0 = time.monotonic()
     seen = None
@@ -519,8 +519,8 @@ def wait_for_lock_release(max_minutes: float = 20.0) -> dict:
             return {"waited_seconds": round(time.monotonic() - t0, 1), "held_by": seen}
         seen = st.get("content")
         if time.monotonic() - t0 > max_minutes * 60:
-            raise SystemExit(f"_GPU_LOCK held for {max_minutes} min by: {seen!r}; not starting GPU work")
-        print(f"  _GPU_LOCK held ({seen!r}); waiting", flush=True)
+            raise SystemExit(f"GPU lock file held for {max_minutes} min by: {seen!r}; not starting GPU work")
+        print(f"  GPU lock file held ({seen!r}); waiting", flush=True)
         time.sleep(20)
 
 
@@ -780,7 +780,7 @@ def cmd_check(args) -> int:
            "scripts": {"decide.py": sha256_file(Path(__file__).resolve()), "host.py": sha256_file(HERE / "host.py")},
            "gpu": {"other_gpu_processes_start": others0, "other_gpu_processes_end": others1, "gpu_lock_start": lock0,
                    "gpu_lock_end": lock1, "lock_waits": lock_waits, "seconds": gpu_seconds,
-                   "note": "contended reference times (no _GPU_LOCK window of our own); a held lock is waited out"},
+                   "note": "rough reference times only (the lock file is not taken); a held lock is waited out"},
            "processes": [{"shard": Path(sh["spec"]["out"]).name, "pid": sh["pid"], "records": len(sh["records"]),
                           "load": sh["load"], "reset_check": sh.get("reset_check"), "max_rss_bytes": sh["max_rss_bytes"],
                           "process_wall_seconds": sh["process_wall_seconds"]} for sh in shards],

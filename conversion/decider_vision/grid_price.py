@@ -322,7 +322,7 @@ def main() -> int:
                      preprocessing="thumbnail((768, 768)) when max side > 768, then RGB; context as in data.py",
                      rejected_before_n={sub: per[sub]["rejected_before_n"] for sub in per}),
         device=device, dtype="float32", torch=torch.__version__, transformers=transformers.__version__,
-        mps_check=mps_check, wall_note="wall seconds are contended reference values (other sessions share the Mac)",
+        mps_check=mps_check, wall_note="wall seconds are only a rough reference (other processes share the Mac)",
         table=table, fixture=fixture,
         fixture_oracle_sha256=(hashlib.sha256(Path(args.fixture_oracle).expanduser().read_bytes()).hexdigest()
                                if oracle is not None else None),

@@ -1,23 +1,23 @@
 #!/bin/zsh
-# Time the Release `d1` CLI on this Mac in one _GPU_LOCK window — apps/Kev/_time_mac.sh's window (its round-7 core:
-# the lock, the GPU-job check, the snapshots), with d1's items (conversion/d1/timing.py's protocol, so the rows line up
-# with its results/timing_<tag>.json). Written in round 3c, first run in round 7.
-#   * the lock (~/code/coreai/_GPU_LOCK, ZOO_GPU_LOCK overrides) is taken only when it is empty, no other process holds it
-#     open (lsof; the kit's scripts hold a flock(2) on it) and no other GPU job runs; polled every 30 s for D1_LOCK_WAIT
+# Time the Release `d1` CLI on this Mac back to back, with no other GPU job — as apps/Kev/_time_mac.sh does (the same
+# lock file, GPU-job check and snapshots), with d1's items (conversion/d1/timing.py's protocol, so the rows line up
+# with its results/timing_<tag>.json).
+#   * the lock file (~/code/coreai/_GPU_LOCK, ZOO_GPU_LOCK overrides) is taken only when it is empty, no other process holds it
+#     open (lsof; coreai-kit's scripts hold a flock(2) on it) and no other GPU job runs; polled every 30 s for D1_LOCK_WAIT
 #     seconds (default 1800), then this script gives up with exit 3 (no contended run). Held: a flock(2) on the file and
-#     the file says "<D1_TAG> pid <pid> since <time>" (D1_TAG gets the word "timing" when it lacks it: the guard hook and
-#     quiet_wait.py see a window by that word); emptied (0 B) and unlocked at the end, a failed run included.
+#     the file says "<D1_TAG> pid <pid> since <time>" (D1_TAG gets the word "timing" when it lacks it: other scripts that
+#     wait for a timing run look for that word); emptied (0 B) and unlocked at the end, a failed run included.
 #   * the items (timing.py ITEMS): one_question (card_refund's `refund` alone), three_shared (card_refund's three
 #     questions, --shared), three_direct (the same, direct), state_3_4k (long_34k's first question alone), image_384px
 #     (img01_shapes_384x384's first question with its picture: --tower D1_TOWER --images D1_IMAGES). One `d1 decide`
 #     process per item and form: it loads the asset (and the tower for the picture item), runs one warm-up call (--warm),
 #     decides once, then D1_REPS (20) more (`reps` in its trace: each decision's plan / images / graph / readout / wall
 #     seconds).
-#   * D1_FORMS="label=bundle ..." (a name under <lane>/exports/bundles or an absolute path; `label=bundle@jit` runs the
+#   * D1_FORMS="label=bundle ..." (a name under <work dir>/exports/bundles or an absolute path; `label=bundle@jit` runs the
 #     bundle's .aimodel specialized by the d1 process, --asset jit (and --tower-asset jit), instead of the AOT asset;
 #     default "fp16=d1_3b_decode_fp16_pf16"; D1_ITEMS="label=item,item .." runs only those items of a form, none when
 #     empty: a re-measure). The order: D1_ROUNDS rounds (default 2) of the AOT forms A B .. A B ..; then the Python
-#     reference in the same window, when D1_PYTIME=1 for the first AOT form, D1_PYTIME=all for every one,
+#     reference in the same run, when D1_PYTIME=1 for the first AOT form, D1_PYTIME=all for every one,
 #     D1_PYTIME=label,label for those (`timing.py run --bundle <form> --tower D1_TOWER`, --gate-transcript /
 #     --e2e-transcript from D1_GATES / D1_E2E "label=path ..."; D1_PY_EXE "label=path" runs that form's Python with
 #     another interpreter file name, which names the runtime's cache directory); then D1_ROUNDS rounds of the JIT forms.
@@ -28,7 +28,7 @@
 #   * before, between and after the processes: the load average, top's CPU / memory lines, swap, the five busiest
 #     processes and any other GPU job; per process the other GPU jobs and lock holders seen every 2 s (the process's own
 #     descendants and the waiters left out) and the one-minute load at its start, end and highest.
-#   ./_time_mac.sh   -> <lane>/swift/timing/<run id>/{p<slot>_<label>_<item>.json, resp_*.json, *.log, window.json}
+#   ./_time_mac.sh   -> <work dir>/swift/timing/<run id>/{p<slot>_<label>_<item>.json, resp_*.json, *.log, window.json}
 set -u
 L=${D1_LANE:-$HOME/code/coreai/_d1_3b}
 BIN=${D1_BIN:-$L/swift/.build/release/d1}

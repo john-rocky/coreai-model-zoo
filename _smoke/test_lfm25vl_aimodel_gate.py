@@ -17,7 +17,7 @@ them against the fp32 oracle `_smoke/lfm2_5_vl_450m_ref_512x512.npz`:
 Feeding stage A's output into stage B is deliberate: it gates the CHAIN, the
 way the app runs it, so a vision error cannot be masked by an oracle input.
 
-Run (in coreai-models/.venv, GPU, with the _GPU_LOCK held):
+Run (in coreai-models/.venv, GPU; run nothing else on the GPU meanwhile):
     ../coreai-models/.venv/bin/python _smoke/test_lfm25vl_aimodel_gate.py \
         [--mode int8lin] [--vision-mode fp16] [--exports DIR]
 """

@@ -9,7 +9,7 @@ Host path exactly as the app will run it: wav -> ``frontend.fbank_lfr`` (NumPy) 
 PASS = per-row cosine mean >= 0.999 and min >= 0.99 on every clip (the qwen3_asr bar).
 
 Also measured: the first call after load, then 5 warm calls on the longest clip (median); the Mac
-GPU is shared with other sessions, so every time is marked contended. A red arm proves the gate
+GPU is shared with other processes, so every time is marked contended. A red arm proves the gate
 can fail: the shortest clip with ``mask`` all ones (padding treated as audio).
 
 Run with the shared venv:
@@ -130,7 +130,7 @@ async def main() -> None:
         "timing_contended": {"load_s": round(load_s, 3), "first_call_ms": round(first_call_s * 1000, 2),
                              "warm5_median_ms": round(statistics.median(warm) * 1000, 2),
                              "warm5_ms": [round(w * 1000, 2) for w in warm], "warm_clip": longest["name"],
-                             "note": "Mac GPU shared with other sessions (contended)"},
+                             "note": "Mac GPU shared with other processes (contended)"},
         "red_arm_mask_all_ones": {"clip": shortest["name"], "L": int(f.shape[0]), "N": N, **red_st},
         "pass": all(r["cos_mean"] >= 0.999 and r["cos_min"] >= 0.99 and not r["nan"] for r in rows),
     }

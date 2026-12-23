@@ -12,7 +12,7 @@ token_id = ACT_LO + j) -> detokenize (256-bin + BOUNDS_Q99). Confirms the ternar
     ../coreai-models-community/conversion/bitvla/engine_gate.py \
     --vision exports/bitvla_vision_int8lin/bitvla_vision_int8lin.aimodel \
     --llm exports/bitvla_llm_decode_ternary_s1/bitvla_llm_decode_ternary_s1.aimodel
-GPU: grab _GPU_LOCK.
+GPU: run nothing else on the GPU meanwhile.
 """
 from __future__ import annotations
 

@@ -16,7 +16,7 @@ question id to the key its probabilities are reported under (`kev.api.question_k
 
 * `tv4_000`..`tv4_059` - the first 60 lines, in file order, of transfer-v4 `development.jsonl` from the author's
   repository at tag kev-1.0 (all 60 are MMLU four-option questions; MMLU is MIT). `label` -> gold, `src` and
-  `_meta` -> provenance (`_meta.id` is the key the LiteRT lane matches on).
+  `_meta` -> provenance (`_meta.id` is the record's key in the author's file).
 * `tv4x_<source>_<k>` - the first 20 records, in file order, of each of the file's seven other sources (emotion,
   tweet_offensive, qnli, paws, sciq, legacy_holdout, composition_holdout; by `_meta.source`): 140 records.
 * `tv4s_<k>` - the first 20 records, in file order, whose question is a `score` (all legacy_holdout, three levels).
@@ -307,7 +307,7 @@ def own_records(withheld_path=None):
     """The 20 records written for this port (own_*), from data files, not from this source.
 
     `own_records_public.json` (in the repository) carries 11 records with their text and 9 stubs: a stub keeps the id,
-    the source, the question ids and the sha256 of the request. The 9 were withheld after the round-9 name screen (an
+    the source, the question ids and the sha256 of the request. The 9 were withheld after the name screen (an
     invented organisation or place name in each turned up in use on the web: a book series, a product, game places) and
     live outside the repository at `OWN_WITHHELD_DEFAULT` (KEV_OWN_WITHHELD overrides). With that file present the 20
     records are rebuilt exactly (the request hashes are asserted against the stubs); without it the 11 public records are

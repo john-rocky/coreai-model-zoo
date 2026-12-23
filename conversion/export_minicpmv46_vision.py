@@ -12,7 +12,7 @@ Modes:
             dominant VLM TTFT term. block_size 16 (not 32) because the SigLIP MLP intermediate
             (4304) is not divisible by 32.
 
-Run (GPU; _GPU_LOCK held):
+Run (GPU; run nothing else on the GPU meanwhile):
     coreai-models/.venv/bin/python ../coreai-models-community/conversion/export_minicpmv46_vision.py [fp16|int8lin]
 """
 from __future__ import annotations

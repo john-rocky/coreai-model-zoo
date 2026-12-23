@@ -11,7 +11,7 @@ Cosine on a logits vector is deliberately NOT the criterion here: it is a
 single-position summary that hides the argmax flips that change what a VLM
 says. Compare bundles by "cases fully exact / tokens matched" instead.
 
-Run (in coreai-models/.venv, GPU, _GPU_LOCK held; AOT-compiled decoder assumed
+Run (in coreai-models/.venv, GPU; run nothing else on the GPU meanwhile; AOT-compiled decoder assumed
 -- see --decoder-asset in test_lfm25vl_aimodel_gate.py):
     ../coreai-models/.venv/bin/python _smoke/test_lfm25vl_suite_gate.py --mode int8lin
 """

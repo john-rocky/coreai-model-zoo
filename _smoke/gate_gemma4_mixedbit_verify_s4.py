@@ -11,7 +11,7 @@ and k/v-row outputs (finite, expected shapes).
 Keep it SHORT (each new position_ids length costs a ~10 s GPU respecialization;
 long python-runtime runs can wedge the MTL4 queue — P3 lesson).
 
-Run: cd coreai-models && ../coreai-models-community/_GPU_LOCK etiquette, then
+Run (GPU; run nothing else on the GPU meanwhile): cd coreai-models, then
   .venv/bin/python ../coreai-models-community/_smoke/gate_gemma4_mixedbit_verify_s4.py
 """
 import asyncio

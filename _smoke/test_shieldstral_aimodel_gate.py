@@ -15,7 +15,7 @@ The near-miss cases (a weapons *safety* question, a refusal to dox, help-seeking
 are where compression shows up first, so they are printed with everything else
 rather than summarized away.
 
-Run (conversion venv, GPU, _GPU_LOCK held):
+Run (conversion venv, GPU; run nothing else on the GPU meanwhile):
     ../coreai-models/.venv/bin/python _smoke/test_shieldstral_aimodel_gate.py \
         --mode int8lin --bench 10
 """

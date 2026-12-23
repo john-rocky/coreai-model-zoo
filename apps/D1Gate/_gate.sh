@@ -2,12 +2,12 @@
 # The device gate in one command, holding the phone for one window of at most D1_FRAME_S seconds (default 1800 = 30 min)
 # from the hold's take to its release: take the device hold (~/code/coreai/ondevice/.device_hold), install the app and the
 # staged assets (md5-checked), run the gate with a deadline that ends the window in time, release the hold (on any exit).
-# Copied from apps/KevGate/_gate.sh (zoo d1-3b 4955a23) with the lane's names; the hold's take and the window budget are
+# Copied from apps/KevGate/_gate.sh (zoo d1-3b 4955a23) with d1's names; the hold's take and the window budget are
 # new.
 # The hold file is shared by two conventions: the gate apps' text line
 # ("d1-3b device gate since <time>, session <name>"), and a JSON form {"pid": <keeper pid>, "started": ...} whose keeper
-# runs while its lane uses the phone. The take: every 5 s, the file must be absent — and the last JSON holder's keeper pid
-# gone (`kill -0`) — for 60 s in a row; then this lane's line is written with noclobber. A JSON hold is never removed
+# runs while its owner uses the phone. The take: every 5 s, the file must be absent — and the last JSON holder's keeper pid
+# gone (`kill -0`) — for 60 s in a row; then this gate's line is written with noclobber. A JSON hold is never removed
 # while its pid is alive; it counts as stale (removed, with a line in the hold log) only when the pid is gone AND it was
 # started more than 10 h ago. Any other hold is waited for (a line every 60 s), never removed; after D1_HOLD_CAP_MIN
 # minutes (default 120) the script stops as "contended" (exit 2).
@@ -22,7 +22,7 @@
 #   D1_KEEP_UNTIL=<file> ./_gate.sh <udid>       the keeper: take the hold as above and keep it (no install, no launch)
 #                                                until <file> exists or D1_KEEP_MAX_S s pass, then release it
 #   D1_HOLD_KEPT=1 ./_gate.sh <udid> ...         one slot inside the keeper's hold (D1_FRAME_S from the slot's start):
-#                                                the hold must already be this lane's; it is neither taken nor released
+#                                                the hold must already be this gate's; it is neither taken nor released
 # Exit codes as ./_run.sh (0 = the gate passed, 3 = a stage failed, 1 = no result, 2 = busy / held / refused).
 # Hold log: _work/device_runs/hold.log (every take, wait and release, with the time).
 set -u
@@ -43,7 +43,7 @@ if [[ ",$D1_ALLOWED_DEVICES," != *",$UDID,"* ]]; then
 fi
 
 holdline() { print -r -- "$MARK since $(date '+%Y-%m-%d %H:%M:%S %Z'), session ${D1_SESSION:-$USER@$(hostname -s)}"; }
-# this lane's hold: the gate's text line, or the JSON a keeper of this lane writes (other lanes' queue tools respect only the
+# this gate's hold: its text line, or the JSON a keeper for this gate writes (other tools that share the hold file respect only the
 # JSON form): "script" = D1_HOLD_SCRIPT and a live "pid"
 hold_is_ours() {
   [ -f $HOLD ] || return 1
@@ -60,7 +60,7 @@ except PermissionError:
 except Exception:
     sys.exit(1)' $HOLD "$D1_HOLD_SCRIPT" 2>/dev/null
 }
-# a slot under a kept hold (D1_HOLD_KEPT=1) accepts this lane's JSON hold too; the take and the release are the text line's
+# a slot under a kept hold (D1_HOLD_KEPT=1) accepts this gate's JSON hold too; the take and the release are the text line's
 ours() { [ -f $HOLD ] && head -1 $HOLD | grep -q "^$MARK"; }
 ours_kept() { hold_is_ours; }
 take() { ( setopt noclobber; holdline > $HOLD ) 2>/dev/null; }
@@ -110,11 +110,11 @@ PY
 
 if [ "${D1_HOLD_KEPT:-0}" = 1 ]; then
   # a slot under a hold the keeper (D1_KEEP_UNTIL) keeps: run inside it, never take or release it
-  ours_kept || { hsay "D1_HOLD_KEPT=1 but the hold is not this lane's ($(head -c 200 $HOLD 2>/dev/null || echo absent)): stopping"; exit 2; }
+  ours_kept || { hsay "D1_HOLD_KEPT=1 but the hold is not this gate's ($(head -c 200 $HOLD 2>/dev/null || echo absent)): stopping"; exit 2; }
   HELD_AT=$SECONDS
   hsay "slot under the kept hold: $(head -1 $HOLD) (window ${FRAME} s from now)"
 elif ours; then
-  hsay "hold was already this lane's (left by an earlier run: $(head -1 $HOLD)); taking it over"
+  hsay "hold was already this gate's (left by an earlier run: $(head -1 $HOLD)); taking it over"
   holdline > $HOLD
 else
   t0=$SECONDS; lastpid=""; clear_since=-1; lastsay=-60
@@ -128,7 +128,7 @@ else
         continue
       fi
       if (( SECONDS - lastsay >= 60 )); then
-        hsay "held by another session, waiting (cap ${D1_HOLD_CAP_MIN:-120} min): $(head -c 200 $HOLD 2>/dev/null)"
+        hsay "held by another process, waiting (cap ${D1_HOLD_CAP_MIN:-120} min): $(head -c 200 $HOLD 2>/dev/null)"
         lastsay=$SECONDS
       fi
     elif [ -n "$lastpid" ] && kill -0 $lastpid 2>/dev/null; then
@@ -159,11 +159,11 @@ if [ "${D1_HOLD_KEPT:-0}" != 1 ]; then
   trap 'exit 130' INT TERM HUP
 fi
 # the keeper: hold the phone across several slots (D1_HOLD_KEPT=1 runs), until the file D1_KEEP_UNTIL exists or
-# D1_KEEP_MAX_S (default 10800) pass, then release; it stops early if the hold stops being this lane's
+# D1_KEEP_MAX_S (default 10800) pass, then release; it stops early if the hold stops being this gate's
 if [ -n "${D1_KEEP_UNTIL:-}" ]; then
   hsay "keeper pid $$: holding until $D1_KEEP_UNTIL exists (cap ${D1_KEEP_MAX_S:-10800} s)"
   until [ -e "$D1_KEEP_UNTIL" ] || (( SECONDS - HELD_AT >= ${D1_KEEP_MAX_S:-10800} )); do
-    ours || { hsay "keeper: the hold is no longer this lane's ($(head -c 200 $HOLD 2>/dev/null || echo absent)): stopping"; exit 2; }
+    ours || { hsay "keeper: the hold is no longer this gate's ($(head -c 200 $HOLD 2>/dev/null || echo absent)): stopping"; exit 2; }
     sleep 5
   done
   hsay "keeper: $( [ -e "$D1_KEEP_UNTIL" ] && echo "release asked ($D1_KEEP_UNTIL)" || echo "cap reached")"

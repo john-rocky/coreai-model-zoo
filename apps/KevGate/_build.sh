@@ -10,8 +10,8 @@
 # this script copies it before the build and, when the build changed it,
 # keeps the diff in _work/ and puts the copy back; the md5 of every other file of ../Kev (not .build / .swiftpm) is
 # compared before and after.
-# KEV_BUILD_WAIT_TAG=<text>: first wait (30 s steps, KEV_BUILD_WAIT_CAP s, default 2400) while ~/code/coreai/_GPU_LOCK
-# contains <text> (a Mac timing window another session holds: a full-CPU build would disturb its numbers).
+# KEV_BUILD_WAIT_TAG=<text>: first wait (30 s steps, KEV_BUILD_WAIT_CAP s, default 2400) while the lock file ~/code/coreai/_GPU_LOCK
+# contains <text> (another timing run on this Mac: a full-CPU build would disturb its numbers).
 # Derived data, package checkouts and logs: _work/ (git-ignored).
 set -u
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-27.0.0-RC.app/Contents/Developer}

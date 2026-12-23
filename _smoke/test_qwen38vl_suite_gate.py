@@ -15,7 +15,7 @@ prints both continuations to judge whether a divergence matters.
 
 Also reports the measured card numbers: tower ms, prefill tok/s, decode tok/s.
 
-Run (coreai-models/.venv, GPU, _GPU_LOCK held, python-GPU SOLO):
+Run (coreai-models/.venv, GPU; run nothing else on the GPU meanwhile):
     ../coreai-models/.venv/bin/python _smoke/test_qwen38vl_suite_gate.py
 """
 from __future__ import annotations

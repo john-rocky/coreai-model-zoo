@@ -18,7 +18,7 @@ keys in that record's order. Sources, in file order:
 * `tv4_000`..`tv4_059` - the Kev port's records (`$ZOO_WORK_ROOT/_kev/fixtures/records.json`, sha256-pinned): the
   first 60 lines of transfer-v4 `development.jsonl` (github.com/jaredpalmer/kev at tag kev-1.0), all MMLU (MIT).
   request (less Kev's `model` field), gold, note and provenance are copied; `provenance.line_sha256` is added from
-  the pinned development.jsonl (sha256 of the line's UTF-8 bytes, the key the LiteRT lane's records carry).
+  the pinned development.jsonl (sha256 of the line's UTF-8 bytes).
 * `semif_<id>` - SemIf authored144 (MIT, github.com/TheoLeeCJ/SemIf at ca3ba65f), mapped as the Kev port maps it
   (state -> state, question -> instructions, options -> criteria {id: description} in file order, one choice
   question `decision`, gold = options[label].id); every request is asserted equal to the Kev record of the same id.
@@ -33,8 +33,8 @@ keys in that record's order. Sources, in file order:
   equipment already in it, to about 3,400 state tokens (the card's long-state column); own_L01's three questions
   plus one whose answer is in the added lines.
 * `img_01`..`img_03` - image requests whose questions read the picture (room, bed count, lamp, suitcase,
-  brightness, tidiness), public. The pictures (round 5) are copied or downscaled into `images/` from two sieved
-  pools, read only: Wikimedia Commons CC0 photographs of hotel rooms (the decider-2b-vision lane's c1_real set,
+  brightness, tidiness), public. The pictures are copied or downscaled into `images/` from two sieved
+  pools, read only: Wikimedia Commons CC0 photographs of hotel rooms (the decider-2b-vision port's c1_real set,
   every file's licence template cc-zero, no person in frame) and this zoo's own FLUX.2 klein 4B output (prompt,
   seed and revision in its manifest). Each picked file was looked at by eye at full size before its questions were
   written: no people, no legible text or logo, no existing design; gold is the answer seen there.
@@ -46,7 +46,7 @@ keys in that record's order. Sources, in file order:
   (public false: they are the gate's, not the card's).
 * `aud_01`..`aud_03` - voice notes synthesised with Kokoro-82M from the scripts here (`audio/script.json`; the
   synthesis writes `audio/manifest.json` and the 16 kHz mono int16 wav files). No names.
-* `aud_04`..`aud_15` (round 6) - twelve more voice notes the same way (K/scripts/synth_aud_r6.py appends them to
+* `aud_04`..`aud_15` - twelve more voice notes the same way (a second synthesis run appends them to
   `audio/manifest.json`), English requests from a user to an assistant, no names, at lengths across the audio
   graph's clip buckets (5 / 10 / 20 / 30 s): about 3 s x2, 8 s x2, 15 s x2, 22 s x2, 29 s x2, one under 0.5 s (the
   publisher pads it to 0.5 s) and one over 30 s (the publisher cuts it to 30 s). Each asks aud_01's three
@@ -183,7 +183,7 @@ Q_SUITCASE = {"type": "noul", "instructions": "Is there a suitcase in the room?"
 Q_UNMADE = {"type": "noul", "instructions": "Is a bed unmade?"}
 CHECK_STATE = "Photo from a room check."
 
-# The two picture pools (round 5), read only. CC0: the decider-2b-vision lane's Wikimedia Commons hotel-room set
+# The two picture pools, read only. CC0: the decider-2b-vision port's Wikimedia Commons hotel-room set
 # (every file's licence template in the cc-zero family, no person in frame, re-saved as 1024 px PNG; the manifest
 # lists the Commons file, page, artist, original sha256 and resize, not the PNG's sha256, which is pinned here).
 # FLUX: this zoo's FLUX.2 klein 4B (Core AI int4) rooms; rooms-manifest.json holds the six looked at by eye before use
@@ -297,7 +297,7 @@ IMAGES = [
 IMAGE_RESIZE = {"filter": "PIL.Image.BICUBIC", "call": "Image.resize(size, resample=Image.BICUBIC)",
                 "png": "Image.save(format='PNG', icc_profile=<the source file's, if any>)"}
 # The fixture version this one replaces (kept next to it byte for byte, _fixtures.py): every record but the rewritten
-# ones is asserted unchanged. Round 5 (v2) rewrote img_01..03 over v1; round 6 (v3) only adds aud_04..aud_15 to v2.
+# ones is asserted unchanged. v2 rewrote img_01..03 over v1; v3 only adds aud_04..aud_15 to v2.
 PREVIOUS = {"file": "records.v2.json", "sha256": "07ea38a2c0f3d8da4afe4dd4ae79e083c46404cb8ab0ba150b9c0a3fca83ae62",
             "rewritten": []}
 
@@ -326,7 +326,7 @@ AUDIO = [  # Kokoro-82M voices in the local cache; speed 1.0; English; no names
 SYNTH = {"model": "hexgrad/Kokoro-82M", "package": "kokoro 0.9.4 + misaki", "lang_code": "a", "speed": 1.0,
          "seed": 0, "native_rate": 24000, "rate": 16000, "resample": "ffmpeg -ar 16000 -ac 1 -sample_fmt s16",
          "seconds": [6.0, 12.0]}
-# Round 6: the same synthesis per clip (speed and target length per clip; the voices are the five in the local cache).
+# the same synthesis per clip (speed and target length per clip; the voices are the five in the local cache).
 # A clip with `trim` keeps only its speech: the 16 kHz int16 samples from 20 ms before the first to 20 ms after the
 # last sample with |x| >= 328 (0.01 of full scale).
 SYNTH_R6 = {k: v for k, v in SYNTH.items() if k not in ("speed", "seconds")} | {
@@ -856,8 +856,8 @@ def audio_records() -> tuple[list[dict], dict]:
 
 
 def write_script_json() -> Path:
-    """audio/script.json: what the Kokoro runs synthesise (round 1: K/scripts/synth_aud.py, aud_01..03; round 6:
-    K/scripts/synth_aud_r6.py, aud_04..15, appended to manifest.json; each run writes the 16 kHz wav files)."""
+    """audio/script.json: what the Kokoro runs synthesise (aud_01..03, then
+    aud_04..15, appended to manifest.json; each run writes the 16 kHz wav files)."""
     path = WORK / "audio" / "script.json"
     doc = {"note": "Kokoro-82M scripts for aud_01..aud_15 (make_fixtures.py AUDIO, AUDIO_R6); no names",
            "synth": SYNTH,

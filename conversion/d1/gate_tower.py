@@ -210,7 +210,7 @@ def env_record() -> dict:
             "macos_build": subprocess.run(["sw_vers", "-buildVersion"], capture_output=True, text=True).stdout.strip(),
             "chip": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip(),
             "runtime": "coreai python runtime, AOT h16c GPU .aimodelc, SpecializationOptions.default(), no JIT",
-            "gpu": "shared with other sessions, _GPU_LOCK read only (the ms are contended reference values)",
+            "gpu": "shared with other processes, so the times are only a rough reference",
             "loadavg": os.getloadavg()}
 
 

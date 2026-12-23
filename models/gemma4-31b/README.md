@@ -141,7 +141,7 @@ Core AI does not have — compare plain-decode to plain-decode.
 cd coreai-models
 .venv/bin/python ../coreai-models-community/conversion/export_gemma4_12b_decode_pipelined.py \
     int4lin --lin-sym --metal-sdpa --hf-id google/gemma-4-31B-it-qat-q4_0-unquantized
-# gate (run SOLO — parallel python-GPU = MTL4CommandQueueError):
+# gate (run with nothing else on the GPU — parallel python-GPU = MTL4CommandQueueError):
 .venv/bin/python ../_smoke/engine_tokenmatch_gemma4_12b.py \
     exports/gemma4_31b_qat_decode_int4linsym_msdpa_g8
 # bench:

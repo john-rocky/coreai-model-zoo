@@ -1,8 +1,8 @@
 """Phase 4 — full-pipeline gate: mel -> encoder.aimodel (fp16) -> host TDT greedy loop driving
 predict/joint .aimodels -> transcript, compared token-for-token to the golden oracle.
 
-The definitive "Parakeet runs end to end on Core AI" check. Run in the MAIN venv with _GPU_LOCK
-held:
+The definitive "Parakeet runs end to end on Core AI" check. Run in the MAIN venv with nothing else
+running on the GPU:
     coreai-models/.venv/bin/python gate_e2e.py
 """
 from __future__ import annotations

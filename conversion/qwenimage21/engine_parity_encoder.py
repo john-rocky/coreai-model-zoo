@@ -21,7 +21,7 @@
 ``--tokenizer-json`` picks the host tokenizer (default: ``qi21_tokenize``'s, the base snapshot's).
 Engine outputs are saved to ``_work/engine_text/<bundle stem>/hidden_L<L>.f32``.
 
-Run (coreai-models base venv, from conversion/qwenimage21/; the GPU lock, other sessions share it):
+Run (coreai-models base venv, from conversion/qwenimage21/; the GPU lock, other processes share it):
   python3 ~/code/coreai-kit/scripts/with-gpu-lock.py -- ~/code/coreai/coreai-models/.venv/bin/python \\
       engine_parity_encoder.py <name>.h16c.aimodelc --dit          # AOT bundle, SpecializationOptions.default()
   ... engine_parity_encoder.py <name>.aimodel --cpu-only           # isolation: the IR on cpu_only()

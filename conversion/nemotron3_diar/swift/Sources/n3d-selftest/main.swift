@@ -107,7 +107,7 @@ func melCheck(assets: N3DAssets, samples: [Float], fixture: String, golden: URL)
     }
     let (m, F) = samples.withUnsafeBufferPointer { mel.logMel($0, center: true) }
     try check("\(fixture) offline", m, F, "\(fixture)_offline_mel.f32le")
-    // the round-2 mel bar, here against the NumPy mirror: max <= 5e-4 and cells over 1e-4 < 0.1 %
+    // the mel bar, here against the NumPy mirror: max <= 5e-4 and cells over 1e-4 < 0.1 %
     let pass = sameFrames && worst <= 5e-4 && Double(over) < 0.001 * Double(cells)
     log("mel vs NumPy mirror: max|Δ| \(fmt(worst)), > 1e-4 in \(over) of \(cells) cells -> \(pass ? "PASS" : "FAIL")")
     return (pass, ["parts": rows, "max_abs": worst, "over_1e-4": over, "cells": cells, "pass": pass])
@@ -272,7 +272,7 @@ func closedLoop(args: Args, assets: N3DAssets, samples: [Float]) async throws ->
         var ownedLock: URL? = nil
         if let lock = args.url("lock") {
             if FileManager.default.fileExists(atPath: lock.path) {
-                lockState = "contended (held by another session, left alone)"
+                lockState = "contended (held by another process, left alone)"
             } else if FileManager.default.createFile(atPath: lock.path, contents: nil) {
                 lockState = "taken by this run"
                 ownedLock = lock

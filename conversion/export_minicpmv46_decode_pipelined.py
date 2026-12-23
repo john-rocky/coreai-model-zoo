@@ -8,7 +8,7 @@ This is the LLM half of the VLM. The vision encoder (.aimodel) + the host-side v
 splice are separate (export_minicpmv46_vision.py / app wiring). Text-only this bundle is a
 complete qwen3_5 decode core and is gated as such (engine greedy == python greedy).
 
-Run (grab _GPU_LOCK for the GPU steps):
+Run (run nothing else on the GPU during the GPU steps):
     coreai-models/.venv/bin/python conversion/export_minicpmv46_decode_pipelined.py [int8lin|fp16]
 """
 from __future__ import annotations

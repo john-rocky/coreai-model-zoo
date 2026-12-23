@@ -3,8 +3,8 @@
 
 Each form is one task (its rows without a finished json); up to `--workers` tasks run at once, each as an
 `oracle_wevisone.py` process with one CPU thread. A task started while time remains gets the rest of the
-batch's `--deadline-s` as its own deadline (it finishes the row it is on and stops), so one invocation fits
-in one measurement window and the next invocation resumes where this one stopped.
+batch's `--deadline-s` as its own deadline (it finishes the row it is on and stops), so one invocation
+ends at about `--deadline-s` and the next invocation resumes where this one stopped.
 
     python3 oracle_batch.py --python <oracle venv python> --pkg <dir> --model <snapshot> \
         --fixtures <fixtures.json> --out <oracle dir> --logs <dir> [--forms O1,O2-448,...] [--workers 4] \

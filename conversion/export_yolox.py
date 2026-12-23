@@ -57,7 +57,7 @@ the torch-fp32 reference two ways on a real image —
      partner with IoU >= 0.6 and score within tol in the .aimodel detections.
 Run on ``--unit cpu`` and ``--unit gpu``.
 
-Run (GPU; _GPU_LOCK held):
+Run (GPU; run nothing else on the GPU meanwhile):
     coreai-models/.venv/bin/python \
       ../coreai-models-community/conversion/export_yolox.py \
       --variant s --yolox-repo /path/to/YOLOX --weights /path/to/yolox_s.pth \

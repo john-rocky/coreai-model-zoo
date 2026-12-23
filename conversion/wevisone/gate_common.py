@@ -275,7 +275,7 @@ def window_record(label: str) -> dict:
 
 
 def clean_own_mpsgraph_scratch() -> dict:
-    """Remove this process's MPSGraph scratch dirs (named mpsgraph-<pid>-…); other sessions' entries stay."""
+    """Remove this process's MPSGraph scratch dirs (named mpsgraph-<pid>-…); other processes' entries stay."""
     pid = os.getpid()
     roots = set(glob.glob("/private/var/folders/*/*/T/com.apple.MetalPerformanceShadersGraph"))
     roots.add(os.path.join(tempfile.gettempdir(), "com.apple.MetalPerformanceShadersGraph"))

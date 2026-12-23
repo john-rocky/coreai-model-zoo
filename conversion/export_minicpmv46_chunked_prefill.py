@@ -12,7 +12,7 @@ the loop-free single-step GDN, so the engine processes the prompt ONE token at a
     so the default (pipelined) engine feeds the WHOLE prompt as one block (chunked prefill)
     and feeds 1 token per step for decode — both served by this single graph.
 
-Run (grab _GPU_LOCK for the GPU steps):
+Run (run nothing else on the GPU during the GPU steps):
     coreai-models/.venv/bin/python conversion/export_minicpmv46_chunked_prefill.py [int8lin|fp16]
 Then benchmark on Mac (default engine — no crash now that the graph accepts a multi-token block):
     .build/out/Products/Release/llm-benchmark --model exports/minicpmv46_text_chunked_int8lin -p 128 -g 64 -n 3

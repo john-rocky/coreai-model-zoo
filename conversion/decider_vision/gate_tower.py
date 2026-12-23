@@ -29,7 +29,7 @@ bit-identical in the oracle, so the dedup loses nothing.
           reported next to it and kept out of the verdict
   G4  (b)'s all-NumPy patches through the same `.aimodelc` (g4; (c)'s = g4c)   recorded
   ms  load seconds + 10 warm encodes per grid — CONTENDED reference values (the GPU is shared
-      with other sessions; the timing of record is round 5, under _GPU_LOCK)
+      with other processes; the timing of record is a separate run with no other GPU job)
 
 Negative control (G2 and G3): the same pixels in raster patch order instead of merge-block-major.
 It must miss the stage's bar, or the stage cannot go red. On an image whose patch rows the
@@ -399,7 +399,7 @@ def main() -> int:
                         await encode(pt)
                         ms.append((time.perf_counter() - t0) * 1e3)
                 record["timing"].setdefault(arm, {})[f"aot_gpu_{variant}"] = {
-                    "contended": "shared GPU, no _GPU_LOCK (reference values; round 5 times under the lock)",
+                    "contended": "shared GPU: the times are only a rough reference",
                     "load_s": load_s, "first_call_s": first_call_s,
                     "encode_ms": {"n": len(ms), "median": float(np.median(ms)) if ms else None,
                                   "min": min(ms) if ms else None, "max": max(ms) if ms else None,

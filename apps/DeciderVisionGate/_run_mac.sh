@@ -2,11 +2,11 @@
 # Run the macOS build of DeciderVisionGate on this Mac, under the machine-wide GPU lock, and print its summary.
 #   ./_run_mac.sh                              every stage on the stage directory (./_stage.sh)
 #   DV_STAGES=load1,warmup DV_LIMIT=3 ./_run_mac.sh   any DV_* knob of GateRunner.swift passes through the environment
-# The GPU lock is ~/code/coreai/_GPU_LOCK (COREAI_GPU_LOCK overrides), an advisory file two conventions share: the kit's
-# scripts/with-gpu-lock.py holds flock(2) on it for the length of a command (and leaves the 0-byte file behind); the zoo's
-# tools (conversion/zoo_smoke.py, nemotron3_diar/bench_mac.py) read its existence as "held", write a tag and remove it at
+# The GPU lock file is ~/code/coreai/_GPU_LOCK (COREAI_GPU_LOCK overrides), advisory, shared by two conventions: coreai-kit's
+# scripts/with-gpu-lock.py holds flock(2) on it for the length of a command (and leaves the 0-byte file behind); some of this repository's
+# Python tools (conversion/zoo_smoke.py, conversion/nemotron3_diar/bench_mac.py) read its existence as "held" and remove it at
 # the end. This script takes the flock, writes a tag line into the file while the gate runs, and at the end leaves the
-# file as it found it (a 0-byte file stays; a file that did not exist goes). Another session counts as using the GPU
+# file as it found it (a 0-byte file stays; a file that did not exist goes). Another process counts as using the GPU
 # while it holds the flock, while the file carries a tag naming a live process, or while the GPU reads busy (ioreg
 # "Device Utilization %" >= 50 in 3 of 5 samples 1 s apart); then this script waits in 30 s steps up to DV_LOCK_WAIT
 # s (default 1800), and after that runs anyway and records "contended". The decision and the readings go to
@@ -89,7 +89,7 @@ while True:
                  f"GPU utilization {vals}; running anyway")
         break
     waited_steps += 1
-    print(f"GPU in use by another session (flock {'free' if have else 'held'}, tag {tag!r}, live {live}, GPU {vals}); "
+    print(f"GPU in use by another process (flock {'free' if have else 'held'}, tag {tag!r}, live {live}, GPU {vals}); "
           f"waiting 30 s ({time.time() - t0:.0f} s so far, cap {wait_cap:.0f} s)", flush=True)
     time.sleep(30)
 rec.update({"state": state, "waited_s": round(time.time() - t0, 1), "readings": readings})

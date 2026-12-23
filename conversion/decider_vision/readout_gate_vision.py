@@ -39,7 +39,7 @@ Process split: the Python runtime leaks one IOSurface per call, so a process tak
 runs + the reset re-run (15 prompts). The driver runs the processes one after another; each
 worker writes `<work>/<gate>/<bundle>/shard_NN.json` (per run) and `.npz` (the full fp16 slot
 logits + every step's wall ms), which the driver merges into the transcript. GPU shared with
-other sessions (no _GPU_LOCK): the times are contended reference values.
+other processes, so the times are only a rough reference.
 
 Run from the worktree root (shared venv, offline):
     HF_HOME=~/code/coreai/_decider2bv/hf HF_HUB_OFFLINE=1 \\
@@ -474,7 +474,7 @@ def env_record() -> dict:
             "chip": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True,
                                    text=True).stdout.strip(),
             "runtime": "coreai python runtime, AOT h16c GPU .aimodelc, SpecializationOptions.default(), no JIT",
-            "gpu": "shared with other sessions, no _GPU_LOCK (times are contended reference values)"}
+            "gpu": "shared with other processes, so the times are only a rough reference"}
 
 
 def run_shards(tag: str, shards: list[dict]) -> list[dict]:

@@ -254,7 +254,7 @@ def aggregate(arm: str, names: list[str]) -> dict:
         "prefill_ms_warm_median": med([r["prefill_ms_warm"] for r in rows]),
         "prefill_ms_first_median": med([r["prefill_ms_first"] for r in rows]),
         "decode_ms_per_token_median": med([r["decode_ms_median"] for r in rows if r["decode_ms_median"]]),
-        "timing_note": "Mac GPU shared with other sessions (contended); prefill first = first call of a "
+        "timing_note": "Mac GPU shared with other processes (contended); prefill first = first call of a "
                        "(Sp, N) shape in the process, warm = the identical call repeated",
         "non_exact": [{k: r.get(k) for k in ("name", "first_divergence", "oracle_margin_at_div", "knife_edge",
                                               "port_gap_at_div", "ours_at_div", "oracle_at_div", "ours_tail",

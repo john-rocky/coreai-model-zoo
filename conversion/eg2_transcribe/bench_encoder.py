@@ -16,7 +16,7 @@
 # Community port — NOT an Apple or Google model.
 """Time exported audio-encoder bundles on the Mac GPU / Neural Engine through the Core AI Python runtime.
 
-    prepare  cut the long fixture's log-mel frames into the timing inputs, before any measurement window:
+    prepare  cut the long fixture's log-mel frames into the timing inputs, before any timing run:
              20 windows of 3000 frames (rows 0..60000 = the opening 10 minutes) and 20 windows of 1000 frames
              (rows 0..20000), each with its half mask. Writes <out>/bench_inputs_T<Tb>.npz.
     run      one process, one bundle: load (wall clock), 3 warm-up calls, then 20 timed calls cycling through
@@ -32,17 +32,17 @@
              adds a second pass in which the front of window i+1 is issued together with the body of window i
              (asyncio.gather), reported as ms per window.
     ab       the comparison driver: runs `run` for every --config in turn, --reps rounds (A/B/A/B ...), so
-             the forms compared share one measurement window; writes <out>/<form>/timing_<backend>_T<Tb>.json
+             the forms compared share one timing run; writes <out>/<form>/timing_<backend>_T<Tb>.json
              per config and <out>/timing_windows/<label>.json (with --json-dir: <dir>/timing_<form>_<backend>_T<Tb>.json,
              <dir>/timing_split<s>_T<Tb>.json and <dir>/timing_windows/<label>.json). Config split<s>:<Tb>:gpu+ane
              times the pair eg2_front_<s>_fp32_T<Tb>_gpu_h16c / eg2_body_<s>_fp16_T<Tb>_ane_h16c in --split-dir.
 
 x real time = real audio per call (min(Tb, 1000 or 3000 frames) * 10 ms) / wall seconds per call. Run `run` / `ab`
-inside a measurement window; the calls are timed alone (inputs are built before the clock starts).
+inside a timing run; the calls are timed alone (inputs are built before the clock starts).
     <venv>/bin/python conversion/eg2_transcribe/bench_encoder.py prepare
-    <venv>/bin/python conversion/eg2_transcribe/bench_encoder.py ab --label eg2stt-r3-fp32-gpu \\
+    <venv>/bin/python conversion/eg2_transcribe/bench_encoder.py ab --label eg2stt-fp32-gpu \\
         --config fp32:3000:gpu --config fp16w32:3000:gpu --reps 8
-    <venv>/bin/python conversion/eg2_transcribe/bench_encoder.py ab --label eg2stt-r5-split30 --json-dir <split> \\
+    <venv>/bin/python conversion/eg2_transcribe/bench_encoder.py ab --label eg2stt-split30 --json-dir <split> \\
         --config splitlayer8:3000:gpu+ane --config fp16:3000:gpu --config fp16:3000:ane --reps 8
 """
 from __future__ import annotations

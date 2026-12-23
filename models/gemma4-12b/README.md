@@ -218,7 +218,7 @@ cd coreai-models
 # faster 4-bit option:
 .venv/bin/python <coreai-model-zoo>/conversion/export_gemma4_12b_decode_pipelined.py \
     int4lin --lin-sym --metal-sdpa --max-ctx 4096
-# engine-truth gate (greedy vs fp32 oracle; run SOLO — parallel python-GPU = MTL4CommandQueueError):
+# engine-truth gate (greedy vs fp32 oracle; run with nothing else on the GPU — parallel python-GPU = MTL4CommandQueueError):
 .venv/bin/python <work>/_smoke/engine_tokenmatch_gemma4_12b.py \
     exports/gemma4_12b_qat_decode_int8lin_msdpa_g8
 # bench:

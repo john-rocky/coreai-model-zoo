@@ -6,7 +6,7 @@
 #   ./_install.sh <udid>                    udid: `xcrun devicectl list devices`
 #   N3D_SKIP_APP=1 ./_install.sh <udid>     assets only (the app is already installed)
 # Never passes --remove-existing-content (it wipes the whole app container, not the destination).
-# Refuses while another session holds the phone (~/code/coreai/ondevice/.device_hold) or runs devicectl.
+# Refuses while another process holds the phone (~/code/coreai/ondevice/.device_hold) or runs devicectl.
 # Log: _work/device_install_<time>.log
 set -u
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-27.0.0-RC.app/Contents/Developer}
@@ -23,7 +23,7 @@ HOLD=${N3D_HOLD_FILE:-$HOME/code/coreai/ondevice/.device_hold}
 if [ -e $HOLD ] && [ "${N3D_IGNORE_HOLD:-0}" != 1 ]; then
   say "device hold present ($HOLD: $(head -c 200 $HOLD)); N3D_IGNORE_HOLD=1 to go anyway"; exit 2
 fi
-# a real devicectl process only (a session whose prompt quotes these words must not count)
+# a real devicectl process only (a process whose command line only quotes these words must not count)
 busy() { ps -axo pid,command | grep -qE "^ *[0-9]+ +(/[^ ]*/)?(xcrun )?devicectl device (process launch|install app|copy (to|from))"; }
 for w in 1 2 3 4 5 6; do busy || break; sleep 10; done
 busy && { say "device busy: another devicectl launch / install / copy is running"; exit 2; }

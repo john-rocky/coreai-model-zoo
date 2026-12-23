@@ -96,7 +96,7 @@ needs = [
   "d1_omni/absmax_scan.py, d1_omni/vision_check.py --stage eager, d1_omni/audio_check.py --stage mel / --stage eager.",
   "The steps above read the oracle files and the fixture media from <work>/_d1_omni (conversion/_paths.py: the",
   "repository's parent unless ZOO_WORK_ROOT is set; zoo_convert.py runs in conversion/, so ../../_d1_omni is that",
-  "lane).",
+  "work directory).",
   "The fixture's public records and media are reference/ of the Hugging Face repository and",
   "fixtures-d1-omni-600m.json here. Its measurement-only records are not redistributed (a photo and a speech clip",
   "whose licences require attribution, the transfer-v4 sources other than MMLU, and records withheld by the name",
@@ -106,7 +106,7 @@ needs = [
   "plain torch and read model.safetensors themselves). PYTHONDONTWRITEBYTECODE=1 keeps conversion/ free of .pyc.",
   "Xcode 27.0 RC as DEVELOPER_DIR (/Applications/Xcode-27.0.0-RC.app/Contents/Developer) for coreai-build (resolved",
   "with `xcrun -f coreai-build`, 3600.83.1 here) and for the Swift build (the stable Xcode has no CoreAI.framework).",
-  "Every step writes a new file or folder and refuses to replace one: run it on a fresh lane directory.",
+  "Every step writes a new file or folder and refuses to replace one: run it on a fresh work directory.",
 ]
 aot = "xcrun coreai-build compile <stem>.aimodel --output <dir> --platform macOS --preferred-compute gpu --architecture h16c (Mac); --platform iOS --min-deployment-version 27.0 --preferred-compute gpu --architecture h19p (iPhone 18 Pro). No --expect-frequent-reshapes: every graph is static."
 notes = [
@@ -129,7 +129,7 @@ notes = [
   "Mac: -timing-mac.json; the iPhone 18 Pro (apps/D1OmniGate, the .aimodel and the h19p compiles): -iphone.json.",
   "zoo_transcripts.py --check rebuilds them and records the result in <work>/_d1_omni/results/zoo_fixtures_check.json.",
   "Not a step: the L1024 probe (no fixture row has 513-1024 positions; one request through the Swift host against the",
-  "Python runtime, a lane script), the timing windows (timing_run.py window under quiet_hold.py, gate_swift.py window",
+  "Python runtime, a one-off script), the timing runs (timing_run.py window under quiet_hold.py, gate_swift.py window",
   "/ media-window; their records are in -timing-mac.json) and the device round (apps/D1OmniGate: _fixtures.py, _stage.sh,",
   "_gate.sh on a connected iPhone 18 Pro; its records are in -iphone.json).",
 ]

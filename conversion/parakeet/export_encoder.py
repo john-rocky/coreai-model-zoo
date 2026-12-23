@@ -17,7 +17,7 @@ v2 and v3 share this encoder byte-for-byte in shape — only the tokenizer/vocab
 `--hf-id` (an HF repo id, or a local dir in HF layout for v2) is the only knob that changes
 between them, alongside `--artifacts` to keep the two variants' bundles apart.
 
-Run (MAIN venv; _GPU_LOCK held for the engine gate):
+Run (MAIN venv; run nothing else on the GPU during the engine gate):
     coreai-models/.venv/bin/python export_encoder.py [--dtype float16] [--skip-export]
 """
 from __future__ import annotations

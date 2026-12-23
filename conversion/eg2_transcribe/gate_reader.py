@@ -49,7 +49,7 @@ Bundle names: eg2_reader_[<version>_]<form>_T<T>[_<backend>_<arch>].aimodel[c] (
 reader v2 is eg2_reader_v2_fp16_T750...); the export json beside the bundle is export_eg2_reader_[<version>_]<form>_T<T>.json.
 
 Writes ``<bundle dir>/gate_<backend>[_jit]_T<T>.json`` and ``hyp_<backend>[_jit]_T<T>.tsv``. Run ``gate`` inside a
-measurement window; ``warm`` (the initial load + one call) before it for a Neural Engine bundle, outside the window;
+timing run; ``warm`` (the initial load + one call) before it for a Neural Engine bundle, outside that run;
 ``score`` needs jiwer (the training venv has it), not Core AI:
     <venv>/bin/python conversion/eg2_transcribe/gate_reader.py gate --bundle <x>_gpu_h16c.aimodelc --backend gpu
     <train venv>/bin/python conversion/eg2_transcribe/gate_reader.py score --gate <gate json>
@@ -328,7 +328,7 @@ async def gate(args) -> None:
 
 
 async def warm(args) -> None:
-    """The initial load of a bundle (a Neural Engine AOT specializes for minutes) + one call, outside a measurement window."""
+    """The initial load of a bundle (a Neural Engine AOT specializes for minutes) + one call, outside a timing run."""
     import coreai.runtime as rt
     from gate_encoder import options
 
@@ -382,7 +382,7 @@ def main() -> None:
     g.add_argument("--out-dir", help="where ref_T<T>.npz is (default <work>/exports/reader, or reader_<version> "
                                          "for a bundle named eg2_reader_<version>_...)")
     g.add_argument("--out", help="default <bundle dir>/gate_<backend>_T<T>.json")
-    g.add_argument("--label", default="", help="free text recorded in the json (e.g. the measurement window)")
+    g.add_argument("--label", default="", help="free text recorded in the json (e.g. the timing run)")
     w = sub.add_parser("warm")
     w.add_argument("--bundle", required=True)
     w.add_argument("--backend", choices=("cpu", "gpu", "ane"), required=True)

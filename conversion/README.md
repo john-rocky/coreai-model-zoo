@@ -493,7 +493,7 @@ Apple's repo; each recipe names the script it runs.
   decodes at the same 22.5 tok/s as the kernel bundle (M4 Max, 2026-11-06; int4 not re-run). Ship = `int8lin --metal-sdpa` (verified-clean, M4 Max 22.2 tok/s decode) +
   `int4lin --lin-sym --metal-sdpa` (faster 4-bit, 33.0 tok/s). Overlays:
   `models/macos/gemma4_dense_{text,pipelined,metal_sdpa}.py`. Gate via
-  `_smoke/engine_tokenmatch_gemma4_12b.py`, run SOLO (parallel python-GPU → MTL4CommandQueueError).
+  `_smoke/engine_tokenmatch_gemma4_12b.py`, run with nothing else on the GPU (parallel python-GPU → MTL4CommandQueueError).
   See [`../models/gemma4-12b/README.md`](../models/gemma4-12b/README.md).
 - **Gemma 4 31B (dense) pipelined (same script): `export_gemma4_12b_decode_pipelined.py int4lin --lin-sym --metal-sdpa --hf-id google/gemma-4-31B-it-qat-q4_0-unquantized`** —
   the **frontier dense** twin of the 12B (60 layers, hidden 5376, 32 heads, **4 global KV heads**,
