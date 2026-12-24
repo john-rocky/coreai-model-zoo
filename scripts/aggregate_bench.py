@@ -140,6 +140,7 @@ DEVICE_NAMES = {
     "iPhone18,3": ("iPhone 17", "A19"),
     "iPhone18,4": ("iPhone Air", "A19 Pro"),
     "iPhone19,7": ("iPhone 18 Pro Max", "A20 Pro"),
+    "Mac14,13": ("Mac Studio 2023", "M2 Max"),
     "Mac16,7": ("MacBook Pro 16-inch 2024", "M4 Pro"),
 }
 
