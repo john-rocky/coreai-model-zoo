@@ -76,7 +76,7 @@ Two models, run as a pair on the **coreai-pipelined** GPU engine:
 |---|---|---|
 | `gpu-pipelined/qwen2_5_omni_3b_thinker_int8lin_n750_s1/` | text decoder (Qwen2.5-3B int8lin, S=1) — **macOS** | 3.9 GB |
 | `gpu-pipelined/qwen2_5_omni_3b_audio_encoder_fp16_k15.aimodel/` | Whisper-style audio encoder (fp16, K=15 ≈ 30 s) — both platforms | 1.2 GB |
-| `ios/qwen2_5_omni_3b_thinker_n750_ios/` | text decoder **AOT** (`.aimodelc`, iPhone 17 Pro / h18p) | 4.5 GB |
+| `ios/qwen2_5_omni_3b_thinker_n750_ios/` | text decoder **AOT** (`.aimodelc`, iPhone 17 Pro / h18p) | 3.9 GB |
 
 The decoder's audio embeds ride **one static-input buffer** (`audio_embeds [750,2048]`); the prompt's
 `<|AUDIO|>` placeholders carry extension ids `vocab + slot` the graph gathers. TMRoPE collapses to
@@ -110,8 +110,9 @@ extractor. iPhone greedy matches the Mac content (white-noise → "I hear a loud
 
 ## License
 
-Apache-2.0 (inherits [Qwen2.5-Omni-3B](https://huggingface.co/Qwen/Qwen2.5-Omni-3B)). A community
-conversion — not affiliated with Alibaba or Apple.
+**Qwen Research License**, from [Qwen2.5-Omni-3B](https://huggingface.co/Qwen/Qwen2.5-Omni-3B): **for research or evaluation only, not for commercial use**. Commercial use needs a separate license from Alibaba Cloud. The agreement is in [LICENSE](https://huggingface.co/mlboydaisuke/Qwen2.5-Omni-3B-Audio-CoreAI/blob/main/LICENSE) on the model page. A community conversion, not affiliated with Alibaba or Apple.
+
+Until 2026-12-29 this section said Apache-2.0 by mistake.
 
 ---
 
