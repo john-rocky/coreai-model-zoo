@@ -31,6 +31,8 @@ print(reply)
 
 The first download is about 352 MB on a Mac and 456 MB on an iPhone. See [CoreAIKit's quickstart](https://github.com/john-rocky/coreai-kit#quickstart) for the exact version and the tested Xcode build. There is more on [the first run](docs/first-model.md), including the ChatDemo sample, text to speech and Apple's FoundationModels.
 
+For iPhones that are not on iOS 27 yet, [swift-litert-lm](https://github.com/john-rocky/swift-litert-lm) runs Gemma 4 and Qwen3 0.6B with a similar call.
+
 ## Models
 
 Start with Qwen3 0.6B for chat or Whisper large-v3-turbo for speech to text. Many model cards include the Swift code to load the model.
