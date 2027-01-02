@@ -8,7 +8,7 @@ Qwen3-4B text encoder → 34-block DiT (8-step FlowMatchEuler + CFG) → 16ch Au
 Shipped as [mlboydaisuke/Z-Image-Turbo-CoreAI](https://huggingface.co/mlboydaisuke/Z-Image-Turbo-CoreAI).
 
 The architecture was reverse-engineered from a **device-proven LiteRT/Android port** of the
-same model (Pixel 8a, 256px, ~27 min).
+same model (Pixel 8a, 256px).
 
 ## Architecture → export mapping
 
